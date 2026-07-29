@@ -1,3 +1,5 @@
+**🇬🇧 English** · [🇫🇷 Français](Installation-and-First-Run-FR)
+
 # Installation & First Run
 
 ## Docker Compose (recommended)

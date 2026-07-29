@@ -1,3 +1,5 @@
+**🇬🇧 English** · [🇫🇷 Français](Adding-Torrents-and-Existing-Data-FR)
+
 # Adding Torrents & Existing Data
 
 There are three ways a torrent enters Hydra, and two very different ways it can

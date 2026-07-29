@@ -1,3 +1,5 @@
+**🇬🇧 English** · [🇫🇷 Français](Networking-Modes-FR)
+
 # Networking Modes
 
 Each engine reaches the swarm one of four ways. Pick per your setup; they're

@@ -1,3 +1,5 @@
+**🇬🇧 English** · [🇫🇷 Français](Troubleshooting-FR)
+
 # Troubleshooting
 
 The gotchas people actually hit.

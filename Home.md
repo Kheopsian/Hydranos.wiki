@@ -1,3 +1,5 @@
+**🇬🇧 English** · [🇫🇷 Français](Home-FR)
+
 # Hydra Wiki
 
 Hydra is a self-hosted BitTorrent daemon built for **scale and seeding**: a Go

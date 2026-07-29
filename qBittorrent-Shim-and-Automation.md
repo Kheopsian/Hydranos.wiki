@@ -1,3 +1,5 @@
+**🇬🇧 English** · [🇫🇷 Français](qBittorrent-Shim-and-Automation-FR)
+
 # qBittorrent Shim & Automation
 
 Hydra exposes a **qBittorrent v4 WebUI-compatible API** under `/api/v2/*` so the

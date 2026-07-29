@@ -1,3 +1,5 @@
+**🇬🇧 English** · [🇫🇷 Français](Configuration-Reference-FR)
+
 # Configuration Reference
 
 Everything lives in a single `default.toml` under `/config`

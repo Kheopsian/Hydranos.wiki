@@ -1,3 +1,5 @@
+**🇬🇧 English** · [🇫🇷 Français](Deployment-Topologies-FR)
+
 # Deployment Topologies
 
 Hydra runs in three shapes. All three speak the same UI/API; the difference is

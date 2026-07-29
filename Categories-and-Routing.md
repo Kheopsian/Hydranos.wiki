@@ -1,3 +1,5 @@
+**🇬🇧 English** · [🇫🇷 Français](Categories-and-Routing-FR)
+
 # Categories & Routing
 
 A **category** in Hydra is more than a label — it decides *which engine(s)* host

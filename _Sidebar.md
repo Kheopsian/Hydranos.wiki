@@ -1,4 +1,4 @@
-**Hydra**
+**Hydra** · 🇬🇧
 
 - [[Home]]
 - [[Installation & First Run|Installation-and-First-Run]]
@@ -11,6 +11,20 @@
 - [[qBittorrent Shim & Automation|qBittorrent-Shim-and-Automation]]
 - [[Configuration Reference|Configuration-Reference]]
 - [[Troubleshooting]]
+
+**Hydra** · 🇫🇷
+
+- [[Accueil|Home-FR]]
+- [[Installation & premier démarrage|Installation-and-First-Run-FR]]
+- [[Architecture|Architecture-FR]]
+- [[Modes réseau|Networking-Modes-FR]]
+- [[Gluetun (VPN)|Gluetun-VPN-FR]]
+- [[Topologies de déploiement|Deployment-Topologies-FR]]
+- [[Catégories & routage|Categories-and-Routing-FR]]
+- [[Ajouter des torrents & données existantes|Adding-Torrents-and-Existing-Data-FR]]
+- [[Shim qBittorrent & automatisation|qBittorrent-Shim-and-Automation-FR]]
+- [[Référence de configuration|Configuration-Reference-FR]]
+- [[Dépannage|Troubleshooting-FR]]
 
 ---
 
