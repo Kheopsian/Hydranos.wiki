@@ -4,25 +4,47 @@ Running Hydra behind a VPN with [gluetun](https://github.com/qdm12/gluetun) is
 the fiddliest supported setup, so it gets its own page. Two things make it
 special:
 
-1. **The forwarded port rotates.** Providers like Proton/PIA hand you a *single*
-   port-forward that changes on every reconnect. Hydra **rebinds its listen port
-   hot** (no restart — torrents and live peers stay up), but something has to
-   push the new port to it on each rotation.
-2. **One forwarded port serves one engine.** race and hoard are two processes
-   and cannot share one inbound TCP port. This drives the topology.
+1. **The forwarded port(s) can rotate.** With port forwarding on, gluetun hands
+   Hydra the provider's forwarded port; on some providers it changes on every
+   reconnect. Hydra **rebinds its listen port hot** (no restart — torrents and
+   live peers stay up), but something has to push the current port to it.
+2. **One inbound port serves one engine.** race and hoard are two processes and
+   cannot share one inbound TCP port. So how many engines you can seed *inbound*
+   behind one tunnel depends on **how many ports your provider forwards.**
 
-## The golden rule
+## Step 0 — how many ports does your provider forward?
 
-> **One forwarded port = one engine.** Never point a single VPN port-forward at
-> both race and hoard.
+This decides your whole layout (it's a *provider* limit, not a gluetun one):
 
-## Simple setup — one engine behind gluetun
+| Provider | Forwarded ports | Layout |
+|----------|-----------------|--------|
+| **AirVPN** and other multi-port providers | **several** (you reserve them in the provider's port panel) | **one monolith** (race + hoard) behind **one** gluetun |
+| **ProtonVPN**, **PIA** (native) | **one**, dynamic | one engine behind gluetun, **or** front-only + one agent-only per gluetun for inbound on both |
+
+gluetun's native port-forwarding providers are PIA, ProtonVPN, Perfect Privacy
+and PrivateVPN. AirVPN works too — you reserve the ports in the AirVPN client
+area and gluetun forwards them.
+
+## gluetun mechanics (from gluetun's own docs)
+
+- `VPN_PORT_FORWARDING=on` enables it.
+- `VPN_PORT_FORWARDING_UP_COMMAND` runs when forwarding is set up (and on each
+  renegotiation). Placeholders: **`{{PORT}}`** = the first forwarded port,
+  **`{{PORTS}}`** = comma-separated list (e.g. `16171,16172`).
+- `FIREWALL_VPN_INPUT_PORTS` = ports allowed **inbound** through gluetun's
+  firewall (set these to your forwarded ports so peers can reach Hydra).
+- `FIREWALL_OUTBOUND_SUBNETS` = LAN subnets Hydra is allowed to reach **out** to.
+- The forwarded port is also exposed on gluetun's control server and (pre-v4) the
+  file `/tmp/gluetun/forwarded_port`.
 
 Hydra shares gluetun's network namespace (`network_mode: service:gluetun`), so
-its UI/API and the VPN egress all live in the tunnel. gluetun runs its
-`UP_COMMAND` **inside its own container** on every (re)negotiation; the most
-portable way to reach Hydra from there is its HTTP API on `127.0.0.1:8199`
-(same namespace).
+its UI/API (`127.0.0.1:8199`) and its egress all live in the tunnel. Push the
+port with Hydra's HTTP API: `POST /api/{race,hoard}/listen-port {"port":N}`.
+
+## A) Monolith behind one gluetun — multi-port providers (e.g. AirVPN)
+
+Reserve two ports in AirVPN (say `16171` for race, `16172` for hoard). `{{PORTS}}`
+then expands to `16171,16172`; the up-command hands one to each engine.
 
 ```yaml
 services:
@@ -30,16 +52,16 @@ services:
     image: qmcgaw/gluetun
     cap_add: [NET_ADMIN]
     ports:
-      - "8199:8199"          # Hydra UI, exposed through the tunnel container
+      - "8199:8199"                    # Hydra UI, through the tunnel container
     environment:
-      - VPN_SERVICE_PROVIDER=protonvpn
+      - VPN_SERVICE_PROVIDER=airvpn
       - VPN_PORT_FORWARDING=on
-      - HYDRA_API_KEY=change-me           # your [daemon] api_key
-      # Reach a qBittorrent / service on your LAN (e.g. the import wizard):
-      - FIREWALL_OUTBOUND_SUBNETS=192.168.1.0/24
-      # Pushed to Hydra on every port (re)negotiation. {{PORTS}} is gluetun's.
+      - FIREWALL_VPN_INPUT_PORTS=16171,16172
+      - FIREWALL_OUTBOUND_SUBNETS=192.168.1.0/24   # reach a LAN qBit, etc.
+      - HYDRA_API_KEY=change-me
+      # {{PORTS}} = "raceport,hoardport" -> push one to each engine.
       - |
-        VPN_PORT_FORWARDING_UP_COMMAND=/bin/sh -c 'wget -qO- --header="X-Api-Key: $${HYDRA_API_KEY}" --header="Content-Type: application/json" --post-data="{\"port\":{{PORTS}}}" http://127.0.0.1:8199/api/hoard/listen-port'
+        VPN_PORT_FORWARDING_UP_COMMAND=/bin/sh -c 'set -- $(echo "{{PORTS}}" | tr "," " "); wget -qO- --header="X-Api-Key: $${HYDRA_API_KEY}" --header="Content-Type: application/json" --post-data="{\"port\":$1}" http://127.0.0.1:8199/api/race/listen-port; wget -qO- --header="X-Api-Key: $${HYDRA_API_KEY}" --header="Content-Type: application/json" --post-data="{\"port\":$2}" http://127.0.0.1:8199/api/hoard/listen-port'
 
   hydra:
     image: ghcr.io/kheopsian/hydra:latest
@@ -50,46 +72,45 @@ services:
       - /path/to/data:/data
 ```
 
-The HTTP endpoint is `POST /api/{race,hoard}/listen-port {"port":N}` — point the
-`UP_COMMAND` at `race` or `hoard` depending on which engine lives here.
+This is the simplest layout when your provider gives you enough ports — one
+container pair, both engines with real inbound.
 
-> ⚠️ The exact `UP_COMMAND` depends on your gluetun version and provider. If your
-> gluetun image lacks `wget`, use `curl`, or write the port to a file and have a
-> small watcher call the API. Validate it against a known-good VPN setup before
-> trusting it in production.
+## B) Single-port providers (ProtonVPN, PIA)
 
-## Full inbound on both engines (single-port VPN)
+You only get one port, so you can't give both engines inbound behind one tunnel.
+Two options:
 
-Because one port serves one engine, to keep **inbound on both** race and hoard
-over a single-port VPN, split them:
-
-- a **`--front-only`** controller (the UI/aggregator), and
-- **one `--agent-only` engine per gluetun**, each getting its own forwarded port.
-
-Each agent runs in its own gluetun; its `UP_COMMAND` pushes that tunnel's port
-to that agent's engine, and the front aggregates and drives them from one UI.
-See [[Deployment Topologies|Deployment-Topologies]].
-
-> An `--agent-only` node has **no HTTP API**, so the HTTP recipe above doesn't
-> apply to it. Push the port with the CLI **inside the agent container**
-> (`hydra set-listen-port /config/<engine>.sock <port>`), driven off gluetun's
-> forwarded-port file (a small watcher) rather than gluetun's `UP_COMMAND`
-> (which runs in the gluetun container, where the `hydra` binary isn't present).
+- **One engine behind gluetun** — same compose as (A) but push the single
+  `{{PORT}}` to just `hoard` (or `race`):
+  ```
+  VPN_PORT_FORWARDING_UP_COMMAND=/bin/sh -c 'wget -qO- --header="X-Api-Key: $${HYDRA_API_KEY}" --header="Content-Type: application/json" --post-data="{\"port\":{{PORT}}}" http://127.0.0.1:8199/api/hoard/listen-port'
+  ```
+- **Inbound on both** — run a **`--front-only`** controller plus **one
+  `--agent-only` engine per gluetun** (each its own single port). See
+  [[Deployment Topologies|Deployment-Topologies]]. An `--agent-only` node has no
+  HTTP API, so push its port with the CLI **inside the agent container**
+  (`hydra set-listen-port /config/<engine>.sock <port>`), driven off gluetun's
+  forwarded-port file/control-server (a small watcher) — gluetun's
+  `UP_COMMAND` runs in the *gluetun* container, where the `hydra` binary isn't.
 
 ## Gotchas
 
-- **LAN is unreachable by default.** Inside the tunnel, `localhost` is the VPN
-  namespace, not your host, and your LAN is firewalled off. To let Hydra reach a
-  LAN service (e.g. a qBittorrent for the import wizard) set
-  **`FIREWALL_OUTBOUND_SUBNETS=192.168.x.0/24`** (exact name, plural, with the
-  mask) on the **gluetun** service, then `up -d`. Use the service's **LAN IP**,
+- **LAN is unreachable by default.** Inside the tunnel `localhost` is the VPN
+  namespace, not your host, and the LAN is firewalled. Set
+  `FIREWALL_OUTBOUND_SUBNETS=192.168.x.0/24` on the gluetun service to let Hydra
+  reach a LAN service (e.g. a qBittorrent for the import wizard); use the LAN IP,
   not `localhost`.
-- **Don't cram two engines behind one tunnel** — see the golden rule.
-- **The listen port in `default.toml` is only a placeholder** behind gluetun; the
-  real one is pushed on each rotation. Don't rely on it being fixed.
-- **Expose the UI through gluetun**, not the Hydra service — map `8199:8199` on
-  the gluetun container (Hydra has no ports of its own in `network_mode:
-  service:gluetun`).
+- **Open the forwarded ports inbound** with `FIREWALL_VPN_INPUT_PORTS`, or peers
+  can't reach you.
+- **The `listen_port` in `default.toml` is just a placeholder** behind gluetun;
+  the real one is pushed by the up-command. Don't rely on it being fixed
+  (dynamic-port providers change it every reconnect).
+- **Expose the UI on the gluetun service** (`8199:8199`), not on the Hydra
+  service — Hydra has no ports of its own under `network_mode: service:gluetun`.
 
-See also [[Networking Modes|Networking-Modes]] (the non-VPN options) and
+> The exact `UP_COMMAND` (wget vs curl, quoting) varies with the gluetun image
+> and your provider — treat the snippets above as a starting point and check them
+> against a known-good setup.
+
+See also [[Networking Modes|Networking-Modes]] and
 [[Deployment Topologies|Deployment-Topologies]].
