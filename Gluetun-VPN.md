@@ -14,16 +14,24 @@ special:
 
 ## Step 0 — how many ports does your provider forward?
 
-This decides your whole layout (it's a *provider* limit, not a gluetun one):
+This decides your whole layout, and it's a **provider** limit (how many ports it
+lets gluetun forward), not a gluetun one. gluetun does port forwarding for these
+providers — check your own plan, but as of writing:
 
-| Provider | Forwarded ports | Layout |
-|----------|-----------------|--------|
-| **AirVPN** and other multi-port providers | **several** (you reserve them in the provider's port panel) | **one monolith** (race + hoard) behind **one** gluetun |
-| **ProtonVPN**, **PIA** (native) | **one**, dynamic | one engine behind gluetun, **or** front-only + one agent-only per gluetun for inbound on both |
+| Provider | Ports gluetun forwards | Layout |
+|----------|------------------------|--------|
+| [AirVPN](https://airvpn.org/ports/) | up to **5** (you reserve them in the AirVPN panel) | **monolith** (race + hoard) on **one** gluetun |
+| [Perfect Privacy](https://www.perfect-privacy.com/) | **multiple** (3 auto + up to 5 custom) | **monolith** on one gluetun |
+| [ProtonVPN](https://protonvpn.com/support/port-forwarding) | **1**, random, rotates (NAT‑PMP)¹ | one engine, **or** front-only + one agent per gluetun |
+| [PIA](https://www.privateinternetaccess.com/) | **1**, dynamic | one engine, or split |
+| [PrivateVPN](https://privatevpn.com/) | **1** per server | one engine, or split |
 
-gluetun's native port-forwarding providers are PIA, ProtonVPN, Perfect Privacy
-and PrivateVPN. AirVPN works too — you reserve the ports in the AirVPN client
-area and gluetun forwards them.
+¹ ProtonVPN's NAT‑PMP can map more, but gluetun currently exposes a single port
+([multi-port is an open gluetun request](https://github.com/qdm12/gluetun/issues/3081)).
+
+**Rule of thumb:** ≥ 2 forwarded ports → run a **monolith** (race + hoard) behind
+one gluetun. Only 1 → run **one engine** behind it, or split into a front-only +
+one agent per gluetun (below).
 
 ## gluetun mechanics (from gluetun's own docs)
 
@@ -41,7 +49,7 @@ Hydra shares gluetun's network namespace (`network_mode: service:gluetun`), so
 its UI/API (`127.0.0.1:8199`) and its egress all live in the tunnel. Push the
 port with Hydra's HTTP API: `POST /api/{race,hoard}/listen-port {"port":N}`.
 
-## A) Monolith behind one gluetun — multi-port providers (e.g. AirVPN)
+## A) Monolith behind one gluetun — multi-port providers (AirVPN, Perfect Privacy)
 
 Reserve two ports in AirVPN (say `16171` for race, `16172` for hoard). `{{PORTS}}`
 then expands to `16171,16172`; the up-command hands one to each engine.
@@ -75,7 +83,7 @@ services:
 This is the simplest layout when your provider gives you enough ports — one
 container pair, both engines with real inbound.
 
-## B) Single-port providers (ProtonVPN, PIA)
+## B) Single-port providers (ProtonVPN, PIA, PrivateVPN)
 
 You only get one port, so you can't give both engines inbound behind one tunnel.
 Two options:
