@@ -15,6 +15,7 @@ from the README. If you just want to get started, see
 - **[[Installation and First Run|Installation-and-First-Run]]** — Docker Compose, first boot, login, adding your first torrent.
 - **[[Architecture]]** — front/agent split, the two engines, Typhon, persistence.
 - **[[Networking Modes|Networking-Modes]]** — direct, SOCKS5 egress, PROXY-v2 relay, gluetun with hot port rebind.
+- **[[Gluetun (VPN)|Gluetun-VPN]]** — the full recipe for running behind a VPN: rotating port, LAN access, topology.
 - **[[Deployment Topologies|Deployment-Topologies]]** — monolith, agent, front-only; sharding; which to pick.
 - **[[Categories and Routing|Categories-and-Routing]]** — placement, strategy, and save-path per engine.
 - **[[Adding Torrents and Existing Data|Adding-Torrents-and-Existing-Data]]** — download vs seed, `skip_checking`, and **recheck** of on-disk data.
