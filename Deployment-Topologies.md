@@ -47,3 +47,141 @@ one race + several hoards on one box.
 
 See [[Categories and Routing|Categories-and-Routing]] for how new torrents get
 placed across engines/agents.
+
+
+## Running it (Docker Compose)
+
+The flags that select a shape live on the `hydra` binary:
+
+| Flag | Where | Meaning |
+|------|-------|---------|
+| *(none)* | monolith | race + hoard local, full UI + API |
+| `--front-only` | controller | UI/API, no engine; dials `[[agent]]`s from config |
+| `--agent-only` | agent | engines + gRPC data-plane, **no HTTP API** |
+| `--agent-addr :9090` | agent | **required** with `--agent-only` — gRPC listen addr |
+| `--agent-token <tok>` | agent/front | shared bearer token (front sends it, agent checks it) |
+| `--agent-tls-cert` / `--agent-tls-key` | agent | TLS for the gRPC data-plane |
+| `--listen-port-hook <port>` | agent | opt-in loopback-only `POST /listen-port` so a co-netns gluetun can push the forwarded port (see below) |
+
+### Monolith behind a single VPN
+
+Simplest when you only need inbound on one engine. Hydra runs in gluetun's
+network namespace; gluetun pushes the rotated forwarded port to Hydra's
+**native** endpoint (`/api/hoard/listen-port`, `X-API-Key` auth) — not the qBit
+shim.
+
+```yaml
+services:
+  gluetun:
+    image: qmcgaw/gluetun
+    cap_add: [NET_ADMIN]
+    devices: [/dev/net/tun]
+    environment:
+      VPN_SERVICE_PROVIDER: protonvpn
+      VPN_TYPE: wireguard
+      # ... your WIREGUARD_* credentials ...
+      VPN_PORT_FORWARDING: "on"
+      FIREWALL_INPUT_PORTS: "8199"          # let the LAN reach the UI
+      VPN_PORT_FORWARDING_UP_COMMAND: >
+        /bin/sh -c 'wget -qO- --header="X-API-Key: ${HYDRA_API_KEY}"
+        --post-data "{\"port\":{{PORTS}}}"
+        http://127.0.0.1:8199/api/hoard/listen-port'
+    ports:
+      - "8199:8199"                          # UI, published via gluetun
+    restart: unless-stopped
+
+  hydra:
+    image: ghcr.io/kheopsian/hydra:latest
+    network_mode: "service:gluetun"
+    depends_on: [gluetun]
+    volumes:
+      - ./config:/config
+      - /path/to/data:/data
+    restart: unless-stopped
+```
+
+`HYDRA_API_KEY` is the key from `./config/default.toml` (printed once on first
+boot — see [[Installation and First Run|Installation-and-First-Run]]).
+
+### Front-only + one agent per engine (single-port VPNs, recommended)
+
+A single VPN tunnel forwards **one** port, which can't serve two engines. Give
+each engine its own gluetun, run it as an `--agent-only` node, and aggregate
+them from a `--front-only` controller. Each agent enables the
+`--listen-port-hook` so its own gluetun can push its forwarded port — the agent
+has no HTTP API otherwise.
+
+```yaml
+services:
+  # ---- HOARD agent, behind its own VPN ----
+  gluetun-hoard:
+    image: qmcgaw/gluetun
+    cap_add: [NET_ADMIN]
+    devices: [/dev/net/tun]
+    environment:
+      VPN_SERVICE_PROVIDER: protonvpn
+      VPN_TYPE: wireguard
+      # ... your WIREGUARD_* credentials ...
+      VPN_PORT_FORWARDING: "on"
+      FIREWALL_INPUT_PORTS: "9090"          # let the front reach the gRPC data-plane
+      VPN_PORT_FORWARDING_UP_COMMAND: >
+        /bin/sh -c 'wget -qO- --header="X-API-Key: ${AGENT_TOKEN}"
+        --post-data "{\"port\":{{PORTS}}}"
+        http://127.0.0.1:9091/listen-port'
+    ports:
+      - "9090:9090"                          # HydraAgent gRPC, reached by the front
+    restart: unless-stopped
+
+  hydra-agent-hoard:
+    image: ghcr.io/kheopsian/hydra:latest
+    network_mode: "service:gluetun-hoard"
+    depends_on: [gluetun-hoard]
+    command: >
+      hydra --config /config/default.toml
+            --agent-only
+            --agent-addr :9090
+            --agent-token ${AGENT_TOKEN}
+            --listen-port-hook 9091
+    volumes:
+      - ./agent-hoard:/config
+      - /path/to/data:/data
+    restart: unless-stopped
+
+  # ---- Front-only controller (no engine) ----
+  hydra-front:
+    image: ghcr.io/kheopsian/hydra:latest
+    command: hydra --config /config/default.toml --front-only
+    ports:
+      - "8199:8199"                          # the one UI for everything
+    volumes:
+      - ./front:/config
+    restart: unless-stopped
+```
+
+`./agent-hoard/default.toml` — one engine so the tunnel's single port serves it:
+
+```toml
+[[engine]]
+id   = "hoard"
+role = "hoard"
+```
+
+`./front/default.toml` — the front dials the agent through gluetun's published port:
+
+```toml
+[[agent]]
+addr   = "gluetun-hoard:9090"
+token  = "same value as AGENT_TOKEN"
+tls_ca = ""            # path to the CA if you set --agent-tls-cert/-key on the agent
+```
+
+Notes:
+- **Two different ports on the agent**: `9090` is the gRPC data-plane, *published*
+  so the front can reach it; `9091` is the loopback hook, **never** in `ports:` —
+  it is bound to `127.0.0.1` in hard code and reachable only from inside the
+  shared netns (gluetun + the agent), never over the VPN or the LAN.
+- **Add a race engine** by duplicating the pair (`gluetun-race` +
+  `hydra-agent-race`) with its own gRPC port (e.g. `9092`), its own hook (`9093`),
+  a `[[engine]] id="race" role="race"` config, and a second `[[agent]]` block on
+  the front.
+- See [[Gluetun (VPN)|Gluetun-VPN]] for provider-specific port-forwarding details.
