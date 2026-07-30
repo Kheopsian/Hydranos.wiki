@@ -79,6 +79,12 @@ services:
       - "8199:8199"                    # Hydra UI, through the tunnel container
     environment:
       - VPN_SERVICE_PROVIDER=airvpn
+      - VPN_TYPE=wireguard
+      # WireGuard values from AirVPN's Config Generator (Client Area):
+      - WIREGUARD_PRIVATE_KEY=your-private-key
+      - WIREGUARD_PRESHARED_KEY=your-preshared-key
+      - WIREGUARD_ADDRESSES=10.128.0.2/32
+      - SERVER_COUNTRIES=Netherlands                # optional: pick your exit
       - FIREWALL_VPN_INPUT_PORTS=16171,16172       # open your reserved ports inbound
       - FIREWALL_OUTBOUND_SUBNETS=192.168.1.0/24   # reach a LAN qBit, etc.
 
