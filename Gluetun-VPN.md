@@ -53,8 +53,22 @@ port with Hydra's HTTP API: `POST /api/{race,hoard}/listen-port {"port":N}`.
 
 ## A) Monolith behind one gluetun — multi-port providers (AirVPN, Perfect Privacy)
 
-Reserve two ports in AirVPN (say `16171` for race, `16172` for hoard). `{{PORTS}}`
-then expands to `16171,16172`; the up-command hands one to each engine.
+These providers give you **fixed** forwarded ports: you reserve them in the
+provider's panel and they don't change. So there is **nothing dynamic to push**
+— no `UP_COMMAND`. Just set each engine's listen port statically in
+`default.toml` to your reserved ports, and open them inbound on the firewall.
+
+Say you reserved `16171` (race) and `16172` (hoard) in the AirVPN panel.
+
+`./config/default.toml`:
+
+```toml
+[race]
+listen_port = 16171
+
+[hoard]
+listen_port = 16172
+```
 
 ```yaml
 services:
@@ -65,13 +79,8 @@ services:
       - "8199:8199"                    # Hydra UI, through the tunnel container
     environment:
       - VPN_SERVICE_PROVIDER=airvpn
-      - VPN_PORT_FORWARDING=on
-      - FIREWALL_VPN_INPUT_PORTS=16171,16172
+      - FIREWALL_VPN_INPUT_PORTS=16171,16172       # open your reserved ports inbound
       - FIREWALL_OUTBOUND_SUBNETS=192.168.1.0/24   # reach a LAN qBit, etc.
-      - HYDRA_API_KEY=change-me
-      # {{PORTS}} = "raceport,hoardport" -> push one to each engine.
-      - |
-        VPN_PORT_FORWARDING_UP_COMMAND=/bin/sh -c 'set -- $(echo "{{PORTS}}" | tr "," " "); wget -qO- --header="X-Api-Key: $${HYDRA_API_KEY}" --header="Content-Type: application/json" --post-data="{\"port\":$1}" http://127.0.0.1:8199/api/race/listen-port; wget -qO- --header="X-Api-Key: $${HYDRA_API_KEY}" --header="Content-Type: application/json" --post-data="{\"port\":$2}" http://127.0.0.1:8199/api/hoard/listen-port'
 
   hydra:
     image: ghcr.io/kheopsian/hydra:latest
@@ -82,8 +91,9 @@ services:
       - /path/to/data:/data
 ```
 
-This is the simplest layout when your provider gives you enough ports — one
-container pair, both engines with real inbound.
+Both engines get real inbound, the ports are baked into the config, and nothing
+has to run on reconnect. This is the simplest layout when your provider gives
+you enough ports.
 
 ## B) Single-port providers (ProtonVPN, PIA, PrivateVPN)
 
@@ -112,9 +122,10 @@ Two options:
   not `localhost`.
 - **Open the forwarded ports inbound** with `FIREWALL_VPN_INPUT_PORTS`, or peers
   can't reach you.
-- **The `listen_port` in `default.toml` is just a placeholder** behind gluetun;
-  the real one is pushed by the up-command. Don't rely on it being fixed
-  (dynamic-port providers change it every reconnect).
+- **The `listen_port` in `default.toml`**: on **fixed-port** providers (AirVPN,
+  Perfect Privacy) this IS the real port — set it to your reserved port. Only on
+  **dynamic-port** providers (Proton, PIA, PrivateVPN) is it a placeholder that
+  the up-command overwrites on every reconnect.
 - **Expose the UI on the gluetun service** (`8199:8199`), not on the Hydra
   service — Hydra has no ports of its own under `network_mode: service:gluetun`.
 
