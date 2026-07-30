@@ -2,6 +2,7 @@
 
 - [[Home]]
 - [[Installation & First Run|Installation-and-First-Run]]
+- [[Bare-metal Install|Bare-Metal-Install]]
 - [[Architecture]]
 - [[Networking Modes|Networking-Modes]]
 - [[Gluetun (VPN)|Gluetun-VPN]]
@@ -16,6 +17,7 @@
 
 - [[Accueil|Home-FR]]
 - [[Installation & premier démarrage|Installation-and-First-Run-FR]]
+- [[Installation bare-metal|Bare-Metal-Install-FR]]
 - [[Architecture|Architecture-FR]]
 - [[Modes réseau|Networking-Modes-FR]]
 - [[Gluetun (VPN)|Gluetun-VPN-FR]]
