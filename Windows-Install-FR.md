@@ -3,8 +3,9 @@
 # Installation Windows
 
 Hydra tourne nativement sur Windows (64 bits). Les releases tagguées
-fournissent un zip autonome — deux fichiers `.exe`, une config, rien d'autre à
-installer. L'UI web est embarquée dans le daemon.
+fournissent un zip autonome avec seulement deux fichiers `.exe` — tu dézippes et
+tu lances. L'UI web est embarquée dans l'app, et la config est créée pour toi au
+premier lancement.
 
 ## Téléchargement
 
@@ -13,47 +14,47 @@ Récupère le zip Windows sur la page
 
 - `hydra-vX.Y.Z-windows-amd64.zip` (Intel/AMD, 64 bits)
 
-Un `.sha256` l'accompagne si tu veux vérifier le téléchargement.
+Un `.sha256` l'accompagne si tu veux vérifier. À l'intérieur :
 
-Le zip contient :
-
-- `hydra.exe` — le daemon (UI web + API). **C'est le seul que tu lances.**
+- `hydra.exe` — l'app (UI web + API). **C'est le seul que tu lances.**
 - `hydra-engine.exe` — le moteur BitTorrent Typhon. `hydra.exe` le démarre
   automatiquement ; tu ne le lances jamais toi-même.
-- `default.toml.example` — une configuration de départ.
 - `README.md` — une version courte de cette page.
 
 ## Lancement
 
-1. Dézippe où tu veux, par ex. `C:\Hydra`.
-2. Garde `hydra.exe` et `hydra-engine.exe` **dans le même dossier** — le daemon
-   cherche le moteur à côté de lui.
-3. Copie `default.toml.example` en `default.toml` et édite au minimum :
-   - `data_dir` — un chemin Windows avec des antislashs doublés, par ex.
-     `data_dir = "C:\\Hydra\\data"`.
-   - `api_key` — mets la tienne.
-   - les ports, s'ils entrent en conflit avec autre chose.
-4. Lance-le depuis un terminal (PowerShell ou `cmd`) :
+1. Dézippe les deux fichiers dans un dossier où tu peux écrire, par ex.
+   `C:\Hydra` — garde-les **dans le même dossier** (l'app cherche le moteur à
+   côté d'elle).
+2. Double-clique **`hydra.exe`** (ou lance-le depuis un terminal).
 
-   ```
-   hydra.exe --config default.toml
-   ```
+C'est tout. Au premier lancement, Hydra :
 
-5. Ouvre l'UI web sur `http://127.0.0.1:8199` (ou le `api_port` que tu as mis).
+- écrit un `default.toml` et un dossier `data\` à côté de l'exécutable,
+- génère une clé API et un mot de passe admin temporaire — **affiché une fois
+  dans la fenêtre console, note-le** (change-le ensuite dans l'UI ou avec
+  `hydra.exe hash-password`),
+- démarre l'app et le moteur.
 
-C'est tout. Le daemon spawn `hydra-engine.exe` et lui parle via une socket TCP
-loopback sur `127.0.0.1` — automatique sur Windows, aucune config à faire. (Sur
-Linux les deux utilisent une socket Unix à la place ; même protocole, rien que
-tu manipules.)
+3. Ouvre l'UI web sur `http://127.0.0.1:8199` et connecte-toi en `admin` avec le
+   mot de passe affiché dans la console.
+
+Aucune config à copier, aucun `--config` à passer. Pour changer les ports ou les
+chemins plus tard, édite le `default.toml` créé et redémarre. (Avancé : tu peux
+toujours passer `--config <chemin>` pour pointer un fichier précis.)
+
+En coulisses, l'app parle au moteur via une socket TCP loopback sur
+`127.0.0.1` — automatique sur Windows, rien à configurer. (Linux utilise une
+socket Unix à la place ; même protocole.)
 
 ## Tourner en arrière-plan (comme un service)
 
-Lancer `hydra.exe` depuis un terminal garde une fenêtre console ouverte. Pour le
-faire tourner sans surveillance et au démarrage, emballe-le dans un gestionnaire
-de services comme [NSSM](https://nssm.cc/) ou le `sc.exe` intégré. Avec NSSM :
+Lancer `hydra.exe` garde une fenêtre console ouverte. Pour le faire tourner sans
+surveillance et au démarrage, emballe-le dans un gestionnaire de services comme
+[NSSM](https://nssm.cc/) ou le `sc.exe` intégré. Avec NSSM :
 
 ```
-nssm install Hydra "C:\Hydra\hydra.exe" --config "C:\Hydra\default.toml"
+nssm install Hydra "C:\Hydra\hydra.exe"
 nssm start Hydra
 ```
 
@@ -73,8 +74,6 @@ comprendre ce que c'est et pourquoi ça ne s'applique pas ici.
 
 ## Notes & limitations
 
-- **Au premier lancement**, les dossiers data/resume sont créés sous `data_dir`
-  et une clé API est générée si tu l'as laissée vide — regarde la sortie console.
 - **Le pare-feu Windows** peut demander à autoriser `hydra.exe`/`hydra-engine.exe`
   à la première écoute. Autorise-le sur ton réseau privé pour que les peers
   t'atteignent (ou fais un port forward si tu seedes derrière un NAT).

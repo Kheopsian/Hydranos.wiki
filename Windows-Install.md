@@ -3,8 +3,8 @@
 # Windows install
 
 Hydra runs natively on Windows (64-bit). Tagged releases ship a self-contained
-zip — two `.exe` files, a config, nothing else to install. The web UI is
-embedded in the daemon.
+zip with just two `.exe` files — unzip and run. The web UI is embedded in the
+app, and the config is created for you on first run.
 
 ## Download
 
@@ -13,47 +13,46 @@ Grab the Windows zip from the
 
 - `hydra-vX.Y.Z-windows-amd64.zip` (Intel/AMD, 64-bit)
 
-A `.sha256` sits next to it if you want to verify the download.
+A `.sha256` sits next to it if you want to verify the download. Inside:
 
-The zip contains:
-
-- `hydra.exe` — the daemon (web UI + API). **This is the only one you launch.**
+- `hydra.exe` — the app (web UI + API). **This is the only one you run.**
 - `hydra-engine.exe` — the Typhon BitTorrent engine. `hydra.exe` starts it
   automatically; you never run it yourself.
-- `default.toml.example` — a starting configuration.
 - `README.md` — a short version of this page.
 
 ## Run
 
-1. Unzip it anywhere, e.g. `C:\Hydra`.
-2. Keep `hydra.exe` and `hydra-engine.exe` **in the same folder** — the daemon
-   looks for the engine next to itself.
-3. Copy `default.toml.example` to `default.toml` and edit at least:
-   - `data_dir` — use a Windows path with doubled backslashes, e.g.
-     `data_dir = "C:\\Hydra\\data"`.
-   - `api_key` — set your own.
-   - the ports, if the defaults clash with something.
-4. Start it from a terminal (PowerShell or `cmd`):
+1. Unzip both files into a folder you can write to, e.g. `C:\Hydra` — keep them
+   **in the same folder** (the app looks for the engine next to itself).
+2. Double-click **`hydra.exe`** (or run it from a terminal).
 
-   ```
-   hydra.exe --config default.toml
-   ```
+That's it. On first run Hydra:
 
-5. Open the web UI at `http://127.0.0.1:8199` (or the `api_port` you set).
+- writes a `default.toml` and a `data\` folder next to the executable,
+- generates an API key and a temporary admin password — **shown once in the
+  console window, note it down** (change it later in the UI or with
+  `hydra.exe hash-password`),
+- starts both the app and the engine.
 
-That's it. The daemon spawns `hydra-engine.exe` and talks to it over a TCP
-loopback socket on `127.0.0.1` — this is automatic on Windows and needs no
-configuration. (On Linux the two use a Unix domain socket instead; same wire
-protocol, nothing you interact with.)
+3. Open the web UI at `http://127.0.0.1:8199` and log in as `admin` with the
+   password from the console.
+
+There is no config to copy and no `--config` to pass. To change ports or paths
+later, edit the `default.toml` it created and restart. (Advanced: you can still
+pass `--config <path>` to point at a specific file.)
+
+Under the hood, the app talks to the engine over a TCP loopback socket on
+`127.0.0.1` — automatic on Windows, nothing to configure. (Linux uses a Unix
+domain socket instead; same wire protocol.)
 
 ## Run in the background (as a service)
 
-Running `hydra.exe` from a terminal keeps a console window open. To run it
-unattended and start it on boot, wrap it in a service manager such as
-[NSSM](https://nssm.cc/) or the built-in `sc.exe`. With NSSM:
+Running `hydra.exe` keeps a console window open. To run it unattended and start
+it on boot, wrap it in a service manager such as [NSSM](https://nssm.cc/) or the
+built-in `sc.exe`. With NSSM:
 
 ```
-nssm install Hydra "C:\Hydra\hydra.exe" --config "C:\Hydra\default.toml"
+nssm install Hydra "C:\Hydra\hydra.exe"
 nssm start Hydra
 ```
 
@@ -68,13 +67,11 @@ tunnel like any other app.
 
 The Linux-only per-socket routing (`fwmark` / `SO_MARK`, used for the
 multi-tunnel and gluetun setups) is disabled on Windows by design — see
-[[Gluetun (VPN)|Gluetun-VPN]] and [[Networking Modes|Networking-Modes]] for
-what those are and why they don't apply here.
+[[Gluetun (VPN)|Gluetun-VPN]] and [[Networking Modes|Networking-Modes]] for what
+those are and why they don't apply here.
 
 ## Notes & limitations
 
-- **First run** creates the data/resume folders under `data_dir` and generates
-  an API key if you left it blank — check the console output for it.
 - **Windows Firewall** may prompt to allow `hydra.exe`/`hydra-engine.exe` on
   first listen. Allow it on your private network for peers to reach you (or set
   up a port forward if you seed behind NAT).
