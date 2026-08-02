@@ -1,32 +1,48 @@
 **Hydra** · 🇬🇧
 
+**Understand**
 - [[Home]]
+- [[Concepts]]
+- [[Architecture]]
+
+**Install & set up**
 - [[Installation & First Run|Installation-and-First-Run]]
 - [[Bare-metal Install|Bare-Metal-Install]]
 - [[Windows install|Windows-Install]]
-- [[Architecture]]
 - [[Networking Modes|Networking-Modes]]
 - [[Gluetun (VPN)|Gluetun-VPN]]
 - [[Deployment Topologies|Deployment-Topologies]]
+
+**Use day-to-day**
 - [[Categories & Routing|Categories-and-Routing]]
 - [[Adding Torrents & Existing Data|Adding-Torrents-and-Existing-Data]]
 - [[qBittorrent Shim & Automation|qBittorrent-Shim-and-Automation]]
+
+**Reference**
 - [[Configuration Reference|Configuration-Reference]]
 - [[Troubleshooting]]
 
 **Hydra** · 🇫🇷
 
+**Comprendre**
 - [[Accueil|Home-FR]]
+- [[Concepts|Concepts-FR]]
+- [[Architecture|Architecture-FR]]
+
+**Installer & mettre en place**
 - [[Installation & premier démarrage|Installation-and-First-Run-FR]]
 - [[Installation bare-metal|Bare-Metal-Install-FR]]
 - [[Installation Windows|Windows-Install-FR]]
-- [[Architecture|Architecture-FR]]
 - [[Modes réseau|Networking-Modes-FR]]
 - [[Gluetun (VPN)|Gluetun-VPN-FR]]
 - [[Topologies de déploiement|Deployment-Topologies-FR]]
+
+**Utiliser au quotidien**
 - [[Catégories & routage|Categories-and-Routing-FR]]
 - [[Ajouter des torrents & données existantes|Adding-Torrents-and-Existing-Data-FR]]
 - [[Shim qBittorrent & automatisation|qBittorrent-Shim-and-Automation-FR]]
+
+**Référence**
 - [[Référence de configuration|Configuration-Reference-FR]]
 - [[Dépannage|Troubleshooting-FR]]
 
