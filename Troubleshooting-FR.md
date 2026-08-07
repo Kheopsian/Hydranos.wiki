@@ -4,6 +4,34 @@
 
 Les pièges qu'on rencontre vraiment.
 
+## Un ajout échoue avec `save path … is not writable`
+
+Hydra vérifie la destination avant d'accepter un torrent, donc c'est refusé tout
+de suite plutôt que de rester en *downloading* indéfiniment :
+
+```
+save path "/data/movies" is not writable (running as uid 99): ...permission denied
+```
+
+L'uid du message est celui sous lequel Hydra tourne réellement. Soit ce dossier
+appartient à quelqu'un d'autre, soit tu as posé `PUID`/`PGID` sur une
+installation dont les données ont été écrites quand le conteneur tournait en
+root. Corrige les droits côté hôte :
+
+```bash
+chown -R 99:100 /chemin/vers/data
+```
+
+Voir [[Installation & premier démarrage|Installation-and-First-Run-FR]] pour tout
+le détail PUID/PGID, avertissement de migration compris.
+
+## Tout ce qu'Hydra écrit appartient à root
+
+C'est le comportement par défaut : sans `PUID`/`PGID`, le conteneur tourne en
+root. Pose-les si ta stack *arr doit hardlinker ou déplacer les fichiers d'Hydra
+— et lis d'abord l'avertissement de migration, parce que les activer sur une
+install existante rend les anciens fichiers inaccessibles.
+
 ## Les identifiants se régénèrent à chaque redémarrage
 
 **Cause :** le volume de config n'est pas monté sur `/config` (au singulier).

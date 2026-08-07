@@ -4,6 +4,33 @@
 
 The gotchas people actually hit.
 
+## An add fails with `save path … is not writable`
+
+Hydra checks the destination before accepting a torrent, so this is refused up
+front rather than sitting in *downloading* forever:
+
+```
+save path "/data/movies" is not writable (running as uid 99): ...permission denied
+```
+
+The uid in the message is who Hydra actually runs as. Either that directory
+belongs to someone else, or you set `PUID`/`PGID` on an installation whose data
+was written while the container ran as root. Fix the ownership on the host:
+
+```bash
+chown -R 99:100 /path/to/data
+```
+
+See [[Installation & First Run|Installation-and-First-Run]] for the full
+PUID/PGID story, including the migration warning.
+
+## Everything Hydra writes is owned by root
+
+That is the default: with no `PUID`/`PGID` set the container runs as root. Set
+them if your *arr stack needs to hardlink or move Hydra's files — and read the
+migration warning first, because flipping them on an existing install leaves the
+old files unreachable.
+
 ## Credentials regenerate on every restart
 
 **Cause:** the config volume isn't mounted at `/config` (singular). The image
