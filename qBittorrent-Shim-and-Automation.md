@@ -20,7 +20,7 @@ Configure the tool's "qBittorrent" download client with:
 
 ## Supported operations
 
-Add, list (`torrents/info`), properties, files, trackers, pause/resume,
+Add, list (`torrents/info`), properties, files, trackers, stop/start,
 delete, categories, and **recheck**. Two add-time behaviours worth knowing:
 
 - **`skip_checking=true`** → seed data already on disk without re-hashing
@@ -29,6 +29,31 @@ delete, categories, and **recheck**. Two add-time behaviours worth knowing:
   hash-check of on-disk data. Hoard engine only; `hashes=all` is ignored on
   purpose (no mass-recheck storms). See
   [[Adding Torrents and Existing Data|Adding-Torrents-and-Existing-Data]].
+
+## Stop / start, and the states you get back
+
+qBittorrent 5 renamed pause/resume to **stop/start**, and Hydra follows it:
+`POST /api/v2/torrents/stop` and `/torrents/start`. The older `pause` and
+`resume` verbs still work, so tools written before 5.x need no changes.
+
+A halted torrent comes back as one of two things, and the difference matters to
+your automation:
+
+| state | meaning |
+|---|---|
+| `stoppedUP` / `stoppedDL` | **you** stopped it — it stays stopped across restarts, and nothing automatic will start it |
+| `queuedUP` / `queuedDL` | a Hydra scheduler is holding it back — normal, temporary, and it comes back on its own |
+
+Sonarr treats those very differently: `stopped` reads as a deliberate halt,
+`queued` reads as "waiting its turn, all is well". Reporting a scheduler hold as
+stopped would make it think a human intervened.
+
+The `paused` and `stopped` filters both select the same set, so either spelling
+works: `torrents/info?filter=stopped` and `?filter=paused` return the torrents
+you stopped.
+
+Stopping also sends an `event=stopped` announce, so the tracker stops counting
+you as an active peer right away rather than when your entry goes stale.
 
 ## cross-seed
 

@@ -30,6 +30,33 @@ categories, et **recheck**. Deux comportements à l'ajout à connaître :
   volontairement (pas de tempête de recheck de masse). Voir
   [[Ajouter des torrents & données existantes|Adding-Torrents-and-Existing-Data-FR]].
 
+## Stop / start, et les états renvoyés
+
+qBittorrent 5 a renommé pause/resume en **stop/start**, et Hydra suit :
+`POST /api/v2/torrents/stop` et `/torrents/start`. Les anciens verbes `pause` et
+`resume` fonctionnent toujours, donc les outils écrits avant la 5.x n'ont rien à
+changer.
+
+Un torrent à l'arrêt revient sous l'une de deux formes, et la différence compte
+pour ton automatisation :
+
+| état | signification |
+|---|---|
+| `stoppedUP` / `stoppedDL` | **tu** l'as arrêté — ça survit aux redémarrages, et rien d'automatique ne le relancera |
+| `queuedUP` / `queuedDL` | un ordonnanceur Hydra le retient — normal, temporaire, il repart tout seul |
+
+Sonarr traite les deux très différemment : `stopped` se lit comme un arrêt
+délibéré, `queued` comme « il attend son tour, tout va bien ». Rapporter une
+retenue d'ordonnanceur en stopped lui ferait croire à une intervention humaine.
+
+Les filtres `paused` et `stopped` désignent le même ensemble, les deux
+orthographes marchent : `torrents/info?filter=stopped` et `?filter=paused`
+renvoient les torrents que tu as arrêtés.
+
+L'arrêt envoie aussi une annonce `event=stopped`, donc le tracker cesse
+immédiatement de te compter comme peer actif, au lieu d'attendre l'expiration de
+ton entrée.
+
 ## cross-seed
 
 cross-seed injecte les matches via l'API qBit avec `skip_checking=true` et un
