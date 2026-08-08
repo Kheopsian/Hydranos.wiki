@@ -61,6 +61,39 @@ anytime:
 - **Importing data from elsewhere, re-adding after a crash, or unsure** →
   download mode and let the **recheck** establish what's really valid.
 
+## Importing from another client
+
+The import wizard opens on first run, or from *Config*. Hydra seeds the data
+already on disk — completed torrents skip the hash-check, so nothing is
+re-downloaded — and a torrent that was **stopped** in the old client arrives
+stopped here rather than quietly starting to seed.
+
+**qBittorrent** — point Hydra at the WebUI. It pulls the .torrent files over
+qBittorrent's own export endpoint, so nothing needs to be mounted.
+
+**Transmission** — point Hydra at Transmission's **config folder**, the one
+containing `torrents/` and `resume/`:
+
+| where it usually lives | |
+|---|---|
+| daemon | `~/.config/transmission-daemon`, or `/var/lib/transmission-daemon` |
+| GTK / Qt client | `~/.config/transmission` |
+
+Transmission does not need to be running — which is just as well, since most
+people stop the old client before migrating. Hydra reads the folder rather than
+the RPC because Transmission has no way to hand over a .torrent: its API returns
+the *path* of the file, never its contents, and the piece hashes appear nowhere
+(the `pieces` field is a have-bitfield, not the hashes).
+
+If Transmission lives on another machine, zip that folder and upload it in the
+wizard instead of giving a path.
+
+From `resume/` Hydra takes the save path, the stopped state, the upload and
+download history, the add date, and the labels — which become **tags**, since
+they are multi-valued and carry no path. Categories own a save path and
+Transmission has no equivalent, so the wizard can optionally create **one
+category per destination folder**; the preview lists them before you commit.
+
 ## Save-path convention (important for existing data)
 
 Recheck (and normal seeding) can only find your data if the save path matches

@@ -7,6 +7,42 @@ différentes de traiter des données déjà sur le disque. Bien s'y prendre fait
 différence entre « seede instantanément » et « re-télécharge 40 Go que tu as
 déjà ».
 
+## Importer depuis un autre client
+
+L'assistant d'import s'ouvre au premier démarrage, ou depuis *Config*. Hydra
+seede les données déjà sur le disque — les torrents complets sautent la
+vérification, donc rien n'est retéléchargé — et un torrent qui était **arrêté**
+dans l'ancien client arrive arrêté ici, au lieu de se remettre à seeder tout
+seul.
+
+**qBittorrent** — indique l'URL de la WebUI. Hydra récupère les `.torrent` par
+l'endpoint d'export de qBittorrent, donc il n'y a rien à monter.
+
+**Transmission** — indique le **dossier de config** de Transmission, celui qui
+contient `torrents/` et `resume/` :
+
+| emplacements habituels | |
+|---|---|
+| daemon | `~/.config/transmission-daemon`, ou `/var/lib/transmission-daemon` |
+| client GTK / Qt | `~/.config/transmission` |
+
+Transmission n'a pas besoin de tourner — ce qui tombe bien, puisque la plupart
+des gens arrêtent l'ancien client avant de migrer. Hydra lit le dossier plutôt
+que le RPC parce que Transmission ne sait pas transmettre un `.torrent` : son
+API renvoie le *chemin* du fichier, jamais son contenu, et les hashes de pièces
+n'y figurent nulle part (le champ `pieces` est un bitfield de possession, pas
+les empreintes).
+
+Si Transmission est sur une autre machine, zippe ce dossier et envoie-le dans
+l'assistant au lieu de donner un chemin.
+
+Du `resume/`, Hydra reprend le chemin des données, l'état arrêté, l'historique
+d'upload et de download, la date d'ajout et les labels — qui deviennent des
+**tags**, puisqu'ils sont multivalués et ne portent aucun chemin. Nos catégories
+portent un chemin et Transmission n'a pas d'équivalent : l'assistant peut donc
+créer **une catégorie par dossier de destination**, et l'aperçu les liste avant
+que tu valides.
+
 ## Les trois chemins d'ajout
 
 | Chemin | Endpoint | Appelant typique |
