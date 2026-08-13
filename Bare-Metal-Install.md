@@ -29,12 +29,28 @@ data in `/var/lib/hydra`, creates a dedicated `hydra` system user, and runs
 `systemctl enable --now hydra`. Hydra then starts on boot and restarts on
 failure.
 
-The UI is on `http://<host>:8199`. The admin password is printed **once** on
-first boot:
+The UI is on `http://<host>:8199`. Open it and the first-run screen asks you to
+create the admin account.
+
+That screen only answers callers on the same machine or a private network. It
+hands out the API key along with the account, so an instance port-forwarded to
+the internet before its owner finished setting it up would otherwise belong to
+whoever found it first.
+
+**On a remote host — a seedbox, a VPS — you are not on a private network, so
+set the password on the host instead:**
 
 ```bash
-journalctl -u hydra | grep -i password
+/opt/hydra/hydra reset-password '<newpassword>' /etc/hydra/default.toml
+systemctl restart hydra
 ```
+
+> The config path is **positional**, and `--config <path>` works too. What does
+> not work is putting the path before the subcommand: `hydra --config … 
+> reset-password …` is read as a request to start the daemon. Since v3.61.5 it
+> says so instead of starting silently.
+
+Then log in with the username in `[auth]` of your config, `admin` by default.
 
 Manage it with standard systemd commands:
 
@@ -54,6 +70,36 @@ For a quick test, a NAS without systemd, or your own supervisor:
 
 Hydra finds its engine (`hydra-engine`) sitting next to the `hydra` binary
 automatically. To put it elsewhere, set `HYDRA_ENGINE_BIN=/path/to/hydra-engine`.
+
+## Without root (a shared seedbox)
+
+`install.sh` needs root, which a shared seedbox will not give you. Nothing in
+Hydra requires it: put the binaries and the config wherever you can write.
+
+```bash
+mkdir -p ~/.local/bin ~/.config/hydra ~/hydra-data
+cp hydra hydra-engine ~/.local/bin/
+cp default.toml.example ~/.config/hydra/default.toml
+# point data_dir at a directory you own
+sed -i 's#^data_dir = .*#data_dir = "'"$HOME"'/hydra-data"#' ~/.config/hydra/default.toml
+~/.local/bin/hydra --config ~/.config/hydra/default.toml
+```
+
+Set the admin password the same way, giving your own config path:
+
+```bash
+~/.local/bin/hydra reset-password '<newpassword>' ~/.config/hydra/default.toml
+```
+
+Two things to know:
+
+- **Nothing defaults to your paths.** With neither a path argument nor
+  `HYDRA_CONFIG_DIR` set, `reset-password` looks for `/config/default.toml`,
+  which does not exist here. Export `HYDRA_CONFIG_DIR=~/.config/hydra` if you
+  would rather not repeat the path.
+- **Pick ports you are allowed to bind.** Below 1024 needs root; seedbox
+  providers usually allocate you a range. Set `api_port` and the engines'
+  `listen_port` accordingly.
 
 ## Contents of the tarball
 
