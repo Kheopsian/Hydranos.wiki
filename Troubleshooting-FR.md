@@ -76,6 +76,25 @@ d'un port TCP inbound). Fais tourner un moteur par gluetun avec un contrôleur
 front-only — voir [[Topologies de déploiement|Deployment-Topologies-FR]] et
 [[Gluetun (VPN)|Gluetun-VPN-FR]].
 
+## Les torrents se re-vérifient après un redémarrage, ou un torrent fini retombe à 0 %
+
+Le moteur a été tué avant d'avoir pu flusher ses resume : Hydra est revenu sans
+la trace des pièces qu'il avait déjà.
+
+C'est presque toujours le timeout d'arrêt du superviseur, pas Hydra. Docker tue
+un conteneur dix secondes après le SIGTERM par défaut, ce qui ne suffit pas pour
+les deux moteurs. Pose `stop_grace_period: 30s` dans ton compose
+(`--stop-timeout 30` avec `docker run`, `TimeoutStopSec=30` sous systemd) et
+arrête-le avec `docker stop -t 30 hydra` plutôt qu'un `docker stop` nu.
+
+Si le log montre `engine did not exit in time, killing it`, le moteur a aussi
+dépassé son propre budget : augmente `HYDRA_STOP_TIMEOUT` (10 s par défaut, par
+moteur) et garde la grace period au-dessus du double.
+Voir [[Arrêter Hydra proprement|Installation-and-First-Run-FR]].
+
+Une coupure de courant a le même effet et rien ne peut l'empêcher — les moteurs
+flushent aussi toutes les cinq minutes, donc au pire tu perds cette fenêtre.
+
 ## L'UI est brièvement injoignable juste après un redémarrage
 
 L'API monte **après** le chargement des moteurs. Sur un gros hoard ce rechargement

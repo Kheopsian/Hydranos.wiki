@@ -13,6 +13,7 @@ services:
     image: ghcr.io/kheopsian/hydra:latest
     container_name: hydra
     restart: unless-stopped
+    stop_grace_period: 30s # laisse les moteurs flusher avant le kill -- voir plus bas
     ports:
       - "8199:8199"        # UI web / API
       - "16171:16171"      # port d'écoute race (à forwarder sur ta box)
@@ -26,6 +27,49 @@ services:
 > sa config, ses resume et son store durable sous `/config`. Monter ton dossier
 > ailleurs = le conteneur régénère le mot de passe admin et la clé API à
 > **chaque** redémarrage. Voir [[Dépannage|Troubleshooting-FR]].
+
+## Arrêter Hydra proprement
+
+Hydra a besoin d'un moment pour s'arrêter. À la réception de SIGTERM il
+sauvegarde son store durable, puis demande à chaque moteur, l'un après l'autre,
+de flusher ses resume — la trace de quelles pièces sont déjà sur le disque.
+
+Par défaut, Docker tue le conteneur **dix secondes** après le SIGTERM, pour le
+conteneur entier. C'est trop court pour les deux moteurs : le flush est coupé,
+et le démarrage suivant re-vérifie des pièces déjà complètes. Sur une grosse
+instance c'est une longue passe de hash pour rien ; sur un torrent qui vient de
+finir, il peut retomber à 0 %.
+
+Donne-lui un vrai budget :
+
+```yaml
+services:
+  hydra:
+    stop_grace_period: 30s
+```
+
+Avec `docker run`, l'équivalent est `--stop-timeout 30`, et un arrêt ponctuel
+s'écrit `docker stop -t 30 hydra`. Sous systemd (voir
+[[Installation bare-metal|Bare-Metal-Install-FR]]), `TimeoutStopSec=30`.
+
+Chaque moteur reçoit **10 secondes** de ce budget par défaut, et les deux sont
+arrêtés l'un après l'autre — d'où un conteneur qui a besoin de plus du double de
+la part d'un seul moteur. Le défaut convient à une instance ordinaire : une
+passe de resume complète tourne à environ 36 000 torrents par seconde sur SSD.
+Si tu tiens plusieurs centaines de milliers de torrents, augmente-le, et
+augmente la grace period avec :
+
+```yaml
+services:
+  hydra:
+    stop_grace_period: 120s
+    environment:
+      HYDRA_STOP_TIMEOUT: 45s   # par moteur ; accepte "45s", "2m", ou juste 45
+```
+
+Si un moteur dépasse sa part, un avertissement apparaît dans le log — `engine
+did not exit in time, killing it` — c'est le signal pour monter les deux
+valeurs.
 
 ## Tourner en utilisateur non-root (PUID/PGID)
 

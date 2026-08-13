@@ -73,6 +73,25 @@ so `all` is ignored. Pass explicit info-hashes.
 share an inbound TCP port). Run one engine per gluetun with a front-only
 controller — see [[Deployment Topologies|Deployment-Topologies]].
 
+## Torrents re-check after a restart, or a finished one drops back to 0%
+
+The engine was killed before it could flush its resume data, so Hydra came back
+without the record of which pieces it already had.
+
+Almost always this is the supervisor's stop timeout, not Hydra. Docker kills a
+container ten seconds after SIGTERM by default, which is not enough for both
+engines. Set `stop_grace_period: 30s` in your compose file (`--stop-timeout 30`
+with `docker run`, `TimeoutStopSec=30` under systemd) and stop it with
+`docker stop -t 30 hydra` rather than the bare `docker stop`.
+
+If the log shows `engine did not exit in time, killing it`, the engine ran past
+its own budget too: raise `HYDRA_STOP_TIMEOUT` (10s by default, per engine) and
+keep the grace period above twice that. See
+[[Stopping Hydra cleanly|Installation-and-First-Run]].
+
+A hard power loss has the same effect and nothing can prevent it — the engines
+also flush every five minutes, so at worst you lose that window.
+
 ## The UI is briefly unreachable right after a restart
 
 The API comes up **after** the engines load. On a large hoard that reload takes

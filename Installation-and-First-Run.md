@@ -13,6 +13,7 @@ services:
     image: ghcr.io/kheopsian/hydra:latest
     container_name: hydra
     restart: unless-stopped
+    stop_grace_period: 30s # let the engines flush before the kill -- see below
     ports:
       - "8199:8199"        # web UI / API
       - "16171:16171"      # race listen port (forward on your router)
@@ -26,6 +27,47 @@ services:
 > config, resume data and durable store under `/config`. Mounting your host
 > folder anywhere else means the container regenerates the admin password and
 > API key on **every** restart. See [[Troubleshooting]].
+
+## Stopping Hydra cleanly
+
+Hydra needs a moment on the way down. When it gets SIGTERM it saves its durable
+store, then asks each engine in turn to flush its resume data — the record of
+which pieces are already on disk.
+
+Docker's default is to kill the container **ten seconds** after SIGTERM, for the
+whole container. That is not enough to get through both engines, so the flush is
+cut short and the next start re-checks pieces that were already complete. On a
+large instance that is a long, pointless hash pass; on a torrent that just
+finished, it can drop back to 0%.
+
+Give it a real budget:
+
+```yaml
+services:
+  hydra:
+    stop_grace_period: 30s
+```
+
+With `docker run`, the equivalent is `--stop-timeout 30`, and an ad-hoc stop
+takes `docker stop -t 30 hydra`. Under systemd (see [[Bare-Metal-Install]]),
+`TimeoutStopSec=30`.
+
+Each engine gets **10 seconds** of that budget by default, and the two are
+stopped one after the other — which is why the container needs more than twice
+one engine's share. The default suits an ordinary instance: a full resume sweep
+runs at roughly 36 000 torrents per second on an SSD. If you hold several
+hundred thousand torrents, raise it and raise the grace period with it:
+
+```yaml
+services:
+  hydra:
+    stop_grace_period: 120s
+    environment:
+      HYDRA_STOP_TIMEOUT: 45s   # per engine; accepts "45s", "2m", or a bare 45
+```
+
+If an engine overruns its share you get a warning in the log — `engine did not
+exit in time, killing it` — which is the signal to raise both numbers.
 
 ## Running as a non-root user (PUID/PGID)
 
