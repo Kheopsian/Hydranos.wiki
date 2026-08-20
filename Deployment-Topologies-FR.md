@@ -136,12 +136,17 @@ services:
     image: ghcr.io/kheopsian/hydra:latest
     network_mode: "service:gluetun-hoard"
     depends_on: [gluetun-hoard]
+    # L'entrypoint de l'image lance déjà `hydra --config /config/default.toml "$@"`,
+    # donc `command:` ne porte QUE LES FLAGS SUPPLÉMENTAIRES. Répéter le nom du
+    # binaire ici en fait un argument positionnel : tous les flags derrière lui
+    # sont ignorés et le conteneur démarre en monolithe au lieu d'agent. Hydra
+    # refuse de démarrer dans ce cas depuis la v3.99.0, plutôt que de se lancer
+    # dans le mauvais rôle.
     command: >
-      hydra --config /config/default.toml
-            --agent-only
-            --agent-addr :9090
-            --agent-token ${AGENT_TOKEN}
-            --listen-port-hook 9091
+      --agent-only
+      --agent-addr :9090
+      --agent-token ${AGENT_TOKEN}
+      --listen-port-hook 9091
     volumes:
       - ./agent-hoard:/config
       - /path/to/data:/data
@@ -150,7 +155,7 @@ services:
   # ---- Contrôleur front-only (aucun moteur) ----
   hydra-front:
     image: ghcr.io/kheopsian/hydra:latest
-    command: hydra --config /config/default.toml --front-only
+    command: ["--front-only"]           # flags supplémentaires seulement, cf. la note ci-dessus
     ports:
       - "8199:8199"                          # l'unique UI pour tout
     volumes:
@@ -170,6 +175,11 @@ role = "hoard"
 
 ```toml
 [[agent]]
+name   = "hoard"       # OBLIGATOIRE : l'identite de l'agent pour le placement,
+                       # agents.json et l'UI. Un bloc sans nom ne peut pas etre
+                       # dial ; Hydra le signale et passe au suivant, donc un
+                       # front configure sans nom ressemble exactement a un front
+                       # qui n'a aucun agent.
 addr   = "gluetun-hoard:9090"
 token  = "meme valeur que AGENT_TOKEN"
 tls_ca = ""            # chemin du CA si tu actives --agent-tls-cert/-key sur l'agent

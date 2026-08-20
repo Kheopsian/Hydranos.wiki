@@ -101,6 +101,32 @@ L'API monte **après** le chargement des moteurs. Sur un gros hoard ce rechargem
 prend un peu (resume + import du store durable), donc laisse-lui une minute après
 un restart avant que l'UI réponde. C'est normal et ça ne re-hash pas tes données.
 
+## Le conteneur sort en `unexpected argument "hydra"` après une mise à jour
+
+Ton `command:` compose répète le nom du binaire. L'entrypoint de l'image lance
+déjà `hydra --config <config> "$@"`, donc `command:` ne porte que les **flags
+supplémentaires** :
+
+```yaml
+command: ["--agent-only", "--agent-addr", ":9090"]   # et pas : hydra --config ... --agent-only
+```
+
+Avant la v3.99.0 ça n'échouait pas, ça échouait **en silence** : `flag.Parse`
+s'arrête au premier argument positionnel et ignore tous les flags derrière lui,
+donc `--agent-only` / `--front-only` ne prenaient jamais effet et le conteneur
+démarrait en monolithe — l'agent n'ouvrait jamais son data-plane gRPC, le front
+démarrait avec ses propres moteurs, et rien n'apparaissait dans les logs des
+deux côtés. Hydra refuse maintenant de démarrer. Corrige le `command:` et il
+démarre dans le rôle que tu voulais.
+
+## Un nœud front-only n'affiche aucun agent, et ne dit rien
+
+Vérifie que chaque bloc `[[agent]]` de la config du front a bien un **`name`**
+en plus de son `addr`. Le nom est l'identité de l'agent pour le placement,
+`agents.json` et l'UI : un bloc sans nom ne peut pas être dial. Jusqu'à la
+v3.98.x il était ignoré en silence, ce qui ressemble exactement à un front sans
+aucun agent configuré ; la v3.99.0 signale le bloc et le champ fautif.
+
 ## Le premier login web échoue / « auth not configured »
 
 Le bloc `[auth]` n'a pas encore de `password_hash`. Sur une install neuve Hydra

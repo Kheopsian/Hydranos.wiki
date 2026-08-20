@@ -98,6 +98,31 @@ The API comes up **after** the engines load. On a large hoard that reload takes
 a bit (resume + durable-store import), so give it a minute after a restart
 before the web UI answers. This is normal and doesn't re-hash your data.
 
+## The container exits with `unexpected argument "hydra"` after an upgrade
+
+Your compose `command:` repeats the binary name. The image entrypoint already
+runs `hydra --config <config> "$@"`, so `command:` carries the **extra flags
+only**:
+
+```yaml
+command: ["--agent-only", "--agent-addr", ":9090"]   # not: hydra --config ... --agent-only
+```
+
+Before v3.99.0 this did not fail, it failed **silently**: `flag.Parse` stops at
+the first positional argument and drops every flag behind it, so `--agent-only`
+/ `--front-only` never took effect and the container booted as a monolith --
+the agent never opened its gRPC data-plane, the front came up with engines of
+its own, and nothing was logged either side. Hydra now refuses to start
+instead. Fix the `command:` and it boots as the node you meant.
+
+## A front-only node shows no agents, and logs nothing about it
+
+Check that every `[[agent]]` block in the front's config has a **`name`** as
+well as an `addr`. The name is the agent's identity for placement, `agents.json`
+and the UI, so a block without one cannot be dialed. Up to v3.98.x it was
+skipped in silence, which looks exactly like having no agents configured;
+v3.99.0 logs the block and the field at fault.
+
 ## First web login fails / "auth not configured"
 
 The `[auth]` block has no `password_hash` yet. On a fresh install Hydra
