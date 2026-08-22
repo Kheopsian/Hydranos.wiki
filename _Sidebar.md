@@ -17,6 +17,7 @@
 - [[Categories & Routing|Categories-and-Routing]]
 - [[Adding Torrents & Existing Data|Adding-Torrents-and-Existing-Data]]
 - [[qBittorrent Shim & Automation|qBittorrent-Shim-and-Automation]]
+- [[Jobs & Moving Data|Jobs-and-Moving-Data]]
 
 **Reference**
 - [[Configuration Reference|Configuration-Reference]]
@@ -41,6 +42,7 @@
 - [[Catégories & routage|Categories-and-Routing-FR]]
 - [[Ajouter des torrents & données existantes|Adding-Torrents-and-Existing-Data-FR]]
 - [[Shim qBittorrent & automatisation|qBittorrent-Shim-and-Automation-FR]]
+- [[Travaux & déplacement de données|Jobs-and-Moving-Data-FR]]
 
 **Référence**
 - [[Référence de configuration|Configuration-Reference-FR]]
