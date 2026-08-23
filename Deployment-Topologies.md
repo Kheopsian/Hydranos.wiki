@@ -62,17 +62,19 @@ undone rather than left behind. Details in
 - **You control real inbound ports** (home router, or a VPS) → **monolith**.
   race and hoard each forward their own port. One container, done.
 
-- **You're behind a VPN that forwards a single port** (gluetun + Proton / PIA /
-  …) → do **not** cram both engines behind one tunnel (one port can't serve two
-  engines). Instead:
- , a **front-only** controller, plus
- , **one `--agent-only` per engine, each in its own gluetun**, so each engine
+- **Your VPN forwards a single port** (PIA, PrivateVPN, or ProtonVPN left at
+  `VPN_PORT_FORWARDING_PORTS_COUNT=1`) → do **not** cram both engines behind one
+  tunnel, one port cannot serve two engines. Instead:
+  - a **front-only** controller, plus
+  - **one `--agent-only` per engine, each in its own gluetun**, so each engine
     gets its own forwarded port.
 
   Each agent's gluetun `UP_COMMAND` pushes its rotated port to its local engine
   (`hydra set-listen-port …`), and the front-only node aggregates and drives
-  them from one UI. This is the recommended way to seed over single-port VPNs
-  without losing inbound on either engine.
+  them from one UI. This is the way to seed over a single-port VPN without
+  losing inbound on either engine, and it also gives each engine its own exit
+  IP, which one tunnel cannot. ProtonVPN can instead forward up to five ports,
+  enough for a plain monolith: see [[Gluetun (VPN)|Gluetun-VPN]].
 
 See [[Categories and Routing|Categories-and-Routing]] for how new torrents get
 placed across engines/agents.

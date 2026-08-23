@@ -66,16 +66,20 @@ est défaite plutôt que laissée en place. Détails dans
 - **Tu contrôles de vrais ports inbound** (box maison, ou VPS) → **monolithe**.
   race et hoard forwardent chacun leur port. Un conteneur, terminé.
 
-- **Tu es derrière un VPN qui ne forwarde qu'un port** (gluetun + Proton / PIA /
-  …) → ne **fourre pas** les deux moteurs dans un seul tunnel (un port ne peut
-  servir deux moteurs). À la place :
- , un contrôleur **front-only**, plus
- , **un `--agent-only` par moteur, chacun dans son propre gluetun**, pour que
+- **Ton VPN ne forwarde qu'un port** (PIA, PrivateVPN, ou ProtonVPN laissé à
+  `VPN_PORT_FORWARDING_PORTS_COUNT=1`) → ne **fourre pas** les deux moteurs dans
+  un seul tunnel, un port ne peut pas servir deux moteurs. À la place :
+  - un contrôleur **front-only**, plus
+  - **un `--agent-only` par moteur, chacun dans son propre gluetun**, pour que
     chaque moteur ait son port forwardé.
 
   Le `UP_COMMAND` gluetun de chaque agent pousse son port qui tourne à son moteur
   local, et le nœud front-only les agrège et les pilote depuis une seule UI.
-  Voir [[Gluetun (VPN)|Gluetun-VPN-FR]].
+  C'est la façon de seeder derrière un VPN mono-port sans perdre l'inbound sur
+  l'un des deux moteurs, et ça donne en prime une IP de sortie par moteur, ce
+  qu'un tunnel unique ne peut pas. ProtonVPN, lui, sait forwarder jusqu'à cinq
+  ports, de quoi faire tourner un simple monolithe : voir
+  [[Gluetun (VPN)|Gluetun-VPN-FR]].
 
 Voir [[Catégories & routage|Categories-and-Routing-FR]] pour comment les nouveaux
 torrents sont placés sur les moteurs/agents.
