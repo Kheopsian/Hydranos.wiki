@@ -13,7 +13,7 @@ services:
     image: ghcr.io/kheopsian/hydra:latest
     container_name: hydra
     restart: unless-stopped
-    stop_grace_period: 30s # laisse les moteurs flusher avant le kill -- voir plus bas
+    stop_grace_period: 30s # laisse les moteurs flusher avant le kill, voir plus bas
     ports:
       - "8199:8199"        # UI web / API
       - "16171:16171"      # port d'écoute race (à forwarder sur ta box)
