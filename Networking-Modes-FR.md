@@ -12,7 +12,7 @@ L'onglet **Mode réseau** est l'endroit pour le faire, parce que ces quatre
 montages sont **mutuellement exclusifs** et qu'une liste plate de réglages ne
 sait pas le dire. Personne ne fait tourner un VPN et un relais SOCKS5 en même
 temps, et pourtant le fichier de configuration accepte volontiers les clés des
-deux — une tentative à moitié abandonnée la semaine dernière devient alors
+deux - une tentative à moitié abandonnée la semaine dernière devient alors
 indiscernable d'un montage volontaire.
 
 Choisir un mode écrit ses clés **et efface celles des autres** : ce que dit le
@@ -21,7 +21,7 @@ déduit des clés présentes.
 
 L'onglet signale aussi quand une **variable d'environnement l'emporte
 silencieusement** sur un champ de la page. Sans ça, il afficherait avec aplomb
-un réglage que le démon n'utilise pas — le même genre de mensonge que la fuite
+un réglage que le démon n'utilise pas - le même genre de mensonge que la fuite
 d'annonce ci-dessous.
 
 ## Direct (par défaut)
@@ -35,7 +35,7 @@ Règle `socks5_outbound_host` / `socks5_outbound_port`. L'inbound reste direct (
 toujours `listen_port`). Pratique pour router l'egress via un VPS sans toucher à
 l'inbound.
 
-> ⚠️ **`socks5_outbound_*` ne couvre que les connexions aux peers — les annonces
+> ⚠️ **`socks5_outbound_*` ne couvre que les connexions aux peers - les annonces
 > l'ignorent.** Les annonces sont émises côté Go et ne consultent jamais ces
 > clés : un montage relais qui ne règle qu'elles continue d'annoncer depuis
 > l'adresse de la machine, et le tracker l'enregistre. Aucune erreur, rien dans
@@ -43,7 +43,7 @@ l'inbound.
 >
 > Route les annonces avec **`announce_proxy`**
 > (`socks5h://user:pass@hote:port`), par moteur. Note que les trackers UDP sont
-> sautés tant qu'elle est active — SOCKS5 ne porte que du TCP, et retomber sur
+> sautés tant qu'elle est active - SOCKS5 ne porte que du TCP, et retomber sur
 > un datagramme direct divulguerait justement l'adresse que tu caches.
 
 ## Relais PROXY-v2 (change ton IP publique sans VPN)
@@ -53,7 +53,7 @@ Pose le compagnon
 Les peers entrants tapent le VPS (haproxy + PROXY protocol v2) et atterrissent
 sur Hydra avec leur **vraie IP préservée** ; `socks5_outbound_*` fait sortir
 l'egress par le même VPS. Résultat : ta seedbox affiche l'IP du VPS, dans les
-deux sens, **sans tunnel L3/VPN** — juste 12 octets d'en-tête PROXY-v2, aucun
+deux sens, **sans tunnel L3/VPN** - juste 12 octets d'en-tête PROXY-v2, aucun
 coût MTU ou module kernel.
 
 Clés : `listen_port_proxy_v2`, `listen_addr_proxy_v2`, `proxy_v2_trusted_sources`
@@ -66,7 +66,7 @@ egress SOCKS/VPN les cache).
 ## gluetun / port forwardé dynamique
 
 Fais tourner un moteur dans un conteneur VPN dont le port forwardé tourne. Hydra
-**rebind son listener sans redémarrage** — torrents et connexions peers vivantes
+**rebind son listener sans redémarrage** - torrents et connexions peers vivantes
 restent up. Deux façons de pousser le nouveau port, sans composant supplémentaire :
 
 - CLI (n'importe quel nœud, y compris un `--agent-only` sans API HTTP) :
@@ -85,7 +85,7 @@ environment:
 
 > ⚠️ **Un port forwardé sert un moteur.** Deux moteurs = deux process qui ne
 > peuvent pas partager un port TCP inbound. Si ton VPN ne forwarde qu'un seul
-> port, ne le pointe **pas** sur les deux — fais tourner un moteur par gluetun
+> port, ne le pointe **pas** sur les deux - fais tourner un moteur par gluetun
 > ([[Topologies de déploiement|Deployment-Topologies-FR]]). Détail complet sur la
 > page [[Gluetun (VPN)|Gluetun-VPN-FR]].
 
@@ -99,11 +99,11 @@ adresses.
 Ne force `v4` ou `v6` que pour un tracker qui compte les deux adresses comme
 deux pairs, ou qui plafonne les pairs par compte. Se tromper là-dessus, c'est
 ainsi qu'un nœud finit par annoncer exclusivement en IPv6 et reste invisible de
-tous les pairs v4-only — sans la moindre erreur nulle part.
+tous les pairs v4-only - sans la moindre erreur nulle part.
 
 Voisin : `announce_ip` annonce une adresse précise dans le paramètre BEP-7
 `ip=`. Laisse-la vide, sauf si les annonces sortent par un autre chemin que
-celui où les pairs te joignent **et** que le tracker honore le paramètre —
+celui où les pairs te joignent **et** que le tracker honore le paramètre -
 beaucoup l'ignorent.
 
 Les clés avancées (`listen_port_proxy_v2`, `socks5_outbound_*`, …) sont opt-in et

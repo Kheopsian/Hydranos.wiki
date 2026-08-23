@@ -3,7 +3,7 @@
 # Editing a torrent's trackers
 
 A torrent's tracker list is not fixed. A private tracker changes its announce
-host, a URL rots, you cross-seed the same data to a second tracker — all of it
+host, a URL rots, you cross-seed the same data to a second tracker - all of it
 means editing the list of a torrent that is already running.
 
 Open a torrent's detail panel and use the **Trackers** section: add, remove or
@@ -13,7 +13,7 @@ rename, tier by tier.
 
 Next to each tracker:
 
-- **When it last answered** — only a *successful* announce moves this, so a
+- **When it last answered** - only a *successful* announce moves this, so a
   tracker that has been failing for a day shows a day-old timestamp instead of
   looking healthy.
 - **When the next announce is due.**
@@ -30,7 +30,7 @@ An edit touches two places that must not disagree: the **running engine**,
 which decides what gets announced next cycle, and the **stored `.torrent`**,
 which decides what comes back after a restart. Writing one without the other
 gives an edit that works until the daemon restarts, or one that only appears
-after it — both look like random breakage.
+after it - both look like random breakage.
 
 So every edit is: read the live list, transform it, hand the **whole list** to
 the engine, and only if that succeeded rewrite the stored file. The engine is
@@ -43,7 +43,7 @@ Applying the same list twice is a no-op, by construction.
 Rewriting the stored `.torrent` copies every value through as raw bytes and
 rebuilds only the announce keys. The info dictionary is never re-encoded, so
 **editing trackers cannot change a torrent's infohash**. That invariant has a
-test — and the test has a test proving it can fail.
+test - and the test has a test proving it can fail.
 
 ### It survives a restart
 
@@ -54,14 +54,14 @@ undone by the next restart.
 ## URLs are taken literally
 
 Hydra trims whitespace and validates the URL, and that is all. Trackers are
-compared as exact strings everywhere else — announce counters, per-tracker
-passkeys, client spoofing, the Trackers tab — so silently rewriting a URL would
+compared as exact strings everywhere else - announce counters, per-tracker
+passkeys, client spoofing, the Trackers tab - so silently rewriting a URL would
 make the entry you see differ from the one we announce to, and from the key your
 passkey is filed under.
 
 Which means a trailing slash or a different case is a **different tracker** to
 the announce counters and the Trackers tab. The per-tracker override tables are
-keyed by host instead, matched exactly or on a dot boundary — so a path change
+keyed by host instead, matched exactly or on a dot boundary - so a path change
 does not lose your passkey, but a host change does.
 
 ## API
@@ -77,5 +77,5 @@ can change what gets announced.
 
 ## See also
 
-- [[Configuration Reference|Configuration-Reference]] — per-tracker passkeys, client spoofing, announce IP modes
-- [[Networking Modes|Networking-Modes]] — where announces leave from
+- [[Configuration Reference|Configuration-Reference]] - per-tracker passkeys, client spoofing, announce IP modes
+- [[Networking Modes|Networking-Modes]] - where announces leave from

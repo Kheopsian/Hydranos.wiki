@@ -25,7 +25,7 @@ tous les agréger. C'est toute la base des
 
 ## 2. Deux rôles de moteur : hoard vs race
 
-Un moteur = un processus Typhon (Rust). Hydra en lance deux par défaut — le même
+Un moteur = un processus Typhon (Rust). Hydra en lance deux par défaut - le même
 cœur réglé pour des tâches opposées :
 
 | | **hoard** | **race** |
@@ -35,14 +35,14 @@ cœur réglé pour des tâches opposées :
 | Stockage | gros et lent (HDD / grappe) | petit et rapide (NVMe) |
 | Durée de vie | garde les torrents des mois | éphémère, tourne vite |
 
-Ce sont des **processus séparés** — ports, resume et stockage durable distincts —
+Ce sont des **processus séparés** - ports, resume et stockage durable distincts -
 donc l'un ne peut pas bloquer l'autre. Le recheck / la vérification sont
 **hoard uniquement** par conception ; race est un chemin de download léger qui
 les omet volontairement. Tu peux ajouter d'autres moteurs et sharder.
 
 Le changement de catégorie, lui, marche sur **les deux** moteurs : une catégorie
 porte le moteur auquel ses torrents appartiennent, donc poser une catégorie
-hoard sur un torrent race est précisément la façon de le lui confier — et
+hoard sur un torrent race est précisément la façon de le lui confier - et
 déplacer ses fichiers est un [[job de fond|Jobs-and-Moving-Data-FR]], dans un
 sens comme dans l'autre.
 
@@ -53,9 +53,9 @@ moteur et du save-path. Via le shim qBit, une catégorie inconnue tombe sur
 
 ## 3. Comment lui parler
 
-- **API native** `/api/*` (avec une clé API) — la vraie interface complète. À
+- **API native** `/api/*` (avec une clé API) - la vraie interface complète. À
   utiliser par défaut.
-- **Shim qBittorrent** `/api/v2/*` — fait passer Hydra pour qBittorrent, pour que
+- **Shim qBittorrent** `/api/v2/*` - fait passer Hydra pour qBittorrent, pour que
   **autobrr / Sonarr / Radarr / cross-seed** marchent sans rien changer. C'est la
   surface d'intégration pour l'automatisation
   ([[Shim qBittorrent & automatisation|qBittorrent-Shim-and-Automation-FR]]).
@@ -79,7 +79,7 @@ aussi modifiables **à chaud depuis l'onglet Config**
 ### Et ensuite
 
 Le modèle est clair, choisis maintenant ton **installation** et façonne-la à ton
-cas — Docker, bare-metal ou Windows, plus le réseau / VPN / topologie qui
+cas - Docker, bare-metal ou Windows, plus le réseau / VPN / topologie qui
 correspond à ta situation. Commence par
 [[Installation & premier démarrage|Installation-and-First-Run-FR]].
 

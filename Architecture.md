@@ -55,8 +55,8 @@ nothing measurable.
 
 ## Jobs
 
-Work that cannot fit in a request — moving a payload across filesystems or
-between nodes — is a row in the `jobs` table, run by a shared runner: durable,
+Work that cannot fit in a request - moving a payload across filesystems or
+between nodes - is a row in the `jobs` table, run by a shared runner: durable,
 resumable, cancellable, with progress. The table is generic on purpose; a move
 is the first job type, not the only one. See
 [[Jobs & Moving Data|Jobs-and-Moving-Data]].

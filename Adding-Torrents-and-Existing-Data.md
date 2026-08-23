@@ -14,7 +14,7 @@ between "instantly seeding" and "re-downloading 40 GB you already have".
 | Native REST | `POST /api/torrents/upload` (multipart `file`, `save_path`, `mode`, `category`) | scripts |
 | qBittorrent shim | `POST /api/v2/torrents/add` | autobrr, `*arr`, cross-seed |
 
-`mode` is `race` or `hoard` (the qBit shim derives it from the category — see
+`mode` is `race` or `hoard` (the qBit shim derives it from the category - see
 [[Categories and Routing|Categories-and-Routing]]).
 
 ## Two ways to handle data already on disk
@@ -23,16 +23,16 @@ When you add a torrent whose files are **already present** (a re-add after a
 restart, a cross-seed of the same content, or data you moved in by hand), you
 choose between:
 
-### 1. Trust it — `skip_checking=true` (fast)
+### 1. Trust it - `skip_checking=true` (fast)
 
 The qBit-shim add with `skip_checking=true` puts the torrent straight into
 **seed mode**: no hashing, it starts seeding immediately. This is the
-cross-seed / hardlink path — instant, but it **trusts** the bytes on disk. If
+cross-seed / hardlink path - instant, but it **trusts** the bytes on disk. If
 they're wrong, you'll hand out bad pieces (and a private tracker may hardban
 you). Use it only when you *know* the data is correct (e.g. you just hardlinked
 your own verified files).
 
-### 2. Verify it — recheck (safe)
+### 2. Verify it - recheck (safe)
 
 Add it in **download mode** (no `skip_checking`). If Hydra sees data already at
 the save path, it **hash-checks every piece against the torrent** and:
@@ -64,14 +64,14 @@ anytime:
 ## Importing from another client
 
 The import wizard opens on first run, or from *Config*. Hydra seeds the data
-already on disk — completed torrents skip the hash-check, so nothing is
-re-downloaded — and a torrent that was **stopped** in the old client arrives
+already on disk - completed torrents skip the hash-check, so nothing is
+re-downloaded - and a torrent that was **stopped** in the old client arrives
 stopped here rather than quietly starting to seed.
 
-**qBittorrent** — point Hydra at the WebUI. It pulls the .torrent files over
+**qBittorrent** - point Hydra at the WebUI. It pulls the .torrent files over
 qBittorrent's own export endpoint, so nothing needs to be mounted.
 
-**Transmission** — point Hydra at Transmission's **config folder**, the one
+**Transmission** - point Hydra at Transmission's **config folder**, the one
 containing `torrents/` and `resume/`:
 
 | where it usually lives | |
@@ -79,7 +79,7 @@ containing `torrents/` and `resume/`:
 | daemon | `~/.config/transmission-daemon`, or `/var/lib/transmission-daemon` |
 | GTK / Qt client | `~/.config/transmission` |
 
-Transmission does not need to be running — which is just as well, since most
+Transmission does not need to be running - which is just as well, since most
 people stop the old client before migrating. Hydra reads the folder rather than
 the RPC because Transmission has no way to hand over a .torrent: its API returns
 the *path* of the file, never its contents, and the piece hashes appear nowhere
@@ -89,7 +89,7 @@ If Transmission lives on another machine, zip that folder and upload it in the
 wizard instead of giving a path.
 
 From `resume/` Hydra takes the save path, the stopped state, the upload and
-download history, the add date, and the labels — which become **tags**, since
+download history, the add date, and the labels - which become **tags**, since
 they are multi-valued and carry no path. Categories own a save path and
 Transmission has no equivalent, so the wizard can optionally create **one
 category per destination folder**; the preview lists them before you commit.
@@ -113,5 +113,5 @@ panel and line it up.
 ## Boot behaviour
 
 On restart the engine reloads its resume data and the durable store, so it does
-**not** re-hash your whole hoard — it trusts resume for what it already had.
+**not** re-hash your whole hoard - it trusts resume for what it already had.
 Recheck is for the *add* / *on-demand* case, never a boot-wide scan.

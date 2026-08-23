@@ -3,7 +3,7 @@
 # Installation bare-metal (sans Docker)
 
 Pas envie de Docker ? Les releases tagguées fournissent un tarball Linux
-autonome. L'UI web est embarquée dans le binaire : rien à traîner à côté —
+autonome. L'UI web est embarquée dans le binaire : rien à traîner à côté -
 juste deux binaires, une config et une unité systemd.
 
 ## Téléchargement
@@ -37,7 +37,7 @@ privé. Il délivre la clé API en même temps que le compte : sans cette garde,
 une instance exposée sur Internet avant que son propriétaire ait fini sa config
 appartiendrait au premier qui la trouve.
 
-**Sur une machine distante — seedbox, VPS — tu n'es pas en réseau privé : pose
+**Sur une machine distante - seedbox, VPS - tu n'es pas en réseau privé : pose
 le mot de passe sur l'hôte à la place.**
 
 ```bash
@@ -123,12 +123,12 @@ conservés.
 ## Notes
 
 - **Les données vivent dans `/var/lib/hydra`** (le `data_dir` de la config),
-  séparées des binaires — c'est cette séparation qui rend les MAJ sûres.
+  séparées des binaires - c'est cette séparation qui rend les MAJ sûres.
 - Le même binaire fait toutes les topologies : ajoute `--front-only` ou
   `--agent-only ...` dans la ligne `ExecStart=` de `hydra.service` (ou la commande
   manuelle) pour un contrôleur ou un nœud agent au lieu d'un monolithe. Voir
   [[Topologies de déploiement|Deployment-Topologies-FR]].
-- Derrière un VPN, pas besoin des acrobaties réseau de Docker — le process voit
+- Derrière un VPN, pas besoin des acrobaties réseau de Docker - le process voit
   directement les interfaces de l'hôte. Voir [[Gluetun (VPN)|Gluetun-VPN-FR]]
   pour l'histoire des ports.
 

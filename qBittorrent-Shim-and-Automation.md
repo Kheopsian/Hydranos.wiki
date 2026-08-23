@@ -47,8 +47,8 @@ your automation:
 
 | state | meaning |
 |---|---|
-| `stoppedUP` / `stoppedDL` | **you** stopped it — it stays stopped across restarts, and nothing automatic will start it |
-| `queuedUP` / `queuedDL` | a Hydra scheduler is holding it back — normal, temporary, and it comes back on its own |
+| `stoppedUP` / `stoppedDL` | **you** stopped it - it stays stopped across restarts, and nothing automatic will start it |
+| `queuedUP` / `queuedDL` | a Hydra scheduler is holding it back - normal, temporary, and it comes back on its own |
 
 Sonarr treats those very differently: `stopped` reads as a deliberate halt,
 `queued` reads as "waiting its turn, all is well". Reporting a scheduler hold as
@@ -65,7 +65,7 @@ you as an active peer right away rather than when your entry goes stale.
 
 cross-seed injects matches via the qBit API with `skip_checking=true` and an
 explicit save-path pointing at your existing data. That's the intended
-trust-fast path — Hydra starts seeding the linked data immediately. If you'd
+trust-fast path - Hydra starts seeding the linked data immediately. If you'd
 rather have it verified, drop `skip_checking` and let the recheck run.
 
 ## autobrr

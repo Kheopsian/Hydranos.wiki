@@ -29,7 +29,7 @@ le détail PUID/PGID, avertissement de migration compris.
 
 C'est le comportement par défaut : sans `PUID`/`PGID`, le conteneur tourne en
 root. Pose-les si ta stack *arr doit hardlinker ou déplacer les fichiers d'Hydra
-— et lis d'abord l'avertissement de migration, parce que les activer sur une
+- et lis d'abord l'avertissement de migration, parce que les activer sur une
 install existante rend les anciens fichiers inaccessibles.
 
 ## Les identifiants se régénèrent à chaque redémarrage
@@ -46,21 +46,21 @@ passe admin dans `docker logs` après le premier boot (correct).
 **Cause :** quand Hydra tourne dans un conteneur VPN (gluetun), son egress sort
 par le tunnel, donc il ne peut pas joindre un qBittorrent sur ton LAN (ex.
 l'assistant d'import).
-**Fix :** autorise le sous-réseau LAN en sortie de gluetun — sur le service
+**Fix :** autorise le sous-réseau LAN en sortie de gluetun - sur le service
 **gluetun** mets `FIREWALL_OUTBOUND_SUBNETS=192.168.x.0/24` (nom exact, pluriel,
 avec le masque), puis `up -d`. Et rappelle-toi que `localhost` est le netns du
-VPN, pas ton hôte — utilise l'IP LAN.
+VPN, pas ton hôte - utilise l'IP LAN.
 
 ## Recheck / verify renvoie une erreur sur un torrent race
 
-**Par design.** Verify/recheck est **hoard uniquement** — le moteur race n'a pas
+**Par design.** Verify/recheck est **hoard uniquement** - le moteur race n'a pas
 de piece picker pour enregistrer la vérification par pièce. Recheck les torrents
 que tu comptes seeder. Voir
 [[Ajouter des torrents & données existantes|Adding-Torrents-and-Existing-Data-FR]].
 
 ## Le recheck rapporte `0/N` sur des données que je suis sûr d'avoir
 
-Presque toujours un **décalage de save-path** — le fichier est un niveau de
+Presque toujours un **décalage de save-path** - le fichier est un niveau de
 dossier trop loin. Les single-file lisent `save_path/<nom>` ; les multi-file
 lisent `save_path/<nom>/<fichiers…>`. Aligne le save-path sur l'emplacement réel.
 
@@ -73,7 +73,7 @@ tempête disque, donc `all` est ignoré. Passe des info-hashes explicites.
 
 **Un port forwardé sert un moteur** (deux moteurs = deux process, pas de partage
 d'un port TCP inbound). Fais tourner un moteur par gluetun avec un contrôleur
-front-only — voir [[Topologies de déploiement|Deployment-Topologies-FR]] et
+front-only - voir [[Topologies de déploiement|Deployment-Topologies-FR]] et
 [[Gluetun (VPN)|Gluetun-VPN-FR]].
 
 ## Les torrents se re-vérifient après un redémarrage, ou un torrent fini retombe à 0 %
@@ -92,7 +92,7 @@ dépassé son propre budget : augmente `HYDRA_STOP_TIMEOUT` (10 s par défaut, p
 moteur) et garde la grace period au-dessus du double.
 Voir [[Arrêter Hydra proprement|Installation-and-First-Run-FR]].
 
-Une coupure de courant a le même effet et rien ne peut l'empêcher — les moteurs
+Une coupure de courant a le même effet et rien ne peut l'empêcher - les moteurs
 flushent aussi toutes les cinq minutes, donc au pire tu perds cette fenêtre.
 
 ## L'UI est brièvement injoignable juste après un redémarrage
@@ -114,7 +114,7 @@ command: ["--agent-only", "--agent-addr", ":9090"]   # et pas : hydra --config .
 Avant la v3.99.0 ça n'échouait pas, ça échouait **en silence** : `flag.Parse`
 s'arrête au premier argument positionnel et ignore tous les flags derrière lui,
 donc `--agent-only` / `--front-only` ne prenaient jamais effet et le conteneur
-démarrait en monolithe — l'agent n'ouvrait jamais son data-plane gRPC, le front
+démarrait en monolithe - l'agent n'ouvrait jamais son data-plane gRPC, le front
 démarrait avec ses propres moteurs, et rien n'apparaissait dans les logs des
 deux côtés. Hydra refuse maintenant de démarrer. Corrige le `command:` et il
 démarre dans le rôle que tu voulais.

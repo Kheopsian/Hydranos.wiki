@@ -16,7 +16,7 @@ each bind and forward their own port.
 A headless node hosting one or more engines, exposed over gRPC (token + TLS) for
 a remote front to drive. No local UI. Used to place engines on other machines.
 
-It serves `GET /health` so an orchestrator can probe it — that listener answers
+It serves `GET /health` so an orchestrator can probe it - that listener answers
 404 to everything else, because it is a probe and not an API. It can be moved
 with `--health-addr`, or turned off entirely with `--health-addr off`.
 
@@ -25,7 +25,7 @@ An agent node does not need a config file: `HYDRA_ENGINE_ID`, `_ROLE`,
 several. Resolution is **flag > environment > TOML > default**.
 
 **Windows agents are first-class.** A Windows box can host engines for a Linux
-front, natively — see [[Windows install|Windows-Install]].
+front, natively - see [[Windows install|Windows-Install]].
 
 ## Front-only (`--front-only`)
 
@@ -35,19 +35,19 @@ them into one dashboard, one torrent list, one add/route surface.
 ## Sharding a monolith
 
 A monolith can also register remote agents *and* add extra local engines to
-spread load — via the UI (*Agents → Local engines*) or `[[engine]]` blocks in
+spread load - via the UI (*Agents → Local engines*) or `[[engine]]` blocks in
 the config. Each engine has an id and a role (`race`/`hoard`); you can run, say,
 one race + several hoards on one box.
 
 ## Moving a torrent between nodes
 
-Once a payload is on the wrong node — the disk filled up, or a machine is going
-away — it can be transferred to another one. This does not copy files across a
+Once a payload is on the wrong node - the disk filled up, or a machine is going
+away - it can be transferred to another one. This does not copy files across a
 network share: the two engines exchange the torrent **piece by piece**, the
 destination verifies the result and starts it.
 
-- **Duplicate** — the destination adopts the torrent and seeds it too.
-- **Move** — the same, then the source releases it.
+- **Duplicate** - the destination adopts the torrent and seeds it too.
+- **Move** - the same, then the source releases it.
 
 If the transfer fails after the destination adopted the torrent, the adopt is
 undone rather than left behind. Details in
@@ -87,7 +87,7 @@ The flags that select a shape live on the `hydra` binary:
 | *(none)* | monolith | race + hoard local, full UI + API |
 | `--front-only` | controller | UI/API, no engine; dials `[[agent]]`s from config |
 | `--agent-only` | agent | engines + gRPC data-plane, **no HTTP API** |
-| `--agent-addr :9090` | agent | **required** with `--agent-only` — gRPC listen addr |
+| `--agent-addr :9090` | agent | **required** with `--agent-only` - gRPC listen addr |
 | `--agent-token <tok>` | agent/front | shared bearer token (front sends it, agent checks it) |
 | `--agent-tls-cert` / `--agent-tls-key` | agent | TLS for the gRPC data-plane |
 | `--listen-port-hook <port>` | agent | opt-in loopback-only `POST /listen-port` so a co-netns gluetun can push the forwarded port (see below) |
@@ -96,7 +96,7 @@ The flags that select a shape live on the `hydra` binary:
 
 Simplest when you only need inbound on one engine. Hydra runs in gluetun's
 network namespace; gluetun pushes the rotated forwarded port to Hydra's
-**native** endpoint (`/api/hoard/listen-port`, `X-API-Key` auth) — not the qBit
+**native** endpoint (`/api/hoard/listen-port`, `X-API-Key` auth) - not the qBit
 shim.
 
 ```yaml
@@ -130,14 +130,14 @@ services:
 ```
 
 `HYDRA_API_KEY` is the key from `./config/default.toml` (printed once on first
-boot — see [[Installation and First Run|Installation-and-First-Run]]).
+boot - see [[Installation and First Run|Installation-and-First-Run]]).
 
 ### Front-only + one agent per engine (single-port VPNs, recommended)
 
 A single VPN tunnel forwards **one** port, which can't serve two engines. Give
 each engine its own gluetun, run it as an `--agent-only` node, and aggregate
 them from a `--front-only` controller. Each agent enables the
-`--listen-port-hook` so its own gluetun can push its forwarded port — the agent
+`--listen-port-hook` so its own gluetun can push its forwarded port - the agent
 has no HTTP API otherwise.
 
 ```yaml
@@ -191,7 +191,7 @@ services:
     restart: unless-stopped
 ```
 
-`./agent-hoard/default.toml` — one engine so the tunnel's single port serves it:
+`./agent-hoard/default.toml` - one engine so the tunnel's single port serves it:
 
 ```toml
 [[engine]]
@@ -199,7 +199,7 @@ id   = "hoard"
 role = "hoard"
 ```
 
-`./front/default.toml` — the front dials the agent through gluetun's published port:
+`./front/default.toml` - the front dials the agent through gluetun's published port:
 
 ```toml
 [[agent]]
@@ -214,7 +214,7 @@ tls_ca = ""            # path to the CA if you set --agent-tls-cert/-key on the 
 
 Notes:
 - **Two different ports on the agent**: `9090` is the gRPC data-plane, *published*
-  so the front can reach it; `9091` is the loopback hook, **never** in `ports:` —
+  so the front can reach it; `9091` is the loopback hook, **never** in `ports:` -
   it is bound to `127.0.0.1` in hard code and reachable only from inside the
   shared netns (gluetun + the agent), never over the VPN or the LAN.
 - **Add a race engine** by duplicating the pair (`gluetun-race` +

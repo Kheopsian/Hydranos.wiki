@@ -3,7 +3,7 @@
 # Bare-metal install (no Docker)
 
 Prefer not to run Docker? Tagged releases ship a self-contained Linux tarball.
-The web UI is embedded in the binary, so there is nothing to keep next to it —
+The web UI is embedded in the binary, so there is nothing to keep next to it -
 just two binaries, a config, and a systemd unit.
 
 ## Download
@@ -37,7 +37,7 @@ hands out the API key along with the account, so an instance port-forwarded to
 the internet before its owner finished setting it up would otherwise belong to
 whoever found it first.
 
-**On a remote host — a seedbox, a VPS — you are not on a private network, so
+**On a remote host - a seedbox, a VPS - you are not on a private network, so
 set the password on the host instead:**
 
 ```bash
@@ -120,12 +120,12 @@ upgrades the binaries in place and **never touches** `/etc/hydra` or
 ## Notes
 
 - **Data lives in `/var/lib/hydra`** (the config's `data_dir`), separate from the
-  binaries — that separation is what makes upgrades safe.
+  binaries - that separation is what makes upgrades safe.
 - The same binary runs every topology: drop `--front-only` or
   `--agent-only ...` into the `ExecStart=` line of `hydra.service` (or the manual
   command) to run a controller or an agent node instead of a monolith. See
   [[Deployment Topologies|Deployment-Topologies]].
-- Behind a VPN you don't need Docker's network gymnastics — the process sees the
+- Behind a VPN you don't need Docker's network gymnastics - the process sees the
   host interfaces directly. See [[Gluetun (VPN)|Gluetun-VPN]] for the port
   story.
 

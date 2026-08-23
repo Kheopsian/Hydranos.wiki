@@ -2,20 +2,20 @@
 
 # Categories & Routing
 
-A **category** in Hydra is more than a label — it decides *which engine(s)* host
+A **category** in Hydra is more than a label - it decides *which engine(s)* host
 a new torrent and *where on disk* each one saves it. This is what makes
 multi-engine / multi-agent placement work without any per-add plumbing.
 
 ## What a category holds
 
-- **mode / role** — `race` or `hoard` (the default engine role for this
+- **mode / role** - `race` or `hoard` (the default engine role for this
   category).
-- **placement** — which engines/agents host new torrents in this category
+- **placement** - which engines/agents host new torrents in this category
   (defaults to the local engine of the right role).
-- **strategy** — when placement lists several engines, how to choose:
-  - `all` — fan out to every listed engine (multi-home the torrent),
-  - `least_torrents` — pick the least-loaded by count.
-- **save-path per engine** — each engine can save this category somewhere
+- **strategy** - when placement lists several engines, how to choose:
+  - `all` - fan out to every listed engine (multi-home the torrent),
+  - `least_torrents` - pick the least-loaded by count.
+- **save-path per engine** - each engine can save this category somewhere
   different (e.g. a distinct disk per agent). A category with no explicit path
   derives `<data-root>/<category>`.
 
@@ -28,7 +28,7 @@ persist in `categories.json`.
   placement, strategy and per-engine save-path.
 - **qBit-shim add** (`/api/v2/torrents/add`) → the `category` field drives the
   same routing, so autobrr / `*arr` just set a category and Hydra places it.
-- A category with **no placement** degenerates to the local engine — i.e. a
+- A category with **no placement** degenerates to the local engine - i.e. a
   single-box setup behaves exactly as you'd expect, and the same model
   generalizes for free to multi-agent.
 

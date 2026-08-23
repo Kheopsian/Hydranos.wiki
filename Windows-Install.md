@@ -3,7 +3,7 @@
 # Windows install
 
 Hydra runs natively on Windows (64-bit). Tagged releases ship a self-contained
-zip with just two `.exe` files — unzip and run. The web UI is embedded in the
+zip with just two `.exe` files - unzip and run. The web UI is embedded in the
 app, and the config is created for you on first run.
 
 ## Download
@@ -15,14 +15,14 @@ Grab the Windows zip from the
 
 A `.sha256` sits next to it if you want to verify the download. Inside:
 
-- `hydra.exe` — the app (web UI + API). **This is the only one you run.**
-- `hydra-engine.exe` — the Typhon BitTorrent engine. `hydra.exe` starts it
+- `hydra.exe` - the app (web UI + API). **This is the only one you run.**
+- `hydra-engine.exe` - the Typhon BitTorrent engine. `hydra.exe` starts it
   automatically; you never run it yourself.
-- `README.md` — a short version of this page.
+- `README.md` - a short version of this page.
 
 ## Run
 
-1. Unzip both files into a folder you can write to, e.g. `C:\Hydra` — keep them
+1. Unzip both files into a folder you can write to, e.g. `C:\Hydra` - keep them
    **in the same folder** (the app looks for the engine next to itself).
 2. Double-click **`hydra.exe`** (or run it from a terminal).
 
@@ -41,7 +41,7 @@ later, edit the `default.toml` it created and restart. (Advanced: you can still
 pass `--config <path>` to point at a specific file.)
 
 Under the hood, the app talks to the engine over a TCP loopback socket on
-`127.0.0.1` — automatic on Windows, nothing to configure. (Linux uses a Unix
+`127.0.0.1` - automatic on Windows, nothing to configure. (Linux uses a Unix
 domain socket instead; same wire protocol.)
 
 ## Run in the background (as a service)
@@ -59,13 +59,13 @@ If the memory watchdog restarts Hydra, the service manager brings it back up.
 
 ## VPN
 
-**Hydra does not manage the VPN on Windows** — and it doesn't need to. Use your
+**Hydra does not manage the VPN on Windows** - and it doesn't need to. Use your
 VPN client's system-wide or per-app binding / kill-switch (Mullvad, AirVPN
 Eddie, Proton, PIA, etc.). All of Hydra's traffic then egresses through the
 tunnel like any other app.
 
 The Linux-only per-socket routing (`fwmark` / `SO_MARK`, used for the
-multi-tunnel and gluetun setups) is disabled on Windows by design — see
+multi-tunnel and gluetun setups) is disabled on Windows by design - see
 [[Gluetun (VPN)|Gluetun-VPN]] and [[Networking Modes|Networking-Modes]] for what
 those are and why they don't apply here.
 
@@ -77,8 +77,8 @@ those are and why they don't apply here.
 - **Heap profiling** (jemalloc) is a Linux-only diagnostic and is absent from
   the Windows build; the system allocator is used instead. No functional
   difference for normal use.
-- Everything else — categories, the qBittorrent shim, adding torrents, seeding
-  existing data — works the same as on Linux. See the rest of the wiki.
+- Everything else - categories, the qBittorrent shim, adding torrents, seeding
+  existing data - works the same as on Linux. See the rest of the wiki.
 
 ## Troubleshooting
 

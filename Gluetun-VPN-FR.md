@@ -9,18 +9,18 @@ casse-gueule, d'où sa propre page. Deux choses le rendent spécial :
 1. **Le(s) port(s) forwardé(s) peu(ven)t tourner.** Avec le port forwarding
    activé, gluetun donne à Hydra le port forwardé du provider ; chez certains il
    change à chaque reconnexion. Hydra **rebind son listen port à chaud** (sans
-   restart — torrents et peers vivants restent up), mais il faut pousser le port
+   restart - torrents et peers vivants restent up), mais il faut pousser le port
    courant.
 2. **Un port inbound sert un moteur.** race et hoard sont deux process qui ne
    peuvent pas partager un port TCP inbound. Donc le nombre de moteurs que tu peux
    seeder *en inbound* derrière un tunnel dépend de **combien de ports ton
    provider forwarde.**
 
-## Étape 0 — combien de ports ton provider forwarde ?
+## Étape 0 - combien de ports ton provider forwarde ?
 
 Ça décide tout ton layout, et c'est une limite **provider** (combien de ports il
 laisse gluetun forwarder), pas une limite gluetun. gluetun fait du port
-forwarding pour ces providers — vérifie ton propre plan, mais à date :
+forwarding pour ces providers - vérifie ton propre plan, mais à date :
 
 | Provider | Ports forwardés par gluetun | Layout |
 |----------|------------------------------|--------|
@@ -55,11 +55,11 @@ Hydra partage le netns de gluetun (`network_mode: service:gluetun`), donc son
 UI/API (`127.0.0.1:8199`) et son egress vivent dans le tunnel. Pousse le port avec
 l'API HTTP de Hydra : `POST /api/{race,hoard}/listen-port {"port":N}`.
 
-## A) Monolithe derrière un gluetun — providers multi-port (AirVPN, Perfect Privacy)
+## A) Monolithe derrière un gluetun - providers multi-port (AirVPN, Perfect Privacy)
 
 Ces providers te donnent des ports forwardés **fixes** : tu les réserves dans le
 panneau du provider et ils ne changent pas. Donc **rien de dynamique à pousser**
-— pas d'`UP_COMMAND`. Il suffit de mettre le port d'écoute de chaque moteur en
+- pas d'`UP_COMMAND`. Il suffit de mettre le port d'écoute de chaque moteur en
 dur dans `default.toml` (= tes ports réservés) et de les ouvrir en entrée sur le
 firewall.
 
@@ -111,17 +111,17 @@ quand ton provider te donne assez de ports.
 Tu n'as qu'un port, donc tu ne peux pas donner de l'inbound aux deux moteurs
 derrière un seul tunnel. Deux options :
 
-- **Un moteur derrière gluetun** — même compose qu'en (A) mais pousse le seul
+- **Un moteur derrière gluetun** - même compose qu'en (A) mais pousse le seul
   `{{PORT}}` à `hoard` (ou `race`) :
   ```
   VPN_PORT_FORWARDING_UP_COMMAND=/bin/sh -c 'wget -qO- --header="X-Api-Key: $${HYDRA_API_KEY}" --header="Content-Type: application/json" --post-data="{\"port\":{{PORT}}}" http://127.0.0.1:8199/api/hoard/listen-port'
   ```
-- **Inbound sur les deux** — fais tourner un contrôleur **`--front-only`** plus
+- **Inbound sur les deux** - fais tourner un contrôleur **`--front-only`** plus
   **un moteur `--agent-only` par gluetun** (chacun son port unique). Voir
   [[Topologies de déploiement|Deployment-Topologies-FR]]. Un nœud `--agent-only`
   n'a pas d'API HTTP, donc pousse son port avec le CLI **dans le conteneur agent**
   (`hydra set-listen-port /config/<moteur>.sock <port>`), déclenché depuis le
-  fichier forwarded-port / control-server de gluetun (un petit watcher) — le
+  fichier forwarded-port / control-server de gluetun (un petit watcher) - le
   `UP_COMMAND` gluetun tourne dans le conteneur *gluetun*, où le binaire `hydra`
   n'est pas présent.
 
@@ -135,14 +135,14 @@ derrière un seul tunnel. Deux options :
 - **Ouvre les ports forwardés en entrée** avec `FIREWALL_VPN_INPUT_PORTS`, sinon
   les peers ne peuvent pas t'atteindre.
 - **Le `listen_port` du `default.toml`** : sur les providers à **port fixe**
-  (AirVPN, Perfect Privacy) c'est le VRAI port — mets-y ton port réservé. Ce
+  (AirVPN, Perfect Privacy) c'est le VRAI port - mets-y ton port réservé. Ce
   n'est un placeholder (écrasé par l'up-command à chaque reconnexion) que sur les
   providers à **port dynamique** (Proton, PIA, PrivateVPN).
-- **Expose l'UI sur le service gluetun** (`8199:8199`), pas sur le service Hydra —
+- **Expose l'UI sur le service gluetun** (`8199:8199`), pas sur le service Hydra -
   Hydra n'a aucun port à lui sous `network_mode: service:gluetun`.
 
 > Le `UP_COMMAND` exact (wget vs curl, quoting) varie selon l'image gluetun et ton
-> provider — traite les snippets ci-dessus comme un point de départ et vérifie-les
+> provider - traite les snippets ci-dessus comme un point de départ et vérifie-les
 > contre un setup qui marche.
 
 Voir aussi [[Modes réseau|Networking-Modes-FR]] et
