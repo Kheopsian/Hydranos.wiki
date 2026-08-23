@@ -3,7 +3,7 @@
 # Hydra Wiki
 
 Hydra is a self-hosted BitTorrent daemon built for **scale and seeding**: a Go
-control plane driving a purpose-built Rust engine ("Typhon"). It holds **100k+
+control plane driving a purpose-built Rust engine ("Typhon"). It holds **196k+
 torrents** in a single instance, with a live SSE web UI, a native REST API, and
 a qBittorrent-compatible shim so your existing `*arr` / autobrr / cross-seed
 setup just works.

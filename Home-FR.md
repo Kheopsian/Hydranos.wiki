@@ -4,7 +4,7 @@
 
 Hydra est un démon BitTorrent auto-hébergé conçu pour **l'échelle et le seeding** :
 un plan de contrôle en Go pilotant un moteur Rust dédié (« Typhon »). Il tient
-**100k+ torrents** sur une seule instance, avec une UI web live en SSE, une API
+**196k+ torrents** sur une seule instance, avec une UI web live en SSE, une API
 REST native, et un shim compatible qBittorrent pour que ton montage
 `*arr` / autobrr / cross-seed existant fonctionne tel quel.
 

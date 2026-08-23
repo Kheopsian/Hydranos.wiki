@@ -59,9 +59,10 @@ passkeys, client spoofing, the Trackers tab — so silently rewriting a URL woul
 make the entry you see differ from the one we announce to, and from the key your
 passkey is filed under.
 
-Which means a trailing slash or a different case is a **different tracker** as
-far as those tables are concerned. If a per-tracker override stops applying
-after an edit, compare the two strings character by character.
+Which means a trailing slash or a different case is a **different tracker** to
+the announce counters and the Trackers tab. The per-tracker override tables are
+keyed by host instead, matched exactly or on a dot boundary — so a path change
+does not lose your passkey, but a host change does.
 
 ## API
 

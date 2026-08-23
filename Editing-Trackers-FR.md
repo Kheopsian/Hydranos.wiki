@@ -67,9 +67,10 @@ silencieusement une URL ferait diverger l'entrée que vous voyez de celle à
 laquelle nous annonçons, et de la clé sous laquelle votre passkey est rangée.
 
 Autrement dit, une barre oblique finale ou une casse différente font un
-**tracker différent** pour ces tables. Si une surcharge par tracker cesse de
-s'appliquer après une modification, comparez les deux chaînes caractère par
-caractère.
+**tracker différent** pour les compteurs d'annonce et l'onglet Trackers. Les
+tables de surcharge par tracker, elles, sont indexées par hôte, avec une
+correspondance exacte ou sur une frontière de point — un changement de chemin ne
+perd donc pas votre passkey, un changement d'hôte si.
 
 ## API
 

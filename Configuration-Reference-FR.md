@@ -20,10 +20,12 @@ le fichier et proposent un bouton **Appliquer & redémarrer**.
   de chaque torrent, et depuis la v3.100.0 les données de reprise et la file de
   travaux.
 
-Depuis la v3.50.0 il n'y a plus de fichiers JSON à côté de la base. Si vous
-montez depuis une version plus ancienne, ceux que vous aviez sont importés au
-premier démarrage et renommés `*.migrated` — conservés, pas supprimés, donc
-rien n'est perdu en cas de retour arrière.
+Depuis la v3.50.0, les fichiers JSON par torrent ont disparu : ceux que vous
+aviez sont importés au premier démarrage et renommés `*.migrated` — conservés,
+pas supprimés, donc rien n'est perdu en cas de retour arrière. Deux petits
+documents subsistent tout de même à côté de la base, écrits par l'UI et non à la
+main : `categories.json` et `agents.json` (l'équivalent à chaud des blocs
+`[[agent]]`, modifiable depuis le menu Agents sans redémarrage).
 
 ## Sections
 
@@ -40,6 +42,7 @@ rien n'est perdu en cas de retour arrière.
 | `[vpn_speedtest]` | Test périodique de la capacité de sortie contre un serveur iperf3 |
 | `[proxy]` | SOCKS5 utilisé par l'orchestrateur lui-même (sonde d'IP publique, speedtest) |
 | `[notify]` | Notifications par webhook Discord |
+| `[bench]` | Rétention et échantillonnage de la base de télémétrie |
 | `[announce_passkeys]` | Surcharge de passkey par tracker |
 | `[announce_clients."<host>"]` | Usurpation de client par tracker (préfixe peer_id + User-Agent) |
 | `[announce_secondary_stats]` | Mode des stats de l'annonce secondaire double-pile, par tracker |
@@ -174,11 +177,25 @@ indépendants : la pression disque, et une politique d'âge/ratio.
 | `[notify]` | `enabled` | `false` | Envoyer des notifications Discord |
 | | `webhook_url` | *(vide)* | Le webhook |
 
+## `[bench]`
+
+Bornes de `bench.db`, la base de télémétrie derrière l'onglet Benchmark.
+
+| Clé | Défaut | Rôle |
+|---|---|---|
+| `enabled` | `true` | `false` arrête toutes les écritures bench. Les lectures continuent sur ce qui est déjà stocké |
+| `retention_days` | `365` | Rétention des tables à faible débit. Négatif = tout garder |
+| `race_snapshot_retention_days` | `7` | Rétention de `race_snapshots`, qui écrit une ligne par torrent en race et par échantillon, et atteindrait plusieurs Go sous la fenêtre d'un an |
+| `snapshot_interval_secs` | `5` | Cadence d'échantillonnage du race |
+| `prune_interval_mins` | `60` | Fréquence d'exécution de la rétention |
+| `vacuum` | `false` | Récupérer l'espace du fichier après une purge. Désactivé par défaut : `VACUUM` réécrit toute la base et demande autant d'espace libre |
+
 ## Surcharges d'annonce
 
-Quatre tables par tracker, toutes indexées par une **sous-chaîne de l'URL du
-tracker** — donc `myanonamouse` correspond, et une clé trop courte peut
-correspondre à plus de trackers que prévu :
+Quatre tables par tracker, toutes indexées par un **hôte**. La correspondance
+est exacte ou sur une frontière de point, la clé la plus longue d'abord — donc
+`tr4ker.net` couvre aussi `tk.tr4ker.net`, et une clé plus précise l'emporte
+toujours sur une plus courte :
 
 ```toml
 [announce_passkeys]
@@ -247,7 +264,7 @@ environnement > TOML > défaut**.
 | `HYDRA_AGENT_ADDR` | Adresse d'écoute du plan de données de l'agent |
 | `HYDRA_AGENT_TLS_CERT` / `HYDRA_AGENT_TLS_KEY` | Matériel TLS de ce plan de données |
 | `HYDRA_HEALTH_ADDR` | Adresse d'écoute de la sonde `/health`, sur un nœud agent seul |
-| `HYDRA_ENGINE_ID` / `_ROLE` / `_LISTEN_PORT` / `_ENABLE_IPV6` | Définissent l'unique moteur du nœud sans fichier de configuration — le cas un moteur par conteneur |
+| `HYDRA_ENGINE_ID`, `HYDRA_ENGINE_ROLE`, `HYDRA_ENGINE_LISTEN_PORT`, `HYDRA_ENGINE_ENABLE_IPV6` | Définissent l'unique moteur du nœud sans fichier de configuration — le cas un moteur par conteneur |
 | `HYDRA_ENGINES` | Définit plusieurs moteurs sur un même nœud, dans le même esprit |
 | `HYDRA_LISTEN_PORT_HOOK` | Commande exécutée quand le port d'écoute change |
 | `HYDRA_ENGINE_BIN` | Chemin du binaire du moteur |

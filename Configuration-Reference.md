@@ -18,10 +18,12 @@ This is worth knowing before you go looking for something in the wrong place:
   from a removed torrent, where your library was imported from, the content
   layout of each torrent, and since v3.100.0 the resume data and the job queue.
 
-Since v3.50.0 there are no JSON files beside the database any more. If you
-upgrade from an older version, the ones you had are imported on first boot and
-renamed to `*.migrated` — kept, not deleted, so nothing is lost if you roll
-back.
+Since v3.50.0 the per-torrent JSON files are gone: the ones you had are imported
+on first boot and renamed `*.migrated` — kept, not deleted, so nothing is lost
+if you roll back. Two small documents do still live beside the database, both
+written by the UI rather than by hand: `categories.json` and `agents.json` (the
+runtime counterpart of the `[[agent]]` blocks, editable from the Agents menu
+without a restart).
 
 ## Sections
 
@@ -38,6 +40,7 @@ back.
 | `[vpn_speedtest]` | Periodic egress capacity check against an iperf3 server |
 | `[proxy]` | SOCKS5 used by the orchestrator itself (public-IP probe, speedtest) |
 | `[notify]` | Discord webhook notifications |
+| `[bench]` | Retention and sampling for the telemetry database |
 | `[announce_passkeys]` | Per-tracker passkey override |
 | `[announce_clients."<host>"]` | Per-tracker client spoof (peer_id prefix + User-Agent) |
 | `[announce_secondary_stats]` | Per-tracker mode for the dual-stack secondary announce |
@@ -170,10 +173,24 @@ pressure, and an age/ratio policy.
 | `[notify]` | `enabled` | `false` | Send Discord notifications |
 | | `webhook_url` | *(empty)* | The webhook |
 
+## `[bench]`
+
+Bounds on `bench.db`, the telemetry database behind the Benchmark tab.
+
+| Key | Default | What it does |
+|---|---|---|
+| `enabled` | `true` | `false` stops every bench writer. Reads keep working on what is already stored |
+| `retention_days` | `365` | Retention for the low-rate tables. Negative = keep everything |
+| `race_snapshot_retention_days` | `7` | Retention for `race_snapshots`, which records one row per racing torrent per sample and would otherwise reach multiple GB under the year-long window |
+| `snapshot_interval_secs` | `5` | Race sampling cadence |
+| `prune_interval_mins` | `60` | How often retention runs |
+| `vacuum` | `false` | Reclaim the file after a prune. Off by default: `VACUUM` rewrites the whole database and needs as much free space again |
+
 ## Announce overrides
 
-Four per-tracker tables, all keyed by a **substring of the tracker URL** — so
-`myanonamouse` matches, and a short key can match more trackers than you meant:
+Four per-tracker tables, all keyed by a **host**. The match is exact or on a dot
+boundary, longest key first — so `tr4ker.net` also covers `tk.tr4ker.net`, and a
+more specific key always wins over a shorter one:
 
 ```toml
 [announce_passkeys]
@@ -238,7 +255,7 @@ identity by the container runtime rather than by a mounted file. Precedence is
 | `HYDRA_AGENT_ADDR` | Address the agent data-plane listens on |
 | `HYDRA_AGENT_TLS_CERT` / `HYDRA_AGENT_TLS_KEY` | TLS material for that data-plane |
 | `HYDRA_HEALTH_ADDR` | Address the `/health` probe listens on, on an agent-only node |
-| `HYDRA_ENGINE_ID` / `_ROLE` / `_LISTEN_PORT` / `_ENABLE_IPV6` | Define the node's single engine without a config file — the one-engine-per-container case |
+| `HYDRA_ENGINE_ID`, `HYDRA_ENGINE_ROLE`, `HYDRA_ENGINE_LISTEN_PORT`, `HYDRA_ENGINE_ENABLE_IPV6` | Define the node's single engine without a config file — the one-engine-per-container case |
 | `HYDRA_ENGINES` | Define several engines on one node, for the same purpose |
 | `HYDRA_LISTEN_PORT_HOOK` | Command run when the listen port changes |
 | `HYDRA_ENGINE_BIN` | Path to the engine binary |
