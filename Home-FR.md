@@ -2,19 +2,33 @@
 
 # Wiki Hydra
 
-Hydra est un démon BitTorrent auto-hébergé conçu pour **l'échelle et le seeding** :
-un plan de contrôle en Go pilotant un moteur Rust dédié (« Typhon »). Il tient
-**196k+ torrents** sur une seule instance, avec une UI web live en SSE, une API
-REST native, et un shim compatible qBittorrent pour que ton montage
-`*arr` / autobrr / cross-seed existant fonctionne tel quel.
+Hydra est un **client BitTorrent qui tourne sur un serveur**. Pas de fenêtre sur
+le bureau : il tourne en arrière-plan et se pilote depuis une page web dans ton
+navigateur, ou depuis les outils que tu utilises déjà.
+
+Il existe pour une situation précise : une bibliothèque devenue trop grosse pour
+un client ordinaire, et que tu veux continuer à **seeder** plutôt que
+télécharger une fois puis oublier.
+
+Deux choses justifient le changement :
+
+- **La taille.** Une seule instance tient quelques centaines de milliers de
+  torrents et continue de les seeder, sur un processeur de bureau normal. La
+  plupart des clients commencent à souffrir bien avant.
+- **Rien d'autre n'a besoin de changer.** Hydra sait répondre comme s'il était
+  qBittorrent : Sonarr, Radarr, autobrr ou cross-seed continuent de fonctionner
+  sans être reconfigurés.
+
+À l'intérieur, ce sont deux programmes : une partie en Go qui décide de ce qui
+doit se passer, et un moteur Rust dédié (« Typhon ») qui parle réellement aux
+autres pairs.
 
 Ce wiki couvre **comment le faire tourner** et les **cas limites** qui ne sautent
 pas aux yeux à la lecture du README.
 
-**Nouveau ici ?** Lis d'abord **[[Concepts|Concepts-FR]]** (5 minutes - le modèle
-mental), puis va à
-**[[Installation & premier démarrage|Installation-and-First-Run-FR]]** et
-façonne-la à ton montage.
+**Nouveau ici ?** Lis d'abord **[[Concepts|Concepts-FR]]** : cinq minutes, et le
+reste du wiki cesse d'être cryptique. Puis va à
+**[[Installation & premier démarrage|Installation-and-First-Run-FR]]**.
 
 ## Comprendre
 - **[[Concepts|Concepts-FR]]** - les trois idées derrière Hydra : front vs agent, hoard vs race, comment lui parler.

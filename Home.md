@@ -2,18 +2,33 @@
 
 # Hydra Wiki
 
-Hydra is a self-hosted BitTorrent daemon built for **scale and seeding**: a Go
-control plane driving a purpose-built Rust engine ("Typhon"). It holds **196k+
-torrents** in a single instance, with a live SSE web UI, a native REST API, and
-a qBittorrent-compatible shim so your existing `*arr` / autobrr / cross-seed
-setup just works.
+Hydra is a **BitTorrent client you run on a server**. There is no desktop
+window: it runs in the background and you drive it from a web page in your
+browser, or from the tools you already use.
 
-This wiki covers **how to run it** and the **edge cases** that aren't obvious
+It exists for one situation - a library that got too big for an ordinary
+client, and that you want to keep **seeding** rather than download once and
+forget.
+
+Two things make it worth the switch:
+
+- **Size.** One instance holds a library of a few hundred thousand torrents and
+  keeps seeding them, on a normal desktop processor. Most clients start
+  struggling long before that.
+- **Nothing else has to change.** Hydra can answer as if it were qBittorrent,
+  so Sonarr, Radarr, autobrr or cross-seed keep working without being
+  reconfigured.
+
+Inside, it is two programs: a Go part that decides what should happen, and a
+purpose-built Rust engine ("Typhon") that does the actual talking to other
+peers.
+
+This wiki covers **how to run it** and the **edge cases** that are not obvious
 from the README.
 
-**New here?** Read **[[Concepts]]** first (5 minutes - the mental model), then go
-to **[[Installation and First Run|Installation-and-First-Run]]** and shape it to
-your setup.
+**New here?** Read **[[Concepts]]** first - five minutes, and the rest of the
+wiki stops being cryptic. Then go to
+**[[Installation and First Run|Installation-and-First-Run]]**.
 
 ## Understand
 - **[[Concepts]]** - the three ideas behind Hydra: front vs agent, hoard vs race, how you talk to it.
