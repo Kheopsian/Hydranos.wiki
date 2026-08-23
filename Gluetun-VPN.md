@@ -24,22 +24,26 @@ providers, check your own plan, but as of writing:
 |----------|------------------------|--------|
 | [AirVPN](https://airvpn.org/ports/) | up to **5** (you reserve them in the AirVPN panel) | **monolith** (race + hoard) on **one** gluetun |
 | [Perfect Privacy](https://www.perfect-privacy.com/) | **multiple** (3 auto + up to 5 custom) | **monolith** on one gluetun |
-| [ProtonVPN](https://protonvpn.com/support/port-forwarding) | up to **5**, random, rotate (NAT‑PMP)¹ | **monolith** on one gluetun |
+| [ProtonVPN](https://protonvpn.com/support/port-forwarding) | up to **5**, random, rotate (NAT‑PMP)¹ | one engine follows the port; second engine needs its own gluetun² |
 | [PIA](https://www.privateinternetaccess.com/) | **1**, dynamic | one engine, or split |
 | [PrivateVPN](https://privatevpn.com/) | **1** per server | one engine, or split |
 
 ¹ Ask for them with `VPN_PORT_FORWARDING_PORTS_COUNT` (default `1`, up to `5`
-for ProtonVPN only). The ports are still assigned by the provider and still
-rotate, so each engine needs its port pushed to it, unlike AirVPN's reserved
-ports.
+for ProtonVPN only). Verified: with `=2`, gluetun forwarded two ports, opened
+both inbound, and its API answered `{"port":35514,"ports":[35514,58951]}`.
+
+² **Hydra only consumes the first one today.** Its gluetun client reads the
+`port` field and ignores `ports`, so a second engine has nothing to follow, and
+the port rotates every lease so it cannot be pinned in the TOML either. Until
+that changes, a second engine still needs its own gluetun, with its own
+forwarded port.
 
 **Rule of thumb:** ≥ 2 forwarded ports → run a **monolith** (race + hoard) behind
 one gluetun. Only 1 → run **one engine** behind it, or split into a front-only +
 one agent per gluetun (below).
 
-With ProtonVPN you now choose: `PORTS_COUNT=2` and a monolith, or one port and
-the split. The split still buys you one thing the monolith cannot, a separate
-exit IP per engine.
+ProtonVPN sits in between: gluetun can forward it several ports, but Hydra
+tracks one, so treat it as single-port until Hydra reads the `ports` list.
 
 ## gluetun mechanics (from gluetun's own docs)
 

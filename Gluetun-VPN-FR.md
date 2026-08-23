@@ -26,22 +26,28 @@ forwarding pour ces providers, vérifie ton propre plan, mais à date :
 |----------|------------------------------|--------|
 | [AirVPN](https://airvpn.org/ports/) | jusqu'à **5** (réservés dans le panel AirVPN) | **monolithe** (race + hoard) sur **un** gluetun |
 | [Perfect Privacy](https://www.perfect-privacy.com/) | **plusieurs** (3 auto + jusqu'à 5 custom) | **monolithe** sur un gluetun |
-| [ProtonVPN](https://protonvpn.com/support/port-forwarding) | jusqu'à **5**, aléatoires, tournent (NAT‑PMP)¹ | **monolithe** sur un gluetun |
+| [ProtonVPN](https://protonvpn.com/support/port-forwarding) | jusqu'à **5**, aléatoires, tournent (NAT‑PMP)¹ | un moteur suit le port ; le second a besoin de son propre gluetun² |
 | [PIA](https://www.privateinternetaccess.com/) | **1**, dynamique | un moteur, ou split |
 | [PrivateVPN](https://privatevpn.com/) | **1** par serveur | un moteur, ou split |
 
 ¹ Demande-les avec `VPN_PORT_FORWARDING_PORTS_COUNT` (défaut `1`, jusqu'à `5`
-pour ProtonVPN uniquement). Les ports restent attribués par le provider et
-tournent toujours, donc chaque moteur a besoin qu'on lui pousse le sien,
-contrairement aux ports réservés d'AirVPN.
+pour ProtonVPN uniquement). Vérifié : avec `=2`, gluetun a forwardé deux ports,
+ouvert les deux en entrée, et son API a répondu
+`{"port":35514,"ports":[35514,58951]}`.
+
+² **Hydra n'en consomme que le premier aujourd'hui.** Son client gluetun lit le
+champ `port` et ignore `ports` : un second moteur n'a rien à suivre, et comme le
+port tourne à chaque bail, impossible non plus de le figer dans le TOML. Tant
+que ça n'a pas changé, un second moteur a besoin de son propre gluetun, avec son
+propre port forwardé.
 
 **Règle du pouce :** ≥ 2 ports forwardés → fais tourner un **monolithe** (race +
 hoard) derrière un gluetun. Un seul → fais tourner **un moteur** derrière, ou
 splitte en front-only + un agent par gluetun (plus bas).
 
-Avec ProtonVPN, tu as désormais le choix : `PORTS_COUNT=2` et un monolithe, ou
-un seul port et le découpage. Le découpage garde un avantage que le monolithe
-n'a pas, une IP de sortie distincte par moteur.
+ProtonVPN est entre les deux : gluetun sait lui forwarder plusieurs ports, mais
+Hydra n'en suit qu'un. Traite-le comme du mono-port tant qu'Hydra ne lit pas la
+liste `ports`.
 
 ## Mécanismes gluetun (d'après la doc de gluetun)
 

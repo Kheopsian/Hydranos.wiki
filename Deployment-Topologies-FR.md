@@ -75,11 +75,11 @@ est défaite plutôt que laissée en place. Détails dans
 
   Le `UP_COMMAND` gluetun de chaque agent pousse son port qui tourne à son moteur
   local, et le nœud front-only les agrège et les pilote depuis une seule UI.
-  C'est la façon de seeder derrière un VPN mono-port sans perdre l'inbound sur
-  l'un des deux moteurs, et ça donne en prime une IP de sortie par moteur, ce
-  qu'un tunnel unique ne peut pas. ProtonVPN, lui, sait forwarder jusqu'à cinq
-  ports, de quoi faire tourner un simple monolithe : voir
-  [[Gluetun (VPN)|Gluetun-VPN-FR]].
+  C'est la façon de seeder derrière un tunnel VPN sans perdre l'inbound sur l'un
+  des deux moteurs, et ça donne en prime une IP de sortie par moteur, ce qu'un
+  tunnel unique ne peut pas. gluetun sait forwarder plusieurs ports chez
+  ProtonVPN, mais Hydra ne suit que le premier : ça ne remplace donc pas encore
+  le découpage. Voir [[Gluetun (VPN)|Gluetun-VPN-FR]].
 
 Voir [[Catégories & routage|Categories-and-Routing-FR]] pour comment les nouveaux
 torrents sont placés sur les moteurs/agents.

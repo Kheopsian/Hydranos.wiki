@@ -71,10 +71,11 @@ undone rather than left behind. Details in
 
   Each agent's gluetun `UP_COMMAND` pushes its rotated port to its local engine
   (`hydra set-listen-port …`), and the front-only node aggregates and drives
-  them from one UI. This is the way to seed over a single-port VPN without
-  losing inbound on either engine, and it also gives each engine its own exit
-  IP, which one tunnel cannot. ProtonVPN can instead forward up to five ports,
-  enough for a plain monolith: see [[Gluetun (VPN)|Gluetun-VPN]].
+  them from one UI. This is the way to seed over a VPN tunnel without losing
+  inbound on either engine, and it also gives each engine its own exit IP, which
+  one tunnel cannot. gluetun can forward several ports on ProtonVPN, but Hydra
+  follows only the first, so that does not replace the split yet: see
+  [[Gluetun (VPN)|Gluetun-VPN]].
 
 See [[Categories and Routing|Categories-and-Routing]] for how new torrents get
 placed across engines/agents.
