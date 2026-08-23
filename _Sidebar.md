@@ -18,6 +18,7 @@
 - [[Adding Torrents & Existing Data|Adding-Torrents-and-Existing-Data]]
 - [[qBittorrent Shim & Automation|qBittorrent-Shim-and-Automation]]
 - [[Jobs & Moving Data|Jobs-and-Moving-Data]]
+- [[Editing Trackers|Editing-Trackers]]
 
 **Reference**
 - [[Configuration Reference|Configuration-Reference]]
@@ -43,6 +44,7 @@
 - [[Ajouter des torrents & données existantes|Adding-Torrents-and-Existing-Data-FR]]
 - [[Shim qBittorrent & automatisation|qBittorrent-Shim-and-Automation-FR]]
 - [[Travaux & déplacement de données|Jobs-and-Moving-Data-FR]]
+- [[Modifier les trackers|Editing-Trackers-FR]]
 
 **Référence**
 - [[Référence de configuration|Configuration-Reference-FR]]
