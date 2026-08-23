@@ -262,7 +262,9 @@ identity by the container runtime rather than by a mounted file. Precedence is
 | `--agent-addr <host:port>` | Address the agent data-plane listens on |
 | `--agent-token <token>` | Data-plane token, overriding the config |
 | `--agent-tls-cert` / `--agent-tls-key` | TLS for the data-plane |
-| `--boot-from-store` | Load torrents from the SQLite store rather than re-reading the `.torrent` files |
+| `--boot-from-store` | Load torrents from the SQLite store rather than re-reading the `.torrent` files. **On by default**; `--boot-from-store=false` falls back to the old path |
+| `--health-addr <host:port>` | agent-only: where `GET /health` is served. Empty = `api_host:api_port`, `off` = no HTTP listener at all |
+| `--listen-port-hook <port>` | agent-only: serve a loopback-only `POST /listen-port` hook, so a gluetun sharing the network namespace can push the forwarded port in |
 | `--version` | Print the version and exit |
 
 Unknown flags are **refused at startup** rather than ignored: a typo used to

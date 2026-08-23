@@ -22,6 +22,7 @@
 
 **Reference**
 - [[Configuration Reference|Configuration-Reference]]
+- [[Operating Hydra|Operating-Hydra]]
 - [[Troubleshooting]]
 
 **Hydra** · 🇫🇷
@@ -48,6 +49,7 @@
 
 **Référence**
 - [[Référence de configuration|Configuration-Reference-FR]]
+- [[Exploiter Hydra|Operating-Hydra-FR]]
 - [[Dépannage|Troubleshooting-FR]]
 
 ---

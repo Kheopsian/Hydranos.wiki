@@ -271,7 +271,9 @@ environnement > TOML > défaut**.
 | `--agent-addr <hôte:port>` | Adresse d'écoute du plan de données de l'agent |
 | `--agent-token <jeton>` | Jeton du plan de données, surchargeant la configuration |
 | `--agent-tls-cert` / `--agent-tls-key` | TLS du plan de données |
-| `--boot-from-store` | Charger les torrents depuis le store SQLite plutôt que de relire les fichiers `.torrent` |
+| `--boot-from-store` | Charger les torrents depuis le store SQLite plutôt que de relire les fichiers `.torrent`. **Actif par défaut** ; `--boot-from-store=false` revient à l'ancien chemin |
+| `--health-addr <hôte:port>` | agent-only : où est servi `GET /health`. Vide = `api_host:api_port`, `off` = aucun écouteur HTTP |
+| `--listen-port-hook <port>` | agent-only : sert un hook `POST /listen-port` accessible en loopback seulement, pour qu'un gluetun partageant l'espace de noms réseau y pousse le port redirigé |
 | `--version` | Afficher la version et quitter |
 
 Les drapeaux inconnus sont **refusés au démarrage** plutôt qu'ignorés : une
