@@ -25,6 +25,12 @@ delete, categories, and **recheck**. Two add-time behaviours worth knowing:
 
 - **`skip_checking=true`** → seed data already on disk without re-hashing
   (trust-fast). The cross-seed / hardlink path.
+- **`POST /api/v2/torrents/addTrackers`** / **`removeTrackers`** → edit a
+  torrent's trackers, which is what cross-seed uses to graft a second tracker
+  onto data you already hold. The same list is what the
+  [[Trackers panel|Editing-Trackers]] shows.
+- **`POST /api/v2/torrents/reannounce`** → force an announce now, instead of
+  waiting for the next scheduled one.
 - **`POST /api/v2/torrents/recheck`** (with `hashes=<infohash>`) → force a
   hash-check of on-disk data. Hoard engine only; `hashes=all` is ignored on
   purpose (no mass-recheck storms). See

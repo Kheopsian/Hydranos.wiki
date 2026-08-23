@@ -25,6 +25,12 @@ categories, et **recheck**. Deux comportements à l'ajout à connaître :
 
 - **`skip_checking=true`** → seede des données déjà sur disque sans re-hash
   (trust-rapide). Le chemin cross-seed / hardlink.
+- **`POST /api/v2/torrents/addTrackers`** / **`removeTrackers`** → modifier les
+  trackers d'un torrent, ce dont cross-seed se sert pour greffer un second
+  tracker sur des données que tu as déjà. C'est la même liste que montre le
+  [[panneau Trackers|Editing-Trackers-FR]].
+- **`POST /api/v2/torrents/reannounce`** → forcer une annonce tout de suite, au
+  lieu d'attendre la prochaine.
 - **`POST /api/v2/torrents/recheck`** (avec `hashes=<infohash>`) → force un
   hash-check des données sur disque. Hoard uniquement ; `hashes=all` est ignoré
   volontairement (pas de tempête de recheck de masse). Voir

@@ -5,7 +5,7 @@
 ## Docker Compose (recommandé)
 
 Une image prête est publiée sur GHCR : `ghcr.io/kheopsian/hydra`. Épingle une
-version (`:v3.4.0`) en production ; `:latest` suit `main`.
+version (`:v3.127.1`) en production ; `:latest` suit `main`.
 
 ```yaml
 services:
