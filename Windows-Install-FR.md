@@ -31,13 +31,12 @@ Un `.sha256` l'accompagne si tu veux vérifier. À l'intérieur :
 C'est tout. Au premier lancement, Hydra :
 
 - écrit un `default.toml` et un dossier `data\` à côté de l'exécutable,
-- génère une clé API et un mot de passe admin temporaire — **affiché une fois
-  dans la fenêtre console, note-le** (change-le ensuite dans l'UI ou avec
-  `hydra.exe hash-password`),
+- génère une clé API, et laisse le compte admin à créer à ta première visite
+  dans l'UI (rien n'est généré, donc rien n'est affiché),
 - démarre l'app et le moteur.
 
-3. Ouvre l'UI web sur `http://127.0.0.1:8199` et connecte-toi en `admin` avec le
-   mot de passe affiché dans la console.
+3. Ouvre l'UI web sur `http://127.0.0.1:8199`, et crée le compte admin quand
+   elle te le demande.
 
 Aucune config à copier, aucun `--config` à passer. Pour changer les ports ou les
 chemins plus tard, édite le `default.toml` créé et redémarre. (Avancé : tu peux

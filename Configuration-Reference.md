@@ -292,9 +292,10 @@ leave you with a node quietly running the wrong role.
 - `api_key` (`[daemon]`) — the `X-Api-Key` header for the native `/api/*` API.
   Empty (or the old `change-me-in-production`) means Hydra generates one on boot
   and writes it back.
-- `[auth]` `username` / `password_hash` — the UI login. An empty hash on first
-  boot generates a random admin password, printed once in the logs. Set your own
-  with `hydra hash-password <pw>`, or recover with
+- `[auth]` `username` / `password_hash` — the UI login. An **empty hash means
+  first run**: nothing is generated, and the UI asks you to create the account,
+  accepting that form only from localhost or a private network. Set a hash
+  yourself with `hydra hash-password <pw>`, or recover with
   `hydra reset-password <new> <config>`.
 - `agent_token` (`[daemon]`) — authenticates a front against an agent's
   data-plane. Empty on both sides means **no authentication at all**, which is

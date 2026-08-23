@@ -302,10 +302,11 @@ mauvais rôle.
 - `api_key` (`[daemon]`) — l'en-tête `X-Api-Key` de l'API native `/api/*`. Vide
   (ou l'ancien `change-me-in-production`) : Hydra en génère une au démarrage et
   la réécrit.
-- `[auth]` `username` / `password_hash` — la connexion à l'UI. Un hash vide au
-  premier démarrage génère un mot de passe admin aléatoire, affiché une fois
-  dans les logs. Mettez le vôtre avec `hydra hash-password <mdp>`, ou récupérez
-  l'accès avec `hydra reset-password <nouveau> <config>`.
+- `[auth]` `username` / `password_hash` — la connexion à l'UI. Un **hash vide
+  signifie premier démarrage** : rien n'est généré, et l'UI vous demande de
+  créer le compte, en n'acceptant ce formulaire que depuis localhost ou un
+  réseau privé. Posez un hash vous-même avec `hydra hash-password <mdp>`, ou
+  récupérez l'accès avec `hydra reset-password <nouveau> <config>`.
 - `agent_token` (`[daemon]`) — authentifie un front auprès du plan de données
   d'un agent. Vide des deux côtés = **aucune authentification**, ce qui n'est
   raisonnable que sur un lien de confiance.

@@ -29,13 +29,12 @@ A `.sha256` sits next to it if you want to verify the download. Inside:
 That's it. On first run Hydra:
 
 - writes a `default.toml` and a `data\` folder next to the executable,
-- generates an API key and a temporary admin password — **shown once in the
-  console window, note it down** (change it later in the UI or with
-  `hydra.exe hash-password`),
+- generates an API key, and leaves the admin account to be created on your
+  first visit to the UI (nothing is generated, so nothing is printed),
 - starts both the app and the engine.
 
-3. Open the web UI at `http://127.0.0.1:8199` and log in as `admin` with the
-   password from the console.
+3. Open the web UI at `http://127.0.0.1:8199`, and create the admin account when
+   it asks.
 
 There is no config to copy and no `--config` to pass. To change ports or paths
 later, edit the `default.toml` it created and restart. (Advanced: you can still

@@ -25,8 +25,9 @@ services:
 
 > **Volume convention is `/config` (singular).** The image reads and writes its
 > config, resume data and durable store under `/config`. Mounting your host
-> folder anywhere else means the container regenerates the admin password and
-> API key on **every** restart. See [[Troubleshooting]].
+> folder anywhere else means the container starts from scratch on **every**
+> restart: a new API key, and the first-run form asking for an admin account
+> again. See [[Troubleshooting]].
 
 ## Stopping Hydra cleanly
 
@@ -130,14 +131,18 @@ missing — but fwmark-based VPN routing will not work. See [[Gluetun VPN|Gluetu
 On the first start, with no credentials configured, Hydra:
 
 1. generates a random **API key** and writes it into `default.toml`,
-2. generates a random **admin password**, bcrypt-hashes it into `[auth]`, and
-   **prints the plaintext once** in the logs (level WARN, `username=admin
-   password=…`).
+2. leaves `[auth] password_hash` empty, which means *first run*: **no password
+   is generated**, so none can be lost or leaked through a log.
 
-Grab that password from `docker logs hydra`, then log in at
-`http://<host>:8199` as `admin`. You can change it later from the UI
-(*Config → Account*). Both are idempotent: a reboot with the hash already set
-does **not** regenerate anything.
+Open `http://<host>:8199` and the UI asks you to create the admin account. That
+first-run form is only accepted **from localhost or a private network** — a node
+reachable from the internet cannot have its account claimed by whoever finds it
+first.
+
+Once the hash is set, it is set: a restart regenerates nothing.
+
+> An `--agent-only` node serves no web UI, so there is nothing to set up there.
+> Its access control is the agent token.
 
 If you'd rather set the password yourself:
 

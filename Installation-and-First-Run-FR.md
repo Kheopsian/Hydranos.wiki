@@ -25,8 +25,8 @@ services:
 
 > **La convention de volume est `/config` (au singulier).** L'image lit et écrit
 > sa config, ses resume et son store durable sous `/config`. Monter ton dossier
-> ailleurs = le conteneur régénère le mot de passe admin et la clé API à
-> **chaque** redémarrage. Voir [[Dépannage|Troubleshooting-FR]].
+> ailleurs = le conteneur repart de zéro à **chaque** redémarrage : nouvelle
+> clé API, et le formulaire de premier démarrage qui redemande un compte admin. Voir [[Dépannage|Troubleshooting-FR]].
 
 ## Arrêter Hydra proprement
 
@@ -136,14 +136,19 @@ le routage VPN par fwmark ne fonctionnera pas. Voir [[Gluetun VPN|Gluetun-VPN-FR
 Au premier lancement, sans identifiants configurés, Hydra :
 
 1. génère une **clé API** aléatoire et l'écrit dans `default.toml`,
-2. génère un **mot de passe admin** aléatoire, le hache en bcrypt dans `[auth]`
-   et **affiche le clair une fois** dans les logs (niveau WARN, `username=admin
-   password=…`).
+2. laisse `[auth] password_hash` vide, ce qui signifie *premier démarrage* :
+   **aucun mot de passe n'est généré**, donc aucun ne peut être perdu ni fuiter
+   par un log.
 
-Récupère ce mot de passe dans `docker logs hydra`, puis connecte-toi sur
-`http://<host>:8199` en `admin`. Tu peux le changer ensuite depuis l'UI
-(*Config → Account*). Les deux sont idempotents : un reboot avec le hash déjà en
-place ne régénère rien.
+Ouvre `http://<host>:8199` et l'UI te demande de créer le compte admin. Ce
+formulaire de premier démarrage n'est accepté que **depuis localhost ou un
+réseau privé** — un nœud joignable depuis Internet ne peut pas se faire prendre
+son compte par le premier arrivé.
+
+Une fois le hash posé, il est posé : un redémarrage ne régénère rien.
+
+> Un nœud `--agent-only` ne sert aucune UI web : il n'y a rien à configurer là.
+> Son contrôle d'accès, c'est le jeton d'agent.
 
 Si tu préfères poser le mot de passe toi-même :
 
