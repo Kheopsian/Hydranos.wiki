@@ -24,20 +24,28 @@ providers, check your own plan, but as of writing:
 |----------|------------------------|--------|
 | [AirVPN](https://airvpn.org/ports/) | up to **5** (you reserve them in the AirVPN panel) | **monolith** (race + hoard) on **one** gluetun |
 | [Perfect Privacy](https://www.perfect-privacy.com/) | **multiple** (3 auto + up to 5 custom) | **monolith** on one gluetun |
-| [ProtonVPN](https://protonvpn.com/support/port-forwarding) | **1**, random, rotates (NAT‑PMP)¹ | one engine, **or** front-only + one agent per gluetun |
+| [ProtonVPN](https://protonvpn.com/support/port-forwarding) | up to **5**, random, rotate (NAT‑PMP)¹ | **monolith** on one gluetun |
 | [PIA](https://www.privateinternetaccess.com/) | **1**, dynamic | one engine, or split |
 | [PrivateVPN](https://privatevpn.com/) | **1** per server | one engine, or split |
 
-¹ ProtonVPN's NAT‑PMP can map more, but gluetun currently exposes a single port
-([multi-port is an open gluetun request](https://github.com/qdm12/gluetun/issues/3081)).
+¹ Ask for them with `VPN_PORT_FORWARDING_PORTS_COUNT` (default `1`, up to `5`
+for ProtonVPN only). The ports are still assigned by the provider and still
+rotate, so each engine needs its port pushed to it, unlike AirVPN's reserved
+ports.
 
 **Rule of thumb:** ≥ 2 forwarded ports → run a **monolith** (race + hoard) behind
 one gluetun. Only 1 → run **one engine** behind it, or split into a front-only +
 one agent per gluetun (below).
 
+With ProtonVPN you now choose: `PORTS_COUNT=2` and a monolith, or one port and
+the split. The split still buys you one thing the monolith cannot, a separate
+exit IP per engine.
+
 ## gluetun mechanics (from gluetun's own docs)
 
 - `VPN_PORT_FORWARDING=on` enables it.
+- `VPN_PORT_FORWARDING_PORTS_COUNT` is how many ports to ask for. Default `1`;
+  ProtonVPN accepts up to `5`, every other provider rejects anything above `1`.
 - `VPN_PORT_FORWARDING_UP_COMMAND` runs when forwarding is set up (and on each
   renegotiation). Placeholders: **`{{PORT}}`** = the first forwarded port,
   **`{{PORTS}}`** = comma-separated list (e.g. `16171,16172`).
@@ -101,7 +109,7 @@ Both engines get real inbound, the ports are baked into the config, and nothing
 has to run on reconnect. This is the simplest layout when your provider gives
 you enough ports.
 
-## B) Single-port providers (ProtonVPN, PIA, PrivateVPN)
+## B) One port only (PIA, PrivateVPN, or ProtonVPN left at `PORTS_COUNT=1`)
 
 You only get one port, so you can't give both engines inbound behind one tunnel.
 Two options:

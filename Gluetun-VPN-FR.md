@@ -26,21 +26,28 @@ forwarding pour ces providers, vérifie ton propre plan, mais à date :
 |----------|------------------------------|--------|
 | [AirVPN](https://airvpn.org/ports/) | jusqu'à **5** (réservés dans le panel AirVPN) | **monolithe** (race + hoard) sur **un** gluetun |
 | [Perfect Privacy](https://www.perfect-privacy.com/) | **plusieurs** (3 auto + jusqu'à 5 custom) | **monolithe** sur un gluetun |
-| [ProtonVPN](https://protonvpn.com/support/port-forwarding) | **1**, random, tourne (NAT‑PMP)¹ | un moteur, **ou** front-only + un agent par gluetun |
+| [ProtonVPN](https://protonvpn.com/support/port-forwarding) | jusqu'à **5**, aléatoires, tournent (NAT‑PMP)¹ | **monolithe** sur un gluetun |
 | [PIA](https://www.privateinternetaccess.com/) | **1**, dynamique | un moteur, ou split |
 | [PrivateVPN](https://privatevpn.com/) | **1** par serveur | un moteur, ou split |
 
-¹ Le NAT‑PMP de ProtonVPN peut en mapper plus, mais gluetun n'expose qu'un seul
-port actuellement
-([le multi-port est une demande gluetun ouverte](https://github.com/qdm12/gluetun/issues/3081)).
+¹ Demande-les avec `VPN_PORT_FORWARDING_PORTS_COUNT` (défaut `1`, jusqu'à `5`
+pour ProtonVPN uniquement). Les ports restent attribués par le provider et
+tournent toujours, donc chaque moteur a besoin qu'on lui pousse le sien,
+contrairement aux ports réservés d'AirVPN.
 
 **Règle du pouce :** ≥ 2 ports forwardés → fais tourner un **monolithe** (race +
 hoard) derrière un gluetun. Un seul → fais tourner **un moteur** derrière, ou
 splitte en front-only + un agent par gluetun (plus bas).
 
+Avec ProtonVPN, tu as désormais le choix : `PORTS_COUNT=2` et un monolithe, ou
+un seul port et le découpage. Le découpage garde un avantage que le monolithe
+n'a pas, une IP de sortie distincte par moteur.
+
 ## Mécanismes gluetun (d'après la doc de gluetun)
 
 - `VPN_PORT_FORWARDING=on` l'active.
+- `VPN_PORT_FORWARDING_PORTS_COUNT` est le nombre de ports demandés. Défaut `1` ;
+  ProtonVPN accepte jusqu'à `5`, tous les autres refusent au-dessus de `1`.
 - `VPN_PORT_FORWARDING_UP_COMMAND` tourne quand le forwarding est en place (et à
   chaque renégociation). Placeholders : **`{{PORT}}`** = le premier port forwardé,
   **`{{PORTS}}`** = liste comma-séparée (ex. `16171,16172`).
@@ -106,7 +113,7 @@ Les deux moteurs ont du vrai inbound, les ports sont figés dans la config, et
 rien n'a besoin de tourner à la reconnexion. C'est le layout le plus simple
 quand ton provider te donne assez de ports.
 
-## B) Providers mono-port (ProtonVPN, PIA, PrivateVPN)
+## B) Un seul port (PIA, PrivateVPN, ou ProtonVPN laissé à `PORTS_COUNT=1`)
 
 Tu n'as qu'un port, donc tu ne peux pas donner de l'inbound aux deux moteurs
 derrière un seul tunnel. Deux options :
