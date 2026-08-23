@@ -2,9 +2,10 @@
 
 # Hydra Wiki
 
-Hydra is a **BitTorrent client you run on a server**. There is no desktop
-window: it runs in the background and you drive it from a web page in your
-browser, or from the tools you already use.
+Hydra is a **BitTorrent client you drive from your browser**. It runs in the
+background and its interface is a web page, so the same install works on a NAS
+or a server you never look at, and on your own PC - there is a Windows build
+with a tray icon.
 
 It exists for one situation - a library that got too big for an ordinary
 client, and that you want to keep **seeding** rather than download once and
