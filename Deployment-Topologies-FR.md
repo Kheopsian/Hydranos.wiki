@@ -17,6 +17,19 @@ Un nœud headless hébergeant un ou plusieurs moteurs, exposé en gRPC (token + 
 pour qu'un front distant le pilote. Pas d'UI locale. Sert à placer des moteurs
 sur d'autres machines.
 
+Il sert `GET /health` pour qu'un orchestrateur puisse le sonder — cet écouteur
+répond 404 à tout le reste, parce que c'est une sonde et pas une API. Il se
+déplace avec `--health-addr`, ou se coupe entièrement avec `--health-addr off`.
+
+Un nœud agent n'a pas besoin de fichier de configuration : `HYDRA_ENGINE_ID`,
+`_ROLE`, `_LISTEN_PORT` et `_ENABLE_IPV6` décrivent un moteur unique,
+`HYDRA_ENGINES` en décrit plusieurs. La résolution est **drapeau >
+environnement > TOML > défaut**.
+
+**Les agents Windows sont de première classe.** Une machine Windows peut
+héberger des moteurs pour un front Linux, nativement — voir
+[[Installation Windows|Windows-Install-FR]].
+
 ## Front-only (`--front-only`)
 
 Une UI/contrôleur sans moteur local. Il dial les agents distants et les agrège en
@@ -29,6 +42,24 @@ locaux supplémentaires pour répartir la charge — via l'UI (*Agents → Local
 engines*) ou des blocs `[[engine]]` dans la config. Chaque moteur a un id et un
 rôle (`race`/`hoard`) ; tu peux faire tourner, par exemple, un race + plusieurs
 hoard sur une machine.
+
+## Déplacer un torrent entre nœuds
+
+Quand des données sont sur le mauvais nœud — disque plein, ou machine qui s'en
+va — elles peuvent être transférées vers un autre. Ça ne copie pas des fichiers
+par un partage réseau : les deux moteurs s'échangent le torrent **pièce par
+pièce**, la destination vérifie le résultat et le démarre.
+
+- **Dupliquer** — la destination adopte le torrent et le seede aussi.
+- **Déplacer** — pareil, puis la source le relâche.
+
+Si le transfert échoue après que la destination a adopté le torrent, l'adoption
+est défaite plutôt que laissée en place. Détails dans
+[[Travaux & déplacement de données|Jobs-and-Moving-Data-FR]].
+
+> Chaque moteur d'un agent est adressé par son **id propre**, pas par son rôle.
+> Deux nœuds peuvent avoir chacun un `hoard`, et un torrent routé vers l'un doit
+> atterrir sur celui-là.
 
 ## Choisir un déploiement
 

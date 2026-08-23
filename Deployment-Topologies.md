@@ -16,6 +16,17 @@ each bind and forward their own port.
 A headless node hosting one or more engines, exposed over gRPC (token + TLS) for
 a remote front to drive. No local UI. Used to place engines on other machines.
 
+It serves `GET /health` so an orchestrator can probe it — that listener answers
+404 to everything else, because it is a probe and not an API. It can be moved
+with `--health-addr`, or turned off entirely with `--health-addr off`.
+
+An agent node does not need a config file: `HYDRA_ENGINE_ID`, `_ROLE`,
+`_LISTEN_PORT` and `_ENABLE_IPV6` describe a single engine, `HYDRA_ENGINES`
+several. Resolution is **flag > environment > TOML > default**.
+
+**Windows agents are first-class.** A Windows box can host engines for a Linux
+front, natively — see [[Windows install|Windows-Install]].
+
 ## Front-only (`--front-only`)
 
 A UI/controller with no local engine. It dials remote agents and aggregates
@@ -27,6 +38,24 @@ A monolith can also register remote agents *and* add extra local engines to
 spread load — via the UI (*Agents → Local engines*) or `[[engine]]` blocks in
 the config. Each engine has an id and a role (`race`/`hoard`); you can run, say,
 one race + several hoards on one box.
+
+## Moving a torrent between nodes
+
+Once a payload is on the wrong node — the disk filled up, or a machine is going
+away — it can be transferred to another one. This does not copy files across a
+network share: the two engines exchange the torrent **piece by piece**, the
+destination verifies the result and starts it.
+
+- **Duplicate** — the destination adopts the torrent and seeds it too.
+- **Move** — the same, then the source releases it.
+
+If the transfer fails after the destination adopted the torrent, the adopt is
+undone rather than left behind. Details in
+[[Jobs & Moving Data|Jobs-and-Moving-Data]].
+
+> Each engine on an agent is addressed by its **own id**, not by its role. Two
+> nodes can both have a `hoard`, and a torrent routed to one of them must reach
+> that one.
 
 ## Choosing a deployment
 
