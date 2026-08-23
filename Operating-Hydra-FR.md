@@ -8,7 +8,7 @@ Le quotidien : logs, sondes, arrêt, profilage.
 
 Hydra journalise dans l'onglet **Logs** de l'UI et recopie le flux dans un
 fichier, `hydra.log`, à côté de votre configuration. La console reste
-volontairement silencieuse - seules les erreurs y arrivent.
+silencieuse : seules les erreurs y arrivent.
 
 Le miroir fichier **tourne tout seul à 128 Mio × 5**. Ce plafond existe parce
 que ce log est bavard : une ligne par connexion entrante de pair, ce qui avait

@@ -61,7 +61,7 @@ mesurable.
 Le travail qui n'entre pas dans une requête - déplacer des données entre
 systèmes de fichiers ou entre nœuds - est une ligne de la table `jobs`,
 exécutée par un runner partagé : durable, reprenable, annulable, avec une
-progression. La table est générique à dessein ; un déplacement est le premier
+progression. La table est générique ; un déplacement est le premier
 type de job, pas le seul. Voir
 [[Travaux & déplacement de données|Jobs-and-Moving-Data-FR]].
 

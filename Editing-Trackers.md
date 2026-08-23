@@ -36,7 +36,7 @@ So every edit is: read the live list, transform it, hand the **whole list** to
 the engine, and only if that succeeded rewrite the stored file. The engine is
 the one that can refuse; the store cannot, so it goes second.
 
-Applying the same list twice is a no-op, by construction.
+Applying the same list twice is a no-op.
 
 ### Your infohash does not change
 

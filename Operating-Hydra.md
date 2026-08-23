@@ -7,8 +7,8 @@ Running it day to day: logs, probes, shutdown, profiling.
 ## Logs
 
 Hydra logs to the **Logs tab** in the UI and mirrors the stream to a file,
-`hydra.log`, next to your config. The console stays quiet on purpose - only
-errors reach it.
+`hydra.log`, next to your config. The console stays quiet: only errors reach
+it.
 
 The file mirror **rotates itself at 128 MiB × 5**. That cap exists because this
 log is chatty: one line per inbound peer connection, which reached 41 GB in

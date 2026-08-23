@@ -52,7 +52,7 @@ conception :
 La source n'est jamais supprimée avant que la destination soit vérifiée. Une
 interruption à n'importe quel moment laisse les données intactes là où le
 torrent seede encore, plus un répertoire de transit que la tentative suivante
-réutilise - ou que vous pouvez simplement supprimer.
+réutilise, ou que vous pouvez supprimer.
 
 ### Liens physiques
 
@@ -108,7 +108,7 @@ réutilisant ce qui est déjà arrivé.
 
 ## D'autres types de jobs plus tard
 
-La forme est volontairement générale. Un déplacement est le premier type de job,
+La forme est générale. Un déplacement est le premier type de job,
 pas le seul : les mêmes enregistrements et le même exécuteur portent tout ce qui
 doit survivre à un redémarrage, rapporter sa progression et pouvoir être annulé.
 

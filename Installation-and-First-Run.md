@@ -92,7 +92,7 @@ small - config, resume data, store), the file-descriptor limit is raised
 *before* the drop so it is still inherited, and the daemon plus both engines run
 as your user. Leaving both variables unset keeps the previous behaviour exactly.
 
-> ⚠️ **Switching an existing installation from root to PUID/PGID.** Everything
+> **Switching an existing installation from root to PUID/PGID.** Everything
 > Hydra already wrote belongs to `root`, and your new user cannot write to it.
 > Hydra will not be able to finish downloads, write resume data or recheck those
 > torrents - and it fails torrent by torrent, not loudly at boot. **Chown your

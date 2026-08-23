@@ -32,13 +32,13 @@ Set `socks5_outbound_host` / `socks5_outbound_port`. Inbound is still direct, so
 you still forward `listen_port`. Good for routing egress through a VPS without
 touching inbound.
 
-> ⚠️ **`socks5_outbound_*` covers peer dials only - announces ignore it.**
+> **`socks5_outbound_*` covers peer dials only - announces ignore it.**
 > Announces are issued by the Go side and never consult those keys, so a relay
 > setup that sets only them keeps announcing from the host's own address, and
 > the tracker records it. No error, nothing in the logs: the leak is silent.
 >
 > Route announces with **`announce_proxy`** (`socks5h://user:pass@host:port`),
-> per engine. Note that UDP trackers are skipped while it is set - SOCKS5
+> per engine. UDP trackers are skipped while it is set - SOCKS5
 > carries TCP only, and falling back to a direct datagram would leak the address
 > you asked us to hide.
 
@@ -76,7 +76,7 @@ environment:
   - VPN_PORT_FORWARDING_UP_COMMAND=/bin/sh -c 'hydra set-listen-port /config/hoard.sock {{PORTS}}'
 ```
 
-> ⚠️ **One forwarded port serves one engine.** Two engines are two processes and
+> **One forwarded port serves one engine.** Two engines are two processes and
 > cannot share an inbound TCP port. If your VPN forwards only a single port, do
 > **not** point it at both - run one engine per gluetun instead
 > ([[Deployment Topologies|Deployment-Topologies]]).

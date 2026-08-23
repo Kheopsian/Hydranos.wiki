@@ -49,7 +49,7 @@ The bytes have to be copied, and the order is the whole design:
 The source is never removed before the destination is verified. An interruption
 at any point leaves the payload intact where the torrent is still seeding from
 it, plus a staging directory that the next attempt reuses - or that you can
-simply delete.
+delete.
 
 ### Hardlinks
 
@@ -101,7 +101,7 @@ up: a move resumes into its staging directory, reusing what already landed.
 
 ## More kinds of job later
 
-The shape is deliberately general. A move is the first kind of job, not the only
+The shape is general. A move is the first kind of job, not the only
 one: the same records and the same runner back anything that has to survive a
 restart, report progress and be cancellable.
 

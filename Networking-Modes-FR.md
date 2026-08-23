@@ -35,7 +35,7 @@ Règle `socks5_outbound_host` / `socks5_outbound_port`. L'inbound reste direct (
 toujours `listen_port`). Pratique pour router l'egress via un VPS sans toucher à
 l'inbound.
 
-> ⚠️ **`socks5_outbound_*` ne couvre que les connexions aux peers - les annonces
+> **`socks5_outbound_*` ne couvre que les connexions aux peers - les annonces
 > l'ignorent.** Les annonces sont émises côté Go et ne consultent jamais ces
 > clés : un montage relais qui ne règle qu'elles continue d'annoncer depuis
 > l'adresse de la machine, et le tracker l'enregistre. Aucune erreur, rien dans
@@ -83,7 +83,7 @@ environment:
   - VPN_PORT_FORWARDING_UP_COMMAND=/bin/sh -c 'hydra set-listen-port /config/hoard.sock {{PORTS}}'
 ```
 
-> ⚠️ **Un port forwardé sert un moteur.** Deux moteurs = deux process qui ne
+> **Un port forwardé sert un moteur.** Deux moteurs = deux process qui ne
 > peuvent pas partager un port TCP inbound. Si ton VPN ne forwarde qu'un seul
 > port, ne le pointe **pas** sur les deux - fais tourner un moteur par gluetun
 > ([[Topologies de déploiement|Deployment-Topologies-FR]]). Détail complet sur la

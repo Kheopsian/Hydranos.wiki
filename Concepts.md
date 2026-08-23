@@ -78,5 +78,5 @@ Docker, bare-metal or Windows, plus the networking / VPN / topology that matches
 your situation. Start at
 [[Installation and First Run|Installation-and-First-Run]].
 
-For the wiring under the hood (processes, sockets, persistence), see
+For the wiring (processes, sockets, persistence), see
 [[Architecture]].

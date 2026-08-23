@@ -41,7 +41,7 @@ Chaque modification est donc : lire la liste vivante, la transformer, donner la
 réussi. C'est le moteur qui peut refuser ; le store, non - il passe donc en
 second.
 
-Appliquer deux fois la même liste ne fait rien, par construction.
+Appliquer deux fois la même liste ne fait rien.
 
 ### Votre infohash ne change pas
 

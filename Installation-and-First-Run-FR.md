@@ -94,7 +94,7 @@ fichiers est levée *avant* l'abandon des privilèges pour rester héritée, et 
 démon comme les deux moteurs tournent sous ton utilisateur. Laisser les deux
 variables vides conserve exactement le comportement précédent.
 
-> ⚠️ **Basculer une installation existante de root vers PUID/PGID.** Tout ce
+> **Basculer une installation existante de root vers PUID/PGID.** Tout ce
 > qu'Hydra a déjà écrit appartient à `root`, et ton nouvel utilisateur ne peut
 > pas y écrire. Hydra ne pourra plus terminer ses téléchargements, écrire ses
 > resume ni recheck ces torrents - et ça échoue torrent par torrent, pas
