@@ -12,16 +12,16 @@ le fichier et proposent un bouton **Appliquer & redémarrer**.
 
 À savoir avant d'aller chercher quelque chose au mauvais endroit :
 
-- **Le TOML est la configuration du démon** - ports, limites, identifiants,
+- **Le TOML est la configuration du démon**, ports, limites, identifiants,
   surcharges d'annonce. Ce que vous décidez.
-- **La base (`hydra.db`) garde tout ce qui décrit les torrents** - catégories,
+- **La base (`hydra.db`) garde tout ce qui décrit les torrents**, catégories,
   tags, ceux que vous avez arrêtés, les compteurs d'upload hérités d'un torrent
   supprimé, l'origine de votre bibliothèque importée, la disposition du contenu
   de chaque torrent, et depuis la v3.100.0 les données de reprise et la file de
   travaux.
 
 Depuis la v3.50.0, les fichiers JSON par torrent ont disparu : ceux que vous
-aviez sont importés au premier démarrage et renommés `*.migrated` - conservés,
+aviez sont importés au premier démarrage et renommés `*.migrated`, conservés,
 pas supprimés, donc rien n'est perdu en cas de retour arrière. Deux petits
 documents subsistent tout de même à côté de la base, écrits par l'UI et non à la
 main : `categories.json` et `agents.json` (l'équivalent à chaud des blocs
@@ -64,7 +64,7 @@ besoin d'exister que si vous l'utilisez.
 | `data_dir` | `/config` | Emplacement du store, des données de reprise et des logs |
 | `create_torrent_folder` | `false` | Encapsuler les torrents mono-fichier dans un dossier dédié |
 | `update_check_disabled` | `false` | Ne plus interroger GitHub pour une nouvelle version |
-| `move_max_mb_per_sec` | `200` | Plafond de débit d'une copie de données, en Mo/s. Un `0` explicite = sans plafond ; absent = 200. N'affecte que les déplacements qui changent de système de fichiers - sur le même FS c'est un renommage, qui ne copie rien |
+| `move_max_mb_per_sec` | `200` | Plafond de débit d'une copie de données, en Mo/s. Un `0` explicite = sans plafond ; absent = 200. N'affecte que les déplacements qui changent de système de fichiers, sur le même FS c'est un renommage, qui ne copie rien |
 
 ## `[race]` et `[hoard]`
 
@@ -89,12 +89,12 @@ diffèrent. `race` est réglé pour des téléchargements agressifs à faible la
 | Clé | Défaut | Rôle |
 |---|---|---|
 | `socks5_outbound_host` / `_port` / `_user` / `_pass` | *(vide)* | SOCKS5 pour les **connexions vers les pairs uniquement** |
-| `announce_proxy` | *(vide)* | SOCKS5 pour les **annonces aux trackers** (`socks5h://user:pass@host:port`). Délibérément distinct de `socks5_outbound_*`, que les annonces ne consultent jamais - ne régler que ces clés-là laisse annoncer depuis l'adresse de la machine, et le tracker l'enregistre. **Les trackers UDP sont sautés tant que cette clé est active** : SOCKS5 ne porte que du TCP, et un datagramme direct divulguerait justement l'adresse que vous cachez |
-| `announce_ip` | *(vide)* | Adresse annoncée dans le paramètre BEP-7 `ip=`. Vide laisse le tracker observer l'adresse source, ce qui est correct dès lors que les annonces sortent déjà par le chemin où les pairs vous joignent. À régler seulement si les deux diffèrent **et** que le tracker honore le paramètre - beaucoup l'ignorent |
+| `announce_proxy` | *(vide)* | SOCKS5 pour les **annonces aux trackers** (`socks5h://user:pass@host:port`). Délibérément distinct de `socks5_outbound_*`, que les annonces ne consultent jamais, ne régler que ces clés-là laisse annoncer depuis l'adresse de la machine, et le tracker l'enregistre. **Les trackers UDP sont sautés tant que cette clé est active** : SOCKS5 ne porte que du TCP, et un datagramme direct divulguerait justement l'adresse que vous cachez |
+| `announce_ip` | *(vide)* | Adresse annoncée dans le paramètre BEP-7 `ip=`. Vide laisse le tracker observer l'adresse source, ce qui est correct dès lors que les annonces sortent déjà par le chemin où les pairs vous joignent. À régler seulement si les deux diffèrent **et** que le tracker honore le paramètre, beaucoup l'ignorent |
 | `announce_rate_limit` | `0` | Annonces par seconde, `0` = illimité. Un gros hoard annonce par vagues ; derrière un VPN cette vague est une rafale de nouveaux flux dans un seul tunnel, et certains fournisseurs en étranglent la queue. Valeurs fractionnaires acceptées (`0.5` = une toutes les deux secondes) |
 | `max_dials_per_sec` | `0` | Nouvelles connexions sortantes vers des pairs par seconde, `0` = illimité. `announce_rate_limit` seul ne suffit pas : une annonce demande 200 pairs et le moteur les appelle tous, donc 20 annonces/s font encore des milliers de flux par seconde. C'est ce réglage qui borne ce que le tunnel voit réellement |
-| `start_paused` | `false` | Retient le trafic sortant de la session au démarrage - aucune annonce, aucun appel - jusqu'à libération depuis l'UI ou l'API. Pour les grosses bibliothèques derrière un VPN, où c'est la vague de démarrage qui fait tomber le tunnel. Uniquement au niveau du processus : la libération ne relance jamais les torrents que vous avez mis en pause volontairement |
-| `gluetun_port_forward` | `false` | Prend le port d'écoute depuis gluetun au lieu de `listen_port`. Tant que c'est actif, annonces et appels sont **retenus au démarrage** jusqu'à connaître le port - annoncer d'abord publierait un port mort à tous les trackers pour un cycle entier |
+| `start_paused` | `false` | Retient le trafic sortant de la session au démarrage (aucune annonce, aucun appel), jusqu'à libération depuis l'UI ou l'API. Pour les grosses bibliothèques derrière un VPN, où c'est la vague de démarrage qui fait tomber le tunnel. Uniquement au niveau du processus : la libération ne relance jamais les torrents que vous avez mis en pause volontairement |
+| `gluetun_port_forward` | `false` | Prend le port d'écoute depuis gluetun au lieu de `listen_port`. Tant que c'est actif, annonces et appels sont **retenus au démarrage** jusqu'à connaître le port, annoncer d'abord publierait un port mort à tous les trackers pour un cycle entier |
 | `gluetun_url` | `http://127.0.0.1:8000` | Serveur de contrôle de gluetun |
 | `gluetun_api_key` | *(vide)* | Clé de ce serveur ; les versions récentes de gluetun refusent toute requête sans elle. Le rôle a besoin de `GET /v1/portforward` |
 
@@ -134,14 +134,14 @@ faire battre toutes les têtes en même temps.
 | Clé | Défaut | Rôle |
 |---|---|---|
 | `enabled` | `false` | Activer la régulation |
-| `default_max_active` | - | Torrents actifs par disque, quand le disque n'a pas d'entrée à lui |
-| `super_seed_threshold` | - | Au-dessus de cette demande, un torrent garde son slot |
-| `cycle_seconds` | - | Fréquence de rotation des slots |
-| `pause_cooldown_sec` | - | Durée minimale de pause d'un torrent qui vient de perdre son slot |
-| `wake_cooldown_sec` | - | Durée minimale avant qu'un torrent réveillé puisse être remis en pause |
-| `warmup_sec` | - | Délai de grâce accordé à un torrent fraîchement réveillé |
-| `wake_aging_bonus_per_min` | - | Priorité gagnée par minute d'attente, pour que rien ne meure de faim |
-| `[[hoard.disk_slots.disk]]` | - | Un bloc par disque : `key`, `type`, `max_active`, `wake_below` |
+| `default_max_active` |, | Torrents actifs par disque, quand le disque n'a pas d'entrée à lui |
+| `super_seed_threshold` |, | Au-dessus de cette demande, un torrent garde son slot |
+| `cycle_seconds` |, | Fréquence de rotation des slots |
+| `pause_cooldown_sec` |, | Durée minimale de pause d'un torrent qui vient de perdre son slot |
+| `wake_cooldown_sec` |, | Durée minimale avant qu'un torrent réveillé puisse être remis en pause |
+| `warmup_sec` |, | Délai de grâce accordé à un torrent fraîchement réveillé |
+| `wake_aging_bonus_per_min` |, | Priorité gagnée par minute d'attente, pour que rien ne meure de faim |
+| `[[hoard.disk_slots.disk]]` |, | Un bloc par disque : `key`, `type`, `max_active`, `wake_below` |
 
 ## `[race_drain]`
 
@@ -172,8 +172,8 @@ indépendants : la pression disque, et une politique d'âge/ratio.
 | | `min_score` | `0.6` | Confiance de correspondance en dessous de laquelle un candidat au nettoyage est laissé tranquille |
 | `[vpn_speedtest]` | `enabled` | `false` | Lancer le test de sortie périodique |
 | | `iperf3_server`, `iperf3_port` | *(vide)* | Serveur cible |
-| | `interval_secs`, `duration_secs` | - | Fréquence, et durée de chaque passe |
-| `[proxy]` | `socks5_host`, `socks5_port`, `socks5_user`, `socks5_pass` | *(vide)* | SOCKS5 utilisé par l'**orchestrateur** - sonde d'IP publique et speedtest - pour que l'IP rapportée et la bande passante mesurée correspondent au chemin réellement emprunté par les torrents |
+| | `interval_secs`, `duration_secs` |, | Fréquence, et durée de chaque passe |
+| `[proxy]` | `socks5_host`, `socks5_port`, `socks5_user`, `socks5_pass` | *(vide)* | SOCKS5 utilisé par l'**orchestrateur** (sonde d'IP publique et speedtest) pour que l'IP rapportée et la bande passante mesurée correspondent au chemin réellement emprunté par les torrents |
 | `[notify]` | `enabled` | `false` | Envoyer des notifications Discord |
 | | `webhook_url` | *(vide)* | Le webhook |
 
@@ -193,7 +193,7 @@ Bornes de `bench.db`, la base de télémétrie derrière l'onglet Benchmark.
 ## Surcharges d'annonce
 
 Quatre tables par tracker, toutes indexées par un **hôte**. La correspondance
-est exacte ou sur une frontière de point, la clé la plus longue d'abord - donc
+est exacte ou sur une frontière de point, la clé la plus longue d'abord, donc
 `tr4ker.net` couvre aussi `tk.tr4ker.net`, et une clé plus précise l'emporte
 toujours sur une plus courte :
 
@@ -249,7 +249,7 @@ un port en double laisserait un moteur mort au démarrage, donc Hydra le refuse.
 ## Variables d'environnement
 
 Le fichier de configuration couvre tout ce dont une installation ordinaire a
-besoin ; celles-ci existent pour les cas qu'il ne peut pas atteindre - la
+besoin ; celles-ci existent pour les cas qu'il ne peut pas atteindre, la
 plupart pour un nœud agent à qui son identité est donnée par le moteur de
 conteneurs plutôt que par un fichier monté. Précédence : **drapeau >
 environnement > TOML > défaut**.
@@ -258,13 +258,13 @@ environnement > TOML > défaut**.
 |---|---|
 | `HYDRA_CONFIG_DIR` | Où chercher la configuration, au lieu du chemin par défaut |
 | `HYDRA_AGENT_TOKEN` | Surcharge `[daemon] agent_token` |
-| `HYDRA_STOP_TIMEOUT` | Budget d'arrêt par moteur (défaut `10s`). À augmenter au-delà de quelques centaines de milliers de torrents - voir la section arrêt du README |
+| `HYDRA_STOP_TIMEOUT` | Budget d'arrêt par moteur (défaut `10s`). À augmenter au-delà de quelques centaines de milliers de torrents, voir la section arrêt du README |
 | `HYDRA_LOG_STDOUT` | Envoie le log sur stdout au lieu de `hydra.log`. Toute valeur autre que `0`/`false`/`no`/`off` l'active. Le miroir fichier se fait tourner tout seul à 128 Mio × 5 ; sur stdout **rien ne tourne sans que votre superviseur le demande**, et ce log est bavard |
 | `HYDRA_DATA_DIR` | Surcharge `[daemon] data_dir` |
 | `HYDRA_AGENT_ADDR` | Adresse d'écoute du plan de données de l'agent |
 | `HYDRA_AGENT_TLS_CERT` / `HYDRA_AGENT_TLS_KEY` | Matériel TLS de ce plan de données |
 | `HYDRA_HEALTH_ADDR` | Adresse d'écoute de la sonde `/health`, sur un nœud agent seul |
-| `HYDRA_ENGINE_ID`, `HYDRA_ENGINE_ROLE`, `HYDRA_ENGINE_LISTEN_PORT`, `HYDRA_ENGINE_ENABLE_IPV6` | Définissent l'unique moteur du nœud sans fichier de configuration - le cas un moteur par conteneur |
+| `HYDRA_ENGINE_ID`, `HYDRA_ENGINE_ROLE`, `HYDRA_ENGINE_LISTEN_PORT`, `HYDRA_ENGINE_ENABLE_IPV6` | Définissent l'unique moteur du nœud sans fichier de configuration, le cas un moteur par conteneur |
 | `HYDRA_ENGINES` | Définit plusieurs moteurs sur un même nœud, dans le même esprit |
 | `HYDRA_LISTEN_PORT_HOOK` | Commande exécutée quand le port d'écoute change |
 | `HYDRA_ENGINE_BIN` | Chemin du binaire du moteur |
@@ -299,15 +299,15 @@ mauvais rôle.
 
 ## Identifiants
 
-- `api_key` (`[daemon]`) - l'en-tête `X-Api-Key` de l'API native `/api/*`. Vide
+- `api_key` (`[daemon]`), l'en-tête `X-Api-Key` de l'API native `/api/*`. Vide
   (ou l'ancien `change-me-in-production`) : Hydra en génère une au démarrage et
   la réécrit.
-- `[auth]` `username` / `password_hash` - la connexion à l'UI. Un **hash vide
+- `[auth]` `username` / `password_hash`, la connexion à l'UI. Un **hash vide
   signifie premier démarrage** : rien n'est généré, et l'UI vous demande de
   créer le compte, en n'acceptant ce formulaire que depuis localhost ou un
   réseau privé. Posez un hash vous-même avec `hydra hash-password <mdp>`, ou
   récupérez l'accès avec `hydra reset-password <nouveau> <config>`.
-- `agent_token` (`[daemon]`) - authentifie un front auprès du plan de données
+- `agent_token` (`[daemon]`), authentifie un front auprès du plan de données
   d'un agent. Vide des deux côtés = **aucune authentification**, ce qui n'est
   raisonnable que sur un lien de confiance.
 
@@ -316,7 +316,7 @@ mauvais rôle.
 L'onglet Config écrit les clés **sur place** (vos commentaires survivent) et
 valide tout le fichier avant d'enregistrer : une mauvaise valeur est rejetée au
 lieu de mettre le démon à terre. Les tables et les tableaux sont en lecture
-seule dans l'éditeur générique - ceux-là se modifient dans le fichier.
+seule dans l'éditeur générique, ceux-là se modifient dans le fichier.
 
 Les nouvelles clés apportées par une mise à jour d'Hydra sont ajoutées à votre
 fichier au premier démarrage, avec leurs valeurs par défaut, pour qu'elles
@@ -325,6 +325,6 @@ jamais touchées ni réordonnées.
 
 ## Voir aussi
 
-- [[Modes réseau|Networking-Modes-FR]] - quelles clés de sortie vont ensemble
-- [[Gluetun VPN|Gluetun-VPN-FR]] - les clés de redirection de port en contexte
-- [[Topologies de déploiement|Deployment-Topologies-FR]] - `[[agent]]` et `[[engine]]` en pratique
+- [[Modes réseau|Networking-Modes-FR]], quelles clés de sortie vont ensemble
+- [[Gluetun VPN|Gluetun-VPN-FR]], les clés de redirection de port en contexte
+- [[Topologies de déploiement|Deployment-Topologies-FR]], `[[agent]]` et `[[engine]]` en pratique

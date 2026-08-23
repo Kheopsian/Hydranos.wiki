@@ -5,7 +5,7 @@
 Hydra est un **client BitTorrent qui se pilote depuis ton navigateur**. Il
 tourne en arrière-plan et son interface est une page web : la même installation
 marche sur un NAS ou un serveur que tu ne regardes jamais, comme sur ton propre
-PC - il y a une version Windows avec une icône dans la barre des tâches.
+PC, il y a une version Windows avec une icône dans la barre des tâches.
 
 Il existe pour une situation précise : une bibliothèque devenue trop grosse pour
 un client ordinaire, et que tu veux continuer à **seeder** plutôt que
@@ -32,22 +32,22 @@ reste du wiki cesse d'être cryptique. Puis va à
 **[[Installation & premier démarrage|Installation-and-First-Run-FR]]**.
 
 ## Comprendre
-- **[[Concepts|Concepts-FR]]** - les trois idées derrière Hydra : front vs agent, hoard vs race, comment lui parler.
-- **[[Architecture|Architecture-FR]]** - le câblage : processus, sockets, persistance.
+- **[[Concepts|Concepts-FR]]**, les trois idées derrière Hydra : front vs agent, hoard vs race, comment lui parler.
+- **[[Architecture|Architecture-FR]]**, le câblage : processus, sockets, persistance.
 
 ## Installer & mettre en place
-- **[[Installation & premier démarrage|Installation-and-First-Run-FR]]** - Docker Compose, premier boot, login, premier torrent.
-- **[[Installation bare-metal|Bare-Metal-Install-FR]]** - tourner sans Docker.
-- **[[Installation Windows|Windows-Install-FR]]** - la voie `.exe`.
-- **[[Modes réseau|Networking-Modes-FR]]** - direct, sortie SOCKS5, relais PROXY-v2, gluetun avec rebind de port à chaud.
-- **[[Gluetun (VPN)|Gluetun-VPN-FR]]** - la recette complète pour tourner derrière un VPN.
-- **[[Topologies de déploiement|Deployment-Topologies-FR]]** - monolithe, agent, front-only ; sharding ; lequel choisir.
+- **[[Installation & premier démarrage|Installation-and-First-Run-FR]]**, Docker Compose, premier boot, login, premier torrent.
+- **[[Installation bare-metal|Bare-Metal-Install-FR]]**, tourner sans Docker.
+- **[[Installation Windows|Windows-Install-FR]]**, la voie `.exe`.
+- **[[Modes réseau|Networking-Modes-FR]]**, direct, sortie SOCKS5, relais PROXY-v2, gluetun avec rebind de port à chaud.
+- **[[Gluetun (VPN)|Gluetun-VPN-FR]]**, la recette complète pour tourner derrière un VPN.
+- **[[Topologies de déploiement|Deployment-Topologies-FR]]**, monolithe, agent, front-only ; sharding ; lequel choisir.
 
 ## Utiliser au quotidien
-- **[[Catégories & routage|Categories-and-Routing-FR]]** - placement, stratégie, et save-path par moteur.
-- **[[Ajouter des torrents & données existantes|Adding-Torrents-and-Existing-Data-FR]]** - download vs seed, `skip_checking`, et **recheck** des données sur disque.
-- **[[Shim qBittorrent & automatisation|qBittorrent-Shim-and-Automation-FR]]** - autobrr, Sonarr/Radarr, cross-seed.
+- **[[Catégories & routage|Categories-and-Routing-FR]]**, placement, stratégie, et save-path par moteur.
+- **[[Ajouter des torrents & données existantes|Adding-Torrents-and-Existing-Data-FR]]**, download vs seed, `skip_checking`, et **recheck** des données sur disque.
+- **[[Shim qBittorrent & automatisation|qBittorrent-Shim-and-Automation-FR]]**, autobrr, Sonarr/Radarr, cross-seed.
 
 ## Référence
-- **[[Référence de configuration|Configuration-Reference-FR]]** - les sections de `default.toml` et l'onglet Config.
-- **[[Dépannage|Troubleshooting-FR]]** - les pièges que les gens rencontrent vraiment.
+- **[[Référence de configuration|Configuration-Reference-FR]]**, les sections de `default.toml` et l'onglet Config.
+- **[[Dépannage|Troubleshooting-FR]]**, les pièges que les gens rencontrent vraiment.

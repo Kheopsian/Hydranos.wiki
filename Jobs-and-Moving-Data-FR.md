@@ -23,7 +23,7 @@ est la liste.
 | Erreur | La raison de l'échec, le cas échéant |
 
 Un job survit au torrent sur lequel il a agi : c'est pourquoi le nom est copié
-dans le job à sa création - un hash seul n'est ni lisible ni cherchable.
+dans le job à sa création, un hash seul n'est ni lisible ni cherchable.
 
 ## Déplacer des données
 
@@ -35,7 +35,7 @@ réellement.
 ### Sur le même système de fichiers
 
 C'est un renommage. Atomique, instantané, aucun octet copié, et **tous les liens
-physiques survivent** - ce qui compte si votre installation `*arr` fait des
+physiques survivent**, ce qui compte si votre installation `*arr` fait des
 hardlinks des données vers une bibliothèque média.
 
 ### D'un système de fichiers à un autre
@@ -67,7 +67,7 @@ place.
 
 Un déplacement lit et écrit sur les disques mêmes depuis lesquels les torrents
 sont servis, avidement et séquentiellement. Sans plafond, le seed s'en ressent.
-La copie est donc plafonnée à **200 Mo/s** par défaut - `move_max_mb_per_sec`
+La copie est donc plafonnée à **200 Mo/s** par défaut, `move_max_mb_per_sec`
 dans `[daemon]`, où un `0` explicite signifie sans plafond. À ce rythme, un
 déplacement de 100 Go prend environ huit minutes.
 
@@ -82,9 +82,9 @@ deux moteurs, vérifie le résultat sur la destination, et l'y démarre.
 
 Deux formes, issues de la même mécanique :
 
-- **Dupliquer** - la destination adopte le torrent et se met à le seeder. La
+- **Dupliquer**, la destination adopte le torrent et se met à le seeder. La
   source le garde aussi.
-- **Déplacer** - pareil, puis la source le relâche. Ce relâchement est la seule
+- **Déplacer**, pareil, puis la source le relâche. Ce relâchement est la seule
   différence entre les deux.
 
 Si le transfert échoue après que la destination a déjà adopté le torrent,
@@ -114,6 +114,6 @@ doit survivre à un redémarrage, rapporter sa progression et pouvoir être annu
 
 ## Voir aussi
 
-- [[Catégories & routage|Categories-and-Routing-FR]] - à quoi correspond une catégorie
-- [[Topologies de déploiement|Deployment-Topologies-FR]] - faire tourner les nœuds entre lesquels les données circulent
-- [[Référence de configuration|Configuration-Reference-FR]] - `move_max_mb_per_sec`
+- [[Catégories & routage|Categories-and-Routing-FR]], à quoi correspond une catégorie
+- [[Topologies de déploiement|Deployment-Topologies-FR]], faire tourner les nœuds entre lesquels les données circulent
+- [[Référence de configuration|Configuration-Reference-FR]], `move_max_mb_per_sec`

@@ -8,17 +8,17 @@ special:
 
 1. **The forwarded port(s) can rotate.** With port forwarding on, gluetun hands
    Hydra the provider's forwarded port; on some providers it changes on every
-   reconnect. Hydra **rebinds its listen port hot** (no restart - torrents and
+   reconnect. Hydra **rebinds its listen port hot** (no restart, torrents and
    live peers stay up), but something has to push the current port to it.
 2. **One inbound port serves one engine.** race and hoard are two processes and
    cannot share one inbound TCP port. So how many engines you can seed *inbound*
    behind one tunnel depends on **how many ports your provider forwards.**
 
-## Step 0 - how many ports does your provider forward?
+## Step 0: how many ports does your provider forward?
 
 This decides your whole layout, and it's a **provider** limit (how many ports it
 lets gluetun forward), not a gluetun one. gluetun does port forwarding for these
-providers - check your own plan, but as of writing:
+providers, check your own plan, but as of writing:
 
 | Provider | Ports gluetun forwards | Layout |
 |----------|------------------------|--------|
@@ -51,7 +51,7 @@ Hydra shares gluetun's network namespace (`network_mode: service:gluetun`), so
 its UI/API (`127.0.0.1:8199`) and its egress all live in the tunnel. Push the
 port with Hydra's HTTP API: `POST /api/{race,hoard}/listen-port {"port":N}`.
 
-## A) Monolith behind one gluetun - multi-port providers (AirVPN, Perfect Privacy)
+## A) Monolith behind one gluetun: multi-port providers (AirVPN, Perfect Privacy)
 
 These providers give you **fixed** forwarded ports: you reserve them in the
 provider's panel and they don't change. So there is **nothing dynamic to push**
@@ -106,17 +106,17 @@ you enough ports.
 You only get one port, so you can't give both engines inbound behind one tunnel.
 Two options:
 
-- **One engine behind gluetun** - same compose as (A) but push the single
+- **One engine behind gluetun**, same compose as (A) but push the single
   `{{PORT}}` to just `hoard` (or `race`):
   ```
   VPN_PORT_FORWARDING_UP_COMMAND=/bin/sh -c 'wget -qO- --header="X-Api-Key: $${HYDRA_API_KEY}" --header="Content-Type: application/json" --post-data="{\"port\":{{PORT}}}" http://127.0.0.1:8199/api/hoard/listen-port'
   ```
-- **Inbound on both** - run a **`--front-only`** controller plus **one
+- **Inbound on both**, run a **`--front-only`** controller plus **one
   `--agent-only` engine per gluetun** (each its own single port). See
   [[Deployment Topologies|Deployment-Topologies]]. An `--agent-only` node has no
   HTTP API, so push its port with the CLI **inside the agent container**
   (`hydra set-listen-port /config/<engine>.sock <port>`), driven off gluetun's
-  forwarded-port file/control-server (a small watcher) - gluetun's
+  forwarded-port file/control-server (a small watcher), gluetun's
   `UP_COMMAND` runs in the *gluetun* container, where the `hydra` binary isn't.
 
 ## Gotchas
@@ -129,14 +129,14 @@ Two options:
 - **Open the forwarded ports inbound** with `FIREWALL_VPN_INPUT_PORTS`, or peers
   can't reach you.
 - **The `listen_port` in `default.toml`**: on **fixed-port** providers (AirVPN,
-  Perfect Privacy) this IS the real port - set it to your reserved port. Only on
+  Perfect Privacy) this IS the real port, set it to your reserved port. Only on
   **dynamic-port** providers (Proton, PIA, PrivateVPN) is it a placeholder that
   the up-command overwrites on every reconnect.
 - **Expose the UI on the gluetun service** (`8199:8199`), not on the Hydra
-  service - Hydra has no ports of its own under `network_mode: service:gluetun`.
+  service, Hydra has no ports of its own under `network_mode: service:gluetun`.
 
 > The exact `UP_COMMAND` (wget vs curl, quoting) varies with the gluetun image
-> and your provider - treat the snippets above as a starting point and check them
+> and your provider, treat the snippets above as a starting point and check them
 > against a known-good setup.
 
 See also [[Networking Modes|Networking-Modes]] and

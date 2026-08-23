@@ -48,8 +48,8 @@ pour ton automatisation :
 
 | état | signification |
 |---|---|
-| `stoppedUP` / `stoppedDL` | **tu** l'as arrêté - ça survit aux redémarrages, et rien d'automatique ne le relancera |
-| `queuedUP` / `queuedDL` | un ordonnanceur Hydra le retient - normal, temporaire, il repart tout seul |
+| `stoppedUP` / `stoppedDL` | **tu** l'as arrêté, ça survit aux redémarrages, et rien d'automatique ne le relancera |
+| `queuedUP` / `queuedDL` | un ordonnanceur Hydra le retient, normal, temporaire, il repart tout seul |
 
 Sonarr traite les deux très différemment : `stopped` se lit comme un arrêt
 délibéré, `queued` comme « il attend son tour, tout va bien ». Rapporter une
@@ -67,7 +67,7 @@ ton entrée.
 
 cross-seed injecte les matches via l'API qBit avec `skip_checking=true` et un
 save-path explicite pointant sur tes données existantes. C'est le chemin
-trust-rapide voulu - Hydra seede immédiatement les données linkées. Si tu préfères
+trust-rapide voulu, Hydra seede immédiatement les données linkées. Si tu préfères
 les faire vérifier, retire `skip_checking` et laisse le recheck tourner.
 
 ## autobrr

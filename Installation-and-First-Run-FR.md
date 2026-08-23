@@ -32,7 +32,7 @@ services:
 
 Hydra a besoin d'un moment pour s'arrêter. À la réception de SIGTERM il
 sauvegarde son store durable, puis demande à chaque moteur, l'un après l'autre,
-de flusher ses resume - la trace de quelles pièces sont déjà sur le disque.
+de flusher ses resume, la trace de quelles pièces sont déjà sur le disque.
 
 Par défaut, Docker tue le conteneur **dix secondes** après le SIGTERM, pour le
 conteneur entier. C'est trop court pour les deux moteurs : le flush est coupé,
@@ -53,7 +53,7 @@ s'écrit `docker stop -t 30 hydra`. Sous systemd (voir
 [[Installation bare-metal|Bare-Metal-Install-FR]]), `TimeoutStopSec=30`.
 
 Chaque moteur reçoit **10 secondes** de ce budget par défaut, et les deux sont
-arrêtés l'un après l'autre - d'où un conteneur qui a besoin de plus du double de
+arrêtés l'un après l'autre, d'où un conteneur qui a besoin de plus du double de
 la part d'un seul moteur. Le défaut convient à une instance ordinaire : une
 passe de resume complète tourne à environ 36 000 torrents par seconde sur SSD.
 Si tu tiens plusieurs centaines de milliers de torrents, augmente-le, et
@@ -67,14 +67,14 @@ services:
       HYDRA_STOP_TIMEOUT: 45s   # par moteur ; accepte "45s", "2m", ou juste 45
 ```
 
-Si un moteur dépasse sa part, un avertissement apparaît dans le log - `engine
-did not exit in time, killing it` - c'est le signal pour monter les deux
+Si un moteur dépasse sa part, un avertissement apparaît dans le log, `engine
+did not exit in time, killing it`, c'est le signal pour monter les deux
 valeurs.
 
 ## Tourner en utilisateur non-root (PUID/PGID)
 
-Par défaut le conteneur tourne en **root** : tout ce qu'il écrit - la config,
-les resume, les données - appartient à `0:0`. En posant `PUID` et `PGID`, Hydra
+Par défaut le conteneur tourne en **root** : tout ce qu'il écrit, la config,
+les resume, les données, appartient à `0:0`. En posant `PUID` et `PGID`, Hydra
 abandonne ses privilèges au démarrage, ce dont Sonarr, Radarr et compagnie ont
 besoin pour hardlinker ou déplacer ce qu'Hydra a téléchargé.
 
@@ -89,7 +89,7 @@ services:
 Sur Unraid, le couple habituel est `PUID: 99` / `PGID: 100` (`nobody:users`).
 
 Ce qui se passe au démarrage : le dossier de config est chowné vers cet
-utilisateur (il est petit - config, resume, store), la limite de descripteurs de
+utilisateur (il est petit, config, resume, store), la limite de descripteurs de
 fichiers est levée *avant* l'abandon des privilèges pour rester héritée, et le
 démon comme les deux moteurs tournent sous ton utilisateur. Laisser les deux
 variables vides conserve exactement le comportement précédent.
@@ -97,7 +97,7 @@ variables vides conserve exactement le comportement précédent.
 > **Basculer une installation existante de root vers PUID/PGID.** Tout ce
 > qu'Hydra a déjà écrit appartient à `root`, et ton nouvel utilisateur ne peut
 > pas y écrire. Hydra ne pourra plus terminer ses téléchargements, écrire ses
-> resume ni recheck ces torrents - et ça échoue torrent par torrent, pas
+> resume ni recheck ces torrents, et ça échoue torrent par torrent, pas
 > bruyamment au boot. **Chowne d'abord ton dossier de données**, puis pose les
 > variables :
 >
@@ -128,7 +128,7 @@ les sockets sortantes. Si tu l'utilises, garde la capability :
       - NET_ADMIN
 ```
 
-Sans les deux, Hydra démarre quand même et log que la capability manque - mais
+Sans les deux, Hydra démarre quand même et log que la capability manque, mais
 le routage VPN par fwmark ne fonctionnera pas. Voir [[Gluetun VPN|Gluetun-VPN-FR]].
 
 ## Premier démarrage
@@ -142,7 +142,7 @@ Au premier lancement, sans identifiants configurés, Hydra :
 
 Ouvre `http://<host>:8199` et l'UI te demande de créer le compte admin. Ce
 formulaire de premier démarrage n'est accepté que **depuis localhost ou un
-réseau privé** - un nœud joignable depuis Internet ne peut pas se faire prendre
+réseau privé**, un nœud joignable depuis Internet ne peut pas se faire prendre
 son compte par le premier arrivé.
 
 Une fois le hash posé, il est posé : un redémarrage ne régénère rien.

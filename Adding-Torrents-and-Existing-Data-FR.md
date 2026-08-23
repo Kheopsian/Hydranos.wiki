@@ -10,15 +10,15 @@ déjà ».
 ## Importer depuis un autre client
 
 L'assistant d'import s'ouvre au premier démarrage, ou depuis *Config*. Hydra
-seede les données déjà sur le disque - les torrents complets sautent la
-vérification, donc rien n'est retéléchargé - et un torrent qui était **arrêté**
+seede les données déjà sur le disque, les torrents complets sautent la
+vérification, donc rien n'est retéléchargé, et un torrent qui était **arrêté**
 dans l'ancien client arrive arrêté ici, au lieu de se remettre à seeder tout
 seul.
 
-**qBittorrent** - indique l'URL de la WebUI. Hydra récupère les `.torrent` par
+**qBittorrent**, indique l'URL de la WebUI. Hydra récupère les `.torrent` par
 l'endpoint d'export de qBittorrent, donc il n'y a rien à monter.
 
-**Transmission** - indique le **dossier de config** de Transmission, celui qui
+**Transmission**, indique le **dossier de config** de Transmission, celui qui
 contient `torrents/` et `resume/` :
 
 | emplacements habituels | |
@@ -26,7 +26,7 @@ contient `torrents/` et `resume/` :
 | daemon | `~/.config/transmission-daemon`, ou `/var/lib/transmission-daemon` |
 | client GTK / Qt | `~/.config/transmission` |
 
-Transmission n'a pas besoin de tourner - ce qui tombe bien, puisque la plupart
+Transmission n'a pas besoin de tourner, ce qui tombe bien, puisque la plupart
 des gens arrêtent l'ancien client avant de migrer. Hydra lit le dossier plutôt
 que le RPC parce que Transmission ne sait pas transmettre un `.torrent` : son
 API renvoie le *chemin* du fichier, jamais son contenu, et les hashes de pièces
@@ -37,7 +37,7 @@ Si Transmission est sur une autre machine, zippe ce dossier et envoie-le dans
 l'assistant au lieu de donner un chemin.
 
 Du `resume/`, Hydra reprend le chemin des données, l'état arrêté, l'historique
-d'upload et de download, la date d'ajout et les labels - qui deviennent des
+d'upload et de download, la date d'ajout et les labels, qui deviennent des
 **tags**, puisqu'ils sont multivalués et ne portent aucun chemin. Nos catégories
 portent un chemin et Transmission n'a pas d'équivalent : l'assistant peut donc
 créer **une catégorie par dossier de destination**, et l'aperçu les liste avant
@@ -51,7 +51,7 @@ que tu valides.
 | REST natif | `POST /api/torrents/upload` (multipart `file`, `save_path`, `mode`, `category`) | scripts |
 | Shim qBittorrent | `POST /api/v2/torrents/add` | autobrr, `*arr`, cross-seed |
 
-`mode` vaut `race` ou `hoard` (le shim qBit le dérive de la catégorie - voir
+`mode` vaut `race` ou `hoard` (le shim qBit le dérive de la catégorie, voir
 [[Catégories & routage|Categories-and-Routing-FR]]).
 
 ## Deux façons de traiter des données déjà sur disque
@@ -60,16 +60,16 @@ Quand tu ajoutes un torrent dont les fichiers sont **déjà présents** (re-add
 après un restart, cross-seed du même contenu, ou données déplacées à la main), tu
 choisis entre :
 
-### 1. Faire confiance - `skip_checking=true` (rapide)
+### 1. Faire confiance : `skip_checking=true` (rapide)
 
 L'ajout via shim qBit avec `skip_checking=true` met le torrent directement en
 **seed mode** : aucun hash, il seede tout de suite. C'est le chemin
-cross-seed / hardlink - instantané, mais il **fait confiance** aux octets sur
+cross-seed / hardlink, instantané, mais il **fait confiance** aux octets sur
 disque. S'ils sont mauvais, tu distribues de mauvaises pièces (et un tracker
 privé peut te hardban). À n'utiliser que quand tu *sais* que les données sont
 correctes (ex. tu viens de hardlinker tes propres fichiers vérifiés).
 
-### 2. Vérifier - recheck (sûr)
+### 2. Vérifier : recheck (sûr)
 
 Ajoute-le en **mode download** (sans `skip_checking`). Si Hydra voit des données
 déjà présentes au save-path, il **hash-check chaque pièce contre le torrent** et :
@@ -116,6 +116,6 @@ panneau de détail et aligne-le.
 ## Comportement au boot
 
 Au restart le moteur recharge ses resume et le store durable, donc il ne
-**re-hash pas** tout ton hoard - il fait confiance au resume pour ce qu'il avait
+**re-hash pas** tout ton hoard, il fait confiance au resume pour ce qu'il avait
 déjà. Le recheck est pour le cas *ajout* / *à la demande*, jamais un scan global
 au boot.

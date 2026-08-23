@@ -28,13 +28,13 @@ Mettez `HYDRA_LOG_STDOUT=1` pour envoyer le flux sur stdout à la place -
 
 Un nœud `--agent-only` sert `GET /health`, pour qu'un orchestrateur puisse
 sonder un nœud qui n'a pas d'API REST à lui. Tout le reste sur cet écouteur
-renvoie 404 - c'est une sonde, pas une API.
+renvoie 404, c'est une sonde, pas une API.
 
 Où il écoute :
 
-- Non renseigné - `api_host:api_port` de `[daemon]`.
-- `--health-addr <hôte:port>` ou `HYDRA_HEALTH_ADDR` - ailleurs.
-- `--health-addr off` - aucun écouteur HTTP.
+- Non renseigné, `api_host:api_port` de `[daemon]`.
+- `--health-addr <hôte:port>` ou `HYDRA_HEALTH_ADDR`, ailleurs.
+- `--health-addr off`, aucun écouteur HTTP.
 
 Un nœud complet expose `GET /api/status`, que l'UI elle-même interroge.
 
@@ -42,7 +42,7 @@ Un nœud complet expose `GET /api/status`, que l'UI elle-même interroge.
 
 Sur SIGTERM, Hydra enregistre son store, puis demande à chaque moteur de vider
 ses données de reprise, l'un après l'autre. **Chaque moteur a son propre
-budget** - dix secondes par défaut, `HYDRA_STOP_TIMEOUT` pour le changer.
+budget**, dix secondes par défaut, `HYDRA_STOP_TIMEOUT` pour le changer.
 
 Docker tue un conteneur dix secondes après le SIGTERM, ce qui ne suffit pas pour
 deux moteurs : le vidage est coupé et le démarrage suivant revérifie des pièces
@@ -66,7 +66,7 @@ Les points d'entrée pprof de Go écoutent sur **127.0.0.1:6061** par défaut ;
 `HYDRA_PPROF_ADDR` les déplace. Localhost uniquement.
 
 > 6060 n'est délibérément pas la valeur par défaut : c'est un port très
-> demandé - CrowdSec le détient sur la machine de production - et le bind a
+> demandé (CrowdSec le détient sur la machine de production) et le bind a
 > échoué silencieusement pendant deux semaines, ne laissant aucun profileur
 > précisément quand il en fallait un. Un bind raté est désormais journalisé
 > assez fort pour se voir.
@@ -85,7 +85,7 @@ surtout du bruit.
 ## Vérification des mises à jour
 
 Hydra demande à GitHub s'il existe une version plus récente toutes les six
-heures et l'affiche dans l'UI. Au mieux - un échec est silencieux. Pour ne pas
+heures et l'affiche dans l'UI. Au mieux, un échec est silencieux. Pour ne pas
 y participer : `update_check_disabled = true` dans `[daemon]`.
 
 ## Où vit l'état
@@ -103,6 +103,6 @@ Sauvegardez `hydra.db` et votre TOML, et vous pouvez reconstruire un nœud.
 
 ## Voir aussi
 
-- [[Référence de configuration|Configuration-Reference-FR]] - toutes les clés, drapeaux et variables
-- [[Dépannage|Troubleshooting-FR]] - quand quelque chose ne va vraiment pas
-- [[Topologies de déploiement|Deployment-Topologies-FR]] - nœuds front-only et agent-only
+- [[Référence de configuration|Configuration-Reference-FR]], toutes les clés, drapeaux et variables
+- [[Dépannage|Troubleshooting-FR]], quand quelque chose ne va vraiment pas
+- [[Topologies de déploiement|Deployment-Topologies-FR]], nœuds front-only et agent-only

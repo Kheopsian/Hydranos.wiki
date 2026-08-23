@@ -27,7 +27,7 @@ PUID/PGID story, including the migration warning.
 ## Everything Hydra writes is owned by root
 
 That is the default: with no `PUID`/`PGID` set the container runs as root. Set
-them if your *arr stack needs to hardlink or move Hydra's files - and read the
+them if your *arr stack needs to hardlink or move Hydra's files, and read the
 migration warning first, because flipping them on an existing install leaves the
 old files unreachable.
 
@@ -44,20 +44,20 @@ from `docker logs` after the first (correct) boot.
 
 **Cause:** when Hydra runs inside a VPN container (gluetun), its egress goes out
 the tunnel, so it can't reach a qBittorrent on your LAN (e.g. the import wizard).
-**Fix:** allow the LAN subnet out of gluetun - on the **gluetun** service set
+**Fix:** allow the LAN subnet out of gluetun, on the **gluetun** service set
 `FIREWALL_OUTBOUND_SUBNETS=192.168.x.0/24` (exact name, plural, with `/24`), then
-`up -d`. Also remember `localhost` is the VPN netns, not your host - use the
+`up -d`. Also remember `localhost` is the VPN netns, not your host, use the
 LAN IP.
 
 ## Recheck / verify returns an error on a race torrent
 
-**By design.** Verify/recheck is **hoard-only** - the race engine has no piece
+**By design.** Verify/recheck is **hoard-only**, the race engine has no piece
 picker to record per-piece verification. Recheck the torrents you intend to
 seed. See [[Adding Torrents and Existing Data|Adding-Torrents-and-Existing-Data]].
 
 ## Recheck reports `0/N` on data I'm sure exists
 
-Almost always a **save-path mismatch** - the file is one directory level off
+Almost always a **save-path mismatch**, the file is one directory level off
 from where the engine looks. Single-file torrents read `save_path/<name>`;
 multi-file read `save_path/<name>/<files…>`. Line up the save path with the
 actual location.
@@ -71,7 +71,7 @@ so `all` is ignored. Pass explicit info-hashes.
 
 **One forwarded port serves one engine** (two engines = two processes, can't
 share an inbound TCP port). Run one engine per gluetun with a front-only
-controller - see [[Deployment Topologies|Deployment-Topologies]].
+controller, see [[Deployment Topologies|Deployment-Topologies]].
 
 ## Torrents re-check after a restart, or a finished one drops back to 0%
 
@@ -89,7 +89,7 @@ its own budget too: raise `HYDRA_STOP_TIMEOUT` (10s by default, per engine) and
 keep the grace period above twice that. See
 [[Stopping Hydra cleanly|Installation-and-First-Run]].
 
-A hard power loss has the same effect and nothing can prevent it - the engines
+A hard power loss has the same effect and nothing can prevent it, the engines
 also flush every five minutes, so at worst you lose that window.
 
 ## The UI is briefly unreachable right after a restart

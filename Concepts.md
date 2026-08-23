@@ -22,7 +22,7 @@ the whole basis of [[Deployment Topologies|Deployment-Topologies]].
 
 ## 2. Two engine roles: hoard vs race
 
-An engine is one Typhon (Rust) process. Hydra runs two by default - the same
+An engine is one Typhon (Rust) process. Hydra runs two by default, the same
 core tuned for opposite jobs:
 
 | | **hoard** | **race** |
@@ -32,14 +32,14 @@ core tuned for opposite jobs:
 | Storage | large and slow (HDD / array) | small and fast (NVMe) |
 | Lifetime | keeps torrents for months | short-lived, churns often |
 
-They're **separate processes** - separate ports, resume data, and durable
-stores - so one can't stall the other. Recheck / verify is **hoard-only** by
+They're **separate processes**, separate ports, resume data, and durable
+stores, so one can't stall the other. Recheck / verify is **hoard-only** by
 design; race is a lean download path that deliberately omits it. You can add
 more engines and shard.
 
 Changing a category works on **either** engine: a category carries the engine
 its torrents belong in, so setting a hoard category on a race torrent is
-precisely how that torrent is handed over - and moving its files is a
+precisely how that torrent is handed over, and moving its files is a
 [[background job|Jobs-and-Moving-Data]] in either direction.
 
 **What lands a torrent on one engine or the other = its category**
@@ -49,9 +49,9 @@ engine and the save path. Through the qBit shim, an unknown category defaults to
 
 ## 3. How you talk to it
 
-- **Native API** `/api/*` (with an API key) - the real, full interface. Use it
+- **Native API** `/api/*` (with an API key), the real, full interface. Use it
   by default.
-- **qBittorrent shim** `/api/v2/*` - makes Hydra look like qBittorrent so
+- **qBittorrent shim** `/api/v2/*`, makes Hydra look like qBittorrent so
   **autobrr / Sonarr / Radarr / cross-seed** work unchanged. This is the
   integration surface for automation
   ([[qBittorrent Shim and Automation|qBittorrent-Shim-and-Automation]]).

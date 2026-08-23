@@ -21,7 +21,7 @@ counter and a cancel button. The **Jobs** tab in the UI is the list of them.
 | Error | Why it failed, when it did |
 
 A job outlives the torrent it acted on, which is why the name is copied into
-the job when it is created - a hash alone is not something anyone can read or
+the job when it is created, a hash alone is not something anyone can read or
 search for.
 
 ## Moving a payload
@@ -33,7 +33,7 @@ torrent keeps seeding from wherever the bytes actually are.
 ### On the same filesystem
 
 It is a rename. Atomic, instant, no bytes copied, and **every hardlink
-survives** - which matters if your `*arr` setup hardlinks the payload into a
+survives**, which matters if your `*arr` setup hardlinks the payload into a
 media library.
 
 ### Across filesystems
@@ -48,7 +48,7 @@ The bytes have to be copied, and the order is the whole design:
 
 The source is never removed before the destination is verified. An interruption
 at any point leaves the payload intact where the torrent is still seeding from
-it, plus a staging directory that the next attempt reuses - or that you can
+it, plus a staging directory that the next attempt reuses, or that you can
 delete.
 
 ### Hardlinks
@@ -63,7 +63,7 @@ re-answer the question for you.
 
 A move reads and writes the same disks the torrents are served from, greedily
 and sequentially. Left uncapped, seeding feels it. So the copy is capped at
-**200 MB/s** by default - `move_max_mb_per_sec` in `[daemon]`, where an explicit
+**200 MB/s** by default, `move_max_mb_per_sec` in `[daemon]`, where an explicit
 `0` means uncapped. A 100 GB move takes about eight minutes at that rate.
 
 The honest way to tune it is to watch your first real move.
@@ -76,9 +76,9 @@ verifies the result on the destination, and starts it there.
 
 Two shapes, from the same machinery:
 
-- **Duplicate** - the destination adopts the torrent and starts seeding it. The
+- **Duplicate**, the destination adopts the torrent and starts seeding it. The
   source keeps it too.
-- **Move** - the same, then the source releases it. Releasing is the only
+- **Move**, the same, then the source releases it. Releasing is the only
   difference between the two.
 
 If the transfer fails after the destination has already adopted the torrent, the
@@ -107,6 +107,6 @@ restart, report progress and be cancellable.
 
 ## See also
 
-- [[Categories & Routing|Categories-and-Routing]] - what a category maps to
-- [[Deployment Topologies|Deployment-Topologies]] - running the nodes a payload moves between
-- [[Configuration Reference|Configuration-Reference]] - `move_max_mb_per_sec`
+- [[Categories & Routing|Categories-and-Routing]], what a category maps to
+- [[Deployment Topologies|Deployment-Topologies]], running the nodes a payload moves between
+- [[Configuration Reference|Configuration-Reference]], `move_max_mb_per_sec`

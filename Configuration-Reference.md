@@ -11,7 +11,7 @@ live; engine-level ones write the file and offer an **Apply & restart** button.
 
 This is worth knowing before you go looking for something in the wrong place:
 
-- **The TOML is the daemon's configuration** - ports, limits, credentials,
+- **The TOML is the daemon's configuration**, ports, limits, credentials,
   announce overrides. Things you decide.
 - **The database (`hydra.db`) holds everything that describes torrents** -
   categories, tags, which ones you stopped, the upload counters carried over
@@ -19,7 +19,7 @@ This is worth knowing before you go looking for something in the wrong place:
   layout of each torrent, and since v3.100.0 the resume data and the job queue.
 
 Since v3.50.0 the per-torrent JSON files are gone: the ones you had are imported
-on first boot and renamed `*.migrated` - kept, not deleted, so nothing is lost
+on first boot and renamed `*.migrated`, kept, not deleted, so nothing is lost
 if you roll back. Two small documents do still live beside the database, both
 written by the UI rather than by hand: `categories.json` and `agents.json` (the
 runtime counterpart of the `[[agent]]` blocks, editable from the Agents menu
@@ -62,7 +62,7 @@ only need to exist if you use them.
 | `data_dir` | `/config` | Where the store, resume data and logs live |
 | `create_torrent_folder` | `false` | Wrap single-file torrents in a folder of their own |
 | `update_check_disabled` | `false` | Stop checking GitHub for a newer release |
-| `move_max_mb_per_sec` | `200` | Throughput cap for a payload copy, in MB/s. An explicit `0` means uncapped; unset means 200. Only affects moves that cross filesystems - a same-filesystem move is a rename and copies nothing |
+| `move_max_mb_per_sec` | `200` | Throughput cap for a payload copy, in MB/s. An explicit `0` means uncapped; unset means 200. Only affects moves that cross filesystems, a same-filesystem move is a rename and copies nothing |
 
 ## `[race]` and `[hoard]`
 
@@ -86,12 +86,12 @@ aggressive, low-latency downloads, `hoard` for long-term seeding at scale.
 | Key | Default | What it does |
 |---|---|---|
 | `socks5_outbound_host` / `_port` / `_user` / `_pass` | *(empty)* | SOCKS5 for **peer dials only** |
-| `announce_proxy` | *(empty)* | SOCKS5 for **tracker announces** (`socks5h://user:pass@host:port`). Deliberately separate from `socks5_outbound_*`, which announces never consult - setting only those keeps announcing from the host's own address, and the tracker records it. **UDP trackers are skipped while this is set**: SOCKS5 carries TCP only, and a direct datagram would leak the very address you are hiding |
-| `announce_ip` | *(empty)* | Address advertised in the BEP-7 `ip=` parameter. Empty lets the tracker observe the source address, which is right whenever announces already leave by the path peers reach you on. Set it only when the two differ **and** the tracker honours the parameter - many ignore it |
+| `announce_proxy` | *(empty)* | SOCKS5 for **tracker announces** (`socks5h://user:pass@host:port`). Deliberately separate from `socks5_outbound_*`, which announces never consult, setting only those keeps announcing from the host's own address, and the tracker records it. **UDP trackers are skipped while this is set**: SOCKS5 carries TCP only, and a direct datagram would leak the very address you are hiding |
+| `announce_ip` | *(empty)* | Address advertised in the BEP-7 `ip=` parameter. Empty lets the tracker observe the source address, which is right whenever announces already leave by the path peers reach you on. Set it only when the two differ **and** the tracker honours the parameter, many ignore it |
 | `announce_rate_limit` | `0` | Announces per second, `0` = unlimited. A large hoard announces in waves; behind a VPN that wave is a burst of new flows through one tunnel, and some providers throttle its tail. Fractional values allowed (`0.5` = one every two seconds) |
 | `max_dials_per_sec` | `0` | New outbound peer connections per second, `0` = unlimited. `announce_rate_limit` alone is not enough: one announce asks for 200 peers and the engine dials all of them, so 20 announces/s can still mean thousands of flows a second. This is the knob that bounds what a tunnel actually sees |
-| `start_paused` | `false` | Hold this session's outbound traffic at boot - no announces, no dials - until released from the UI or the API. For large libraries behind a VPN, where the boot wave is what knocks the tunnel over. Process-level only: releasing it never resumes torrents you paused deliberately |
-| `gluetun_port_forward` | `false` | Take the listen port from gluetun instead of `listen_port`. While on, announces and dials are **held at startup** until the port is known - announcing first would publish a dead port to every tracker for a whole cycle |
+| `start_paused` | `false` | Hold this session's outbound traffic at boot (no announces, no dials), until released from the UI or the API. For large libraries behind a VPN, where the boot wave is what knocks the tunnel over. Process-level only: releasing it never resumes torrents you paused deliberately |
+| `gluetun_port_forward` | `false` | Take the listen port from gluetun instead of `listen_port`. While on, announces and dials are **held at startup** until the port is known, announcing first would publish a dead port to every tracker for a whole cycle |
 | `gluetun_url` | `http://127.0.0.1:8000` | gluetun's control server |
 | `gluetun_api_key` | *(empty)* | Key for that server; recent gluetun versions refuse every request without one. The role needs `GET /v1/portforward` |
 
@@ -130,14 +130,14 @@ so a spinning array stays quiet instead of thrashing every head at once.
 | Key | Default | What it does |
 |---|---|---|
 | `enabled` | `false` | Turn the regulation on |
-| `default_max_active` | - | Active torrents per disk when the disk has no entry of its own |
-| `super_seed_threshold` | - | Above this demand a torrent keeps its slot |
-| `cycle_seconds` | - | How often slots are rotated |
-| `pause_cooldown_sec` | - | Minimum time a torrent stays paused once it loses its slot |
-| `wake_cooldown_sec` | - | Minimum time before a woken torrent can be paused again |
-| `warmup_sec` | - | Grace period given to a freshly woken torrent |
-| `wake_aging_bonus_per_min` | - | Priority a waiting torrent gains per minute, so nothing starves |
-| `[[hoard.disk_slots.disk]]` | - | One block per disk: `key`, `type`, `max_active`, `wake_below` |
+| `default_max_active` |, | Active torrents per disk when the disk has no entry of its own |
+| `super_seed_threshold` |, | Above this demand a torrent keeps its slot |
+| `cycle_seconds` |, | How often slots are rotated |
+| `pause_cooldown_sec` |, | Minimum time a torrent stays paused once it loses its slot |
+| `wake_cooldown_sec` |, | Minimum time before a woken torrent can be paused again |
+| `warmup_sec` |, | Grace period given to a freshly woken torrent |
+| `wake_aging_bonus_per_min` |, | Priority a waiting torrent gains per minute, so nothing starves |
+| `[[hoard.disk_slots.disk]]` |, | One block per disk: `key`, `type`, `max_active`, `wake_below` |
 
 ## `[race_drain]`
 
@@ -168,8 +168,8 @@ pressure, and an age/ratio policy.
 | | `min_score` | `0.6` | Match confidence below which a cleanup candidate is left alone |
 | `[vpn_speedtest]` | `enabled` | `false` | Run the periodic egress test |
 | | `iperf3_server`, `iperf3_port` | *(empty)* | Target server |
-| | `interval_secs`, `duration_secs` | - | How often, and how long each run lasts |
-| `[proxy]` | `socks5_host`, `socks5_port`, `socks5_user`, `socks5_pass` | *(empty)* | SOCKS5 used by the **orchestrator** - the public-IP probe and the speedtest - so the IP it reports and the bandwidth it measures match the path torrents actually take |
+| | `interval_secs`, `duration_secs` |, | How often, and how long each run lasts |
+| `[proxy]` | `socks5_host`, `socks5_port`, `socks5_user`, `socks5_pass` | *(empty)* | SOCKS5 used by the **orchestrator** (the public-IP probe and the speedtest), so the IP it reports and the bandwidth it measures match the path torrents actually take |
 | `[notify]` | `enabled` | `false` | Send Discord notifications |
 | | `webhook_url` | *(empty)* | The webhook |
 
@@ -189,7 +189,7 @@ Bounds on `bench.db`, the telemetry database behind the Benchmark tab.
 ## Announce overrides
 
 Four per-tracker tables, all keyed by a **host**. The match is exact or on a dot
-boundary, longest key first - so `tr4ker.net` also covers `tk.tr4ker.net`, and a
+boundary, longest key first, so `tr4ker.net` also covers `tk.tr4ker.net`, and a
 more specific key always wins over a shorter one:
 
 ```toml
@@ -236,12 +236,12 @@ arbitrary set of engines. Each takes an `id`, a `role` (`race` or `hoard`) and
 every key from the session tables above. **If any `[[engine]]` block is present
 it wins**, and `[race]`/`[hoard]` are ignored; with none, the two sections are
 synthesised into two engines named `race` and `hoard`. Ids and listen ports must
-be unique - a duplicate port leaves an engine dead at boot, so Hydra refuses it.
+be unique, a duplicate port leaves an engine dead at boot, so Hydra refuses it.
 
 ## Environment variables
 
 The config file covers everything an ordinary install needs; these exist for
-the cases it cannot reach - most of them for an agent node that is handed its
+the cases it cannot reach, most of them for an agent node that is handed its
 identity by the container runtime rather than by a mounted file. Precedence is
 **flag > environment > TOML > default**.
 
@@ -249,13 +249,13 @@ identity by the container runtime rather than by a mounted file. Precedence is
 |---|---|
 | `HYDRA_CONFIG_DIR` | Where to look for the config, instead of the default |
 | `HYDRA_AGENT_TOKEN` | Overrides `[daemon] agent_token` |
-| `HYDRA_STOP_TIMEOUT` | Per-engine shutdown budget (default `10s`). Raise it when you hold several hundred thousand torrents - see the README's shutdown section |
+| `HYDRA_STOP_TIMEOUT` | Per-engine shutdown budget (default `10s`). Raise it when you hold several hundred thousand torrents, see the README's shutdown section |
 | `HYDRA_LOG_STDOUT` | Send the log to stdout instead of `hydra.log`. Any value but `0`/`false`/`no`/`off` turns it on. The file mirror rotates itself at 128 MiB × 5; on stdout **nothing rotates unless your supervisor says so**, and this log is chatty |
 | `HYDRA_DATA_DIR` | Overrides `[daemon] data_dir` |
 | `HYDRA_AGENT_ADDR` | Address the agent data-plane listens on |
 | `HYDRA_AGENT_TLS_CERT` / `HYDRA_AGENT_TLS_KEY` | TLS material for that data-plane |
 | `HYDRA_HEALTH_ADDR` | Address the `/health` probe listens on, on an agent-only node |
-| `HYDRA_ENGINE_ID`, `HYDRA_ENGINE_ROLE`, `HYDRA_ENGINE_LISTEN_PORT`, `HYDRA_ENGINE_ENABLE_IPV6` | Define the node's single engine without a config file - the one-engine-per-container case |
+| `HYDRA_ENGINE_ID`, `HYDRA_ENGINE_ROLE`, `HYDRA_ENGINE_LISTEN_PORT`, `HYDRA_ENGINE_ENABLE_IPV6` | Define the node's single engine without a config file, the one-engine-per-container case |
 | `HYDRA_ENGINES` | Define several engines on one node, for the same purpose |
 | `HYDRA_LISTEN_PORT_HOOK` | Command run when the listen port changes |
 | `HYDRA_ENGINE_BIN` | Path to the engine binary |
@@ -289,15 +289,15 @@ leave you with a node quietly running the wrong role.
 
 ## Credentials
 
-- `api_key` (`[daemon]`) - the `X-Api-Key` header for the native `/api/*` API.
+- `api_key` (`[daemon]`), the `X-Api-Key` header for the native `/api/*` API.
   Empty (or the old `change-me-in-production`) means Hydra generates one on boot
   and writes it back.
-- `[auth]` `username` / `password_hash` - the UI login. An **empty hash means
+- `[auth]` `username` / `password_hash`, the UI login. An **empty hash means
   first run**: nothing is generated, and the UI asks you to create the account,
   accepting that form only from localhost or a private network. Set a hash
   yourself with `hydra hash-password <pw>`, or recover with
   `hydra reset-password <new> <config>`.
-- `agent_token` (`[daemon]`) - authenticates a front against an agent's
+- `agent_token` (`[daemon]`), authenticates a front against an agent's
   data-plane. Empty on both sides means **no authentication at all**, which is
   only reasonable on a trusted link.
 
@@ -305,7 +305,7 @@ leave you with a node quietly running the wrong role.
 
 The Config tab writes keys **in place** (your comments survive) and validates
 the whole file before saving, so a bad value is rejected instead of bricking the
-daemon. Tables and arrays are shown read-only in the generic editor - edit those
+daemon. Tables and arrays are shown read-only in the generic editor, edit those
 in the file.
 
 New keys added by a Hydra upgrade are appended to your file on first boot, with
@@ -314,6 +314,6 @@ Existing lines are never touched or reordered.
 
 ## See also
 
-- [[Networking Modes|Networking-Modes]] - which egress keys go together
-- [[Gluetun VPN|Gluetun-VPN]] - the port-forwarding keys in context
-- [[Deployment Topologies|Deployment-Topologies]] - `[[agent]]` and `[[engine]]` in practice
+- [[Networking Modes|Networking-Modes]], which egress keys go together
+- [[Gluetun VPN|Gluetun-VPN]], the port-forwarding keys in context
+- [[Deployment Topologies|Deployment-Topologies]], `[[agent]]` and `[[engine]]` in practice

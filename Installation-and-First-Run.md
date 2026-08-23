@@ -32,7 +32,7 @@ services:
 ## Stopping Hydra cleanly
 
 Hydra needs a moment on the way down. When it gets SIGTERM it saves its durable
-store, then asks each engine in turn to flush its resume data - the record of
+store, then asks each engine in turn to flush its resume data, the record of
 which pieces are already on disk.
 
 Docker's default is to kill the container **ten seconds** after SIGTERM, for the
@@ -54,7 +54,7 @@ takes `docker stop -t 30 hydra`. Under systemd (see [[Bare-Metal-Install]]),
 `TimeoutStopSec=30`.
 
 Each engine gets **10 seconds** of that budget by default, and the two are
-stopped one after the other - which is why the container needs more than twice
+stopped one after the other, which is why the container needs more than twice
 one engine's share. The default suits an ordinary instance: a full resume sweep
 runs at roughly 36 000 torrents per second on an SSD. If you hold several
 hundred thousand torrents, raise it and raise the grace period with it:
@@ -67,13 +67,13 @@ services:
       HYDRA_STOP_TIMEOUT: 45s   # per engine; accepts "45s", "2m", or a bare 45
 ```
 
-If an engine overruns its share you get a warning in the log - `engine did not
-exit in time, killing it` - which is the signal to raise both numbers.
+If an engine overruns its share you get a warning in the log, `engine did not
+exit in time, killing it`, which is the signal to raise both numbers.
 
 ## Running as a non-root user (PUID/PGID)
 
-By default the container runs as **root**, so everything it writes - the config,
-the resume data, the payload - is owned by `0:0`. Set `PUID` and `PGID` and
+By default the container runs as **root**, so everything it writes, the config,
+the resume data, the payload, is owned by `0:0`. Set `PUID` and `PGID` and
 Hydra drops privileges at start instead, which is what Sonarr, Radarr and
 friends need in order to hardlink or move what Hydra downloaded.
 
@@ -88,14 +88,14 @@ services:
 On Unraid the usual pair is `PUID: 99` / `PGID: 100` (`nobody:users`).
 
 What happens on start: the config directory is chowned to that user (it is
-small - config, resume data, store), the file-descriptor limit is raised
+small, config, resume data, store), the file-descriptor limit is raised
 *before* the drop so it is still inherited, and the daemon plus both engines run
 as your user. Leaving both variables unset keeps the previous behaviour exactly.
 
 > **Switching an existing installation from root to PUID/PGID.** Everything
 > Hydra already wrote belongs to `root`, and your new user cannot write to it.
 > Hydra will not be able to finish downloads, write resume data or recheck those
-> torrents - and it fails torrent by torrent, not loudly at boot. **Chown your
+> torrents, and it fails torrent by torrent, not loudly at boot. **Chown your
 > payload directory first**, then set the variables:
 >
 > ```bash
@@ -124,7 +124,7 @@ it, keep the capability:
 ```
 
 Without both of those, Hydra still starts and logs that the capability is
-missing - but fwmark-based VPN routing will not work. See [[Gluetun VPN|Gluetun-VPN]].
+missing, but fwmark-based VPN routing will not work. See [[Gluetun VPN|Gluetun-VPN]].
 
 ## First boot
 
@@ -135,7 +135,7 @@ On the first start, with no credentials configured, Hydra:
    is generated**, so none can be lost or leaked through a log.
 
 Open `http://<host>:8199` and the UI asks you to create the admin account. That
-first-run form is only accepted **from localhost or a private network** - a node
+first-run form is only accepted **from localhost or a private network**, a node
 reachable from the internet cannot have its account claimed by whoever finds it
 first.
 
@@ -156,7 +156,7 @@ docker run --rm --entrypoint hydra ghcr.io/kheopsian/hydra:latest hash-password 
 Use the **Add Torrent** button in the UI, or point an automation tool at the
 [[qBittorrent shim|qBittorrent-Shim-and-Automation]]. If the data already
 exists on disk, read [[Adding Torrents and Existing Data|Adding-Torrents-and-Existing-Data]]
-first - it decides whether Hydra trusts or verifies it.
+first, it decides whether Hydra trusts or verifies it.
 
 ## Build from source
 
