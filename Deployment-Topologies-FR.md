@@ -210,8 +210,8 @@ role = "hoard"
 
 ```toml
 [[agent]]
-name   = "hoard"       # OBLIGATOIRE : l'identite de l'agent pour le placement,
-                       # agents.json et l'UI. Un bloc sans nom ne peut pas etre
+name   = "hoard"       # OBLIGATOIRE : l'identite de l'agent pour agents.json,
+                       # Move to engine et l'UI. Un bloc sans nom ne peut pas etre
                        # dial ; Hydra le signale et passe au suivant, donc un
                        # front configure sans nom ressemble exactement a un front
                        # qui n'a aucun agent.

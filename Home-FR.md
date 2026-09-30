@@ -44,7 +44,7 @@ reste du wiki cesse d'être cryptique. Puis va à
 - **[[Topologies de déploiement|Deployment-Topologies-FR]]**, monolithe, agent, front-only ; sharding ; lequel choisir.
 
 ## Utiliser au quotidien
-- **[[Catégories & routage|Categories-and-Routing-FR]]**, placement, stratégie, et save-path par moteur.
+- **[[Catégories & routage|Categories-and-Routing-FR]]**, ce que décide une catégorie : le moteur (son mode) et le chemin de sauvegarde.
 - **[[Ajouter des torrents & données existantes|Adding-Torrents-and-Existing-Data-FR]]**, download vs seed, `skip_checking`, et **recheck** des données sur disque.
 - **[[Shim qBittorrent & automatisation|qBittorrent-Shim-and-Automation-FR]]**, autobrr, Sonarr/Radarr, cross-seed.
 

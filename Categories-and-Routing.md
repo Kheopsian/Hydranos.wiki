@@ -2,46 +2,50 @@
 
 # Categories & Routing
 
-A **category** in Hydra is more than a label, it decides *which engine(s)* host
-a new torrent and *where on disk* each one saves it. This is what makes
-multi-engine / multi-agent placement work without any per-add plumbing.
+A **category** in Hydra is a label with two consequences: it decides *which
+engine* hosts a new torrent (through its **mode**) and *where on disk* the
+torrent is saved (through its **save path**).
 
 ## What a category holds
 
-- **mode / role**, `race` or `hoard` (the default engine role for this
-  category).
-- **placement**, which engines/agents host new torrents in this category
-  (defaults to the local engine of the right role).
-- **strategy**, when placement lists several engines, how to choose:
-  (`all`) fan out to every listed engine (multi-home the torrent),
-  (`least_torrents`) pick the least-loaded by count.
-- **save-path per engine**, each engine can save this category somewhere
-  different (e.g. a distinct disk per agent). A category with no explicit path
-  derives `<data-root>/<category>`.
+- **mode**, `race` or `hoard`: the engine a new torrent in this category is
+  added to.
+- **save path**: the folder its torrents are saved in. Required.
+- **graduate to** (race categories only): the hoard category a torrent moves
+  to when it has to leave the race disk but still owes its tracker seeding
+  time.
+- **transit** (hoard categories only): a torrent that lands here is deleted
+  once its tracker's seed obligation is paid. Leave it off for a library.
 
-Categories are edited from the **Categories** tab in the UI, or via the API, and
-persist in `categories.json`.
+Categories are edited from the **Categories** tab in the UI, or via the API
+(`/api/categories`).
+
+> **Not applied in 4.x: placement, strategy, per-agent save path, free-space
+> reserve.** These 3.x multi-agent routing fields (`placement`, `strategy` such
+> as `all` or `least_torrents`, `agents`, `min_free_bytes`) are still accepted
+> by the API and kept in the stored category, but **nothing reads them**: a
+> category routes on its mode alone. Older 4.x releases still showed them in the
+> category form; setting them changed nothing.
 
 ## How routing works
 
-- **Native / UI add** with a category → resolved server-side to the category's
-  placement, strategy and per-engine save-path.
-- **qBit-shim add** (`/api/v2/torrents/add`) → the `category` field drives the
-  same routing, so autobrr / `*arr` just set a category and Hydra places it.
-- A category with **no placement** degenerates to the local engine, i.e. a
-  single-box setup behaves exactly as you'd expect, and the same model
-  generalizes for free to multi-agent.
+For every add, native, UI or qBit shim alike:
 
-Changing a category's save-path affects **new** torrents only; existing torrents
-are not moved automatically.
+- **Engine**: an explicit engine given with the add wins. Otherwise the
+  category's mode picks the `race` or `hoard` engine. An **unknown category
+  goes to race**, which is what 3.x did and what `*arr` / autobrr setups expect.
+- **Save path**: an explicit save path given with the add wins. Otherwise the
+  category's save path. With neither, the add is **refused**: Hydra does not
+  guess a folder you would then have to hunt for.
+- **qBit shim** (`/api/v2/torrents/add`): the `category` field drives the same
+  routing, so autobrr / `*arr` just set a category and Hydra places it.
 
-## Multi-homing
+To put a torrent on a specific engine, name the engine when adding, or use
+**Move to engine** from the right-click menu afterwards.
 
-With `strategy = all`, the same info-hash is added to several engines and each
-seeds it independently (native BitTorrent, no coordination). If those engines
-are separate seedboxes on a **private** tracker, make sure the tracker allows
-multi-client seeding of one account before you fan out.
+Changing a category's save path affects **new** torrents only; existing
+torrents are not moved automatically.
 
 See [[Deployment Topologies|Deployment-Topologies]] for how engines/agents are
 wired, and [[Adding Torrents and Existing Data|Adding-Torrents-and-Existing-Data]]
-for how data-on-disk interacts with placement.
+for how data-on-disk interacts with the save path.

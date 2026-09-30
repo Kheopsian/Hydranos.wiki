@@ -11,7 +11,7 @@ Lidarr**, **cross-seed**, etc.
 Configure the tool's "qBittorrent" download client with:
 
 - **Host / port** → your Hydra host, port `8199`.
-- **Category** → drives placement and save-path
+- **Category** → picks the engine (by its mode) and the save path
   ([[Categories and Routing|Categories-and-Routing]]).
 
 > **The shim does not check the native API key.** `/api/v2/*` uses

@@ -11,7 +11,7 @@ la stack d'automatisation habituelle lui parle sans changement : **autobrr**,
 Configure le download client « qBittorrent » de l'outil avec :
 
 - **Host / port** → ton host Hydra, port `8199`.
-- **Catégorie** → pilote le placement et le save-path
+- **Catégorie** → choisit le moteur (par son mode) et le chemin de sauvegarde
   ([[Catégories & routage|Categories-and-Routing-FR]]).
 
 > **Le shim ne vérifie pas la clé API native.** `/api/v2/*` utilise le login

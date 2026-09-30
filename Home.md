@@ -44,7 +44,7 @@ wiki stops being cryptic. Then go to
 - **[[Deployment Topologies|Deployment-Topologies]]**, monolith, agent, front-only; sharding; which to pick.
 
 ## Use day-to-day
-- **[[Categories and Routing|Categories-and-Routing]]**, placement, strategy, and save-path per engine.
+- **[[Categories and Routing|Categories-and-Routing]]**, what a category decides: the engine (its mode) and the save path.
 - **[[Adding Torrents and Existing Data|Adding-Torrents-and-Existing-Data]]**, download vs seed, `skip_checking`, and **recheck** of on-disk data.
 - **[[qBittorrent Shim and Automation|qBittorrent-Shim-and-Automation]]**, autobrr, Sonarr/Radarr, cross-seed.
 

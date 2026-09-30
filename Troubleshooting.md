@@ -118,8 +118,8 @@ instead. Fix the `command:` and it boots as the node you meant.
 ## A front-only node shows no agents, and logs nothing about it
 
 Check that every `[[agent]]` block in the front's config has a **`name`** as
-well as an `addr`. The name is the agent's identity for placement, `agents.json`
-and the UI, so a block without one cannot be dialed. Up to v3.98.x it was
+well as an `addr`. The name is the agent's identity for `agents.json`, Move to
+engine and the UI, so a block without one cannot be dialed. Up to v3.98.x it was
 skipped in silence, which looks exactly like having no agents configured;
 v3.99.0 logs the block and the field at fault.
 

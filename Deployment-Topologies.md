@@ -206,8 +206,8 @@ role = "hoard"
 
 ```toml
 [[agent]]
-name   = "hoard"       # REQUIRED: the agent's identity for placement, agents.json
-                       # and the UI. A block without one cannot be dialed; Hydra
+name   = "hoard"       # REQUIRED: the agent's identity for agents.json, Move
+                       # to engine and the UI. A block without one cannot be dialed; Hydra
                        # logs it and moves on, so a front configured without it
                        # looks exactly like a front with no agents at all.
 addr   = "gluetun-hoard:9090"

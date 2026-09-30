@@ -122,8 +122,8 @@ démarre dans le rôle que tu voulais.
 ## Un nœud front-only n'affiche aucun agent, et ne dit rien
 
 Vérifie que chaque bloc `[[agent]]` de la config du front a bien un **`name`**
-en plus de son `addr`. Le nom est l'identité de l'agent pour le placement,
-`agents.json` et l'UI : un bloc sans nom ne peut pas être dial. Jusqu'à la
+en plus de son `addr`. Le nom est l'identité de l'agent pour `agents.json`,
+Move to engine et l'UI : un bloc sans nom ne peut pas être dial. Jusqu'à la
 v3.98.x il était ignoré en silence, ce qui ressemble exactement à un front sans
 aucun agent configuré ; la v3.99.0 signale le bloc et le champ fautif.
 

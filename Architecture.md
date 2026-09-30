@@ -16,7 +16,7 @@
 ```
 
 - **Control plane / front** (`internal/api`): Web UI (SSE), REST `/api/*`, the
-  qBit shim `/api/v2/*`, category routing/placement and multi-agent aggregation.
+  qBit shim `/api/v2/*`, category routing and multi-agent aggregation.
   **It never announces**; a `--front-only` node has no engine.
 - **Data plane / agent** (`internal/engine` + Typhon): the torrent engine plus
   the tracker-announce scheduler and durable persistence. **Each agent announces

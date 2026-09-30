@@ -16,7 +16,7 @@
 ```
 
 - **Plan de contrôle / front** (`internal/api`) : UI web (SSE), REST `/api/*`, le
-  shim qBit `/api/v2/*`, le routage/placement par catégorie et l'agrégation
+  shim qBit `/api/v2/*`, le routage par catégorie et l'agrégation
   multi-agent. **Il n'annonce jamais** ; un nœud `--front-only` n'a pas de moteur.
 - **Plan de données / agent** (`internal/engine` + Typhon) : le moteur torrent
   plus le scheduler d'annonce et la persistance durable. **Chaque agent annonce
