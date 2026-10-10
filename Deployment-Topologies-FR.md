@@ -1,232 +1,239 @@
-[🇬🇧 English](Deployment-Topologies) · **🇫🇷 Français**
+🇬🇧 [[English|Deployment-Topologies]] · 🇫🇷 [[Français|Deployment-Topologies-FR]]
 
 # Topologies de déploiement
 
-Hydra tourne sous trois formes. Les trois parlent la même UI/API ; la différence
-est où vivent les moteurs.
+*S'applique à Hydranos 4.4.*
 
-## Monolithe (par défaut)
+Cette page est pour vous si vous décidez comment organiser Hydranos : une instance, une instance avec plus de moteurs, ou plusieurs instances sur plusieurs machines. À la fin, vous saurez ce que chaque forme vous apporte, ce qu'elle ne vous apporte pas, comment joindre l'interface web depuis l'extérieur, et ce que le projet a mesuré pour un gros catalogue.
 
-Un process, race + hoard locaux. Le plus simple, un conteneur. À utiliser dès que
-tu contrôles de vrais ports inbound (forward sur ta box maison, ou un VPS) : race
-et hoard bindent et forwardent chacun leur port.
+Chaque forme est construite à partir de la même brique : un processus `hydranos` avec son fichier de configuration, son store (base principale) et au moins deux moteurs. Il n'existe pas de « version contrôleur » ni de « version sans interface » ; un nœud est simplement une autre instance complète.
 
-## Agent (`--agent-only`)
+## Une instance
 
-Un nœud headless hébergeant un ou plusieurs moteurs, exposé en gRPC (token + TLS)
-pour qu'un front distant le pilote. Pas d'UI locale. Sert à placer des moteurs
-sur d'autres machines.
+C'est ce que vous donne toute installation : un processus, deux moteurs (`race` et `hoard`), une écoute HTTP sur le port 8199 pour l'interface web, l'API REST, le shim qBittorrent et le serveur MCP. Chaque moteur a son propre port d'écoute : 16171 (race) et 16172 (hoard), TCP pour les pairs et UDP pour l'uTP sur le même numéro. Le tableau complet des ports est sur [[Installation & premier démarrage|Installation-and-First-Run-FR]].
 
-Il sert `GET /health` pour qu'un orchestrateur puisse le sonder, cet écouteur
-répond 404 à tout le reste, parce que c'est une sonde et pas une API. Il se
-déplace avec `--health-addr`, ou se coupe entièrement avec `--health-addr off`.
-
-Un nœud agent n'a pas besoin de fichier de configuration : `HYDRA_ENGINE_ID`,
-`_ROLE`, `_LISTEN_PORT` et `_ENABLE_IPV6` décrivent un moteur unique,
-`HYDRA_ENGINES` en décrit plusieurs. La résolution est **drapeau >
-environnement > TOML > défaut**.
-
-**Les agents Windows sont de première classe.** Une machine Windows peut
-héberger des moteurs pour un front Linux, nativement, voir
-[[Installation Windows|Windows-Install-FR]].
-
-## Front-only (`--front-only`)
-
-Une UI/contrôleur sans moteur local. Il dial les agents distants et les agrège en
-un seul dashboard, une seule liste de torrents, une seule surface d'ajout/routage.
-
-## Sharder un monolithe
-
-Un monolithe peut aussi enregistrer des agents distants *et* ajouter des moteurs
-locaux supplémentaires pour répartir la charge, via l'UI (*Agents → Local
-engines*) ou des blocs `[[engine]]` dans la config. Chaque moteur a un id et un
-rôle (`race`/`hoard`) ; tu peux faire tourner, par exemple, un race + plusieurs
-hoard sur une machine.
-
-## Déplacer un torrent entre nœuds
-
-Quand des données sont sur le mauvais nœud, disque plein, ou machine qui s'en
-va, elles peuvent être transférées vers un autre. Ça ne copie pas des fichiers
-par un partage réseau : les deux moteurs s'échangent le torrent **pièce par
-pièce**, la destination vérifie le résultat et le démarre.
-
-- **Dupliquer**, la destination adopte le torrent et le seede aussi.
-- **Déplacer**, pareil, puis la source le relâche.
-
-Si le transfert échoue après que la destination a adopté le torrent, l'adoption
-est défaite plutôt que laissée en place. Détails dans
-[[Travaux & déplacement de données|Jobs-and-Moving-Data-FR]].
-
-> Chaque moteur d'un agent est adressé par son **id propre**, pas par son rôle.
-> Deux nœuds peuvent avoir chacun un `hoard`, et un torrent routé vers l'un doit
-> atterrir sur celui-là.
-
-## Choisir un déploiement
-
-- **Tu contrôles de vrais ports inbound** (box maison, ou VPS) → **monolithe**.
-  race et hoard forwardent chacun leur port. Un conteneur, terminé.
-
-- **Ton VPN ne forwarde qu'un port** (PIA, PrivateVPN, ou ProtonVPN laissé à
-  `VPN_PORT_FORWARDING_PORTS_COUNT=1`) → ne **fourre pas** les deux moteurs dans
-  un seul tunnel, un port ne peut pas servir deux moteurs. À la place :
-  - un contrôleur **front-only**, plus
-  - **un `--agent-only` par moteur, chacun dans son propre gluetun**, pour que
-    chaque moteur ait son port forwardé.
-
-  Le `UP_COMMAND` gluetun de chaque agent pousse son port qui tourne à son moteur
-  local, et le nœud front-only les agrège et les pilote depuis une seule UI.
-  C'est la façon de seeder derrière un tunnel VPN sans perdre l'inbound sur l'un
-  des deux moteurs, et ça donne en prime une IP de sortie par moteur, ce qu'un
-  tunnel unique ne peut pas. gluetun sait forwarder plusieurs ports chez
-  ProtonVPN, mais Hydra ne suit que le premier : ça ne remplace donc pas encore
-  le découpage. Voir [[Gluetun (VPN)|Gluetun-VPN-FR]].
-
-Voir [[Catégories & routage|Categories-and-Routing-FR]] pour comment les nouveaux
-torrents sont placés sur les moteurs/agents.
-
-
-## Le lancer (Docker Compose)
-
-Les flags qui choisissent la forme sont sur le binaire `hydra` :
-
-| Flag | Où | Sens |
-|------|-----|------|
-| *(aucun)* | monolithe | race + hoard local, UI + API complètes |
-| `--front-only` | contrôleur | UI/API, aucun moteur ; dial les `[[agent]]` de la config |
-| `--agent-only` | agent | moteurs + data-plane gRPC, **aucune API HTTP** |
-| `--agent-addr :9090` | agent | **obligatoire** avec `--agent-only`, adresse d'écoute gRPC |
-| `--agent-token <tok>` | agent/front | token partagé (le front l'envoie, l'agent le vérifie) |
-| `--agent-tls-cert` / `--agent-tls-key` | agent | TLS pour le data-plane gRPC |
-| `--listen-port-hook <port>` | agent | opt-in : `POST /listen-port` loopback-only pour qu'un gluetun du même netns pousse le port forwardé (voir plus bas) |
-
-### Monolithe derrière un seul VPN
-
-Le plus simple quand un seul moteur a besoin d'entrant. Hydra tourne dans le
-netns de gluetun ; gluetun pousse le port forwardé (qui tourne) vers l'endpoint
-**natif** (`/api/hoard/listen-port`, auth `X-API-Key`), pas le shim qBit.
-
-```yaml
-services:
-  gluetun:
-    image: qmcgaw/gluetun
-    cap_add: [NET_ADMIN]
-    devices: [/dev/net/tun]
-    environment:
-      VPN_SERVICE_PROVIDER: protonvpn
-      VPN_TYPE: wireguard
-      # ... vos identifiants WIREGUARD_* ...
-      VPN_PORT_FORWARDING: "on"
-      FIREWALL_INPUT_PORTS: "8199"          # laisser le LAN joindre l'UI
-      VPN_PORT_FORWARDING_UP_COMMAND: >
-        /bin/sh -c 'wget -qO- --header="X-API-Key: ${HYDRA_API_KEY}"
-        --post-data "{\"port\":{{PORTS}}}"
-        http://127.0.0.1:8199/api/hoard/listen-port'
-    ports:
-      - "8199:8199"                          # UI, publiée via gluetun
-    restart: unless-stopped
-
-  hydra:
-    image: ghcr.io/kheopsian/hydra:latest
-    network_mode: "service:gluetun"
-    depends_on: [gluetun]
-    volumes:
-      - ./config:/config
-      - /path/to/data:/data
-    restart: unless-stopped
+```mermaid
+flowchart LR
+    users["Navigateur, Sonarr/Radarr, autobrr, scripts"] -->|"HTTP, port 8199"| api
+    subgraph inst["instance hydranos"]
+        api["écoute HTTP<br/>UI, /api, /api/v2, /mcp"]
+        race["moteur race<br/>port 16171 TCP+UDP"]
+        hoard["moteur hoard<br/>port 16172 TCP+UDP"]
+        store[("store hydra.db")]
+        api --> race
+        api --> hoard
+        api --> store
+    end
+    race <-->|"pairs"| swarm["Pairs BitTorrent"]
+    hoard <-->|"pairs"| swarm
+    race -->|"annonces"| trackers["Trackers"]
+    hoard -->|"annonces"| trackers
 ```
 
-`HYDRA_API_KEY` = la clé de `./config/default.toml` (affichée une fois au 1er
-boot, voir [[Installation & premier lancement|Installation-and-First-Run-FR]]).
+Le **Mode** d'une catégorie décide dans lequel des deux moteurs atterrit un torrent (règle sur [[Catégories & routage|Categories-and-Routing-FR]]) ; les différences de rôle sont sur [[Moteurs : race & hoard|Engines-Race-and-Hoard-FR]].
 
-### Front-only + un agent par moteur (VPN à port unique, recommandé)
+Une instance suffit quand :
 
-Un tunnel VPN forwarde **un** port, qui ne peut pas servir deux moteurs. Donne à
-chaque moteur son propre gluetun, lance-le en `--agent-only`, et agrège le tout
-depuis un contrôleur `--front-only`. Chaque agent active le `--listen-port-hook`
-pour que son gluetun pousse son port forwardé, sinon l'agent n'a aucune API
-HTTP.
+- une seule machine contient les données que vous seedez, et
+- une seule sortie réseau convient pour l'ensemble, et
+- vous voulez que toutes les fonctions marchent : le shim, les workflows, MCP, les totaux de l'en-tête et chaque action du menu contextuel n'agissent jamais que sur l'instance où ils tournent.
 
-```yaml
-services:
-  # ---- Agent HOARD, derrière son propre VPN ----
-  gluetun-hoard:
-    image: qmcgaw/gluetun
-    cap_add: [NET_ADMIN]
-    devices: [/dev/net/tun]
-    environment:
-      VPN_SERVICE_PROVIDER: protonvpn
-      VPN_TYPE: wireguard
-      # ... vos identifiants WIREGUARD_* ...
-      VPN_PORT_FORWARDING: "on"
-      FIREWALL_INPUT_PORTS: "9090"          # laisser le front joindre le data-plane gRPC
-      VPN_PORT_FORWARDING_UP_COMMAND: >
-        /bin/sh -c 'wget -qO- --header="X-API-Key: ${AGENT_TOKEN}"
-        --post-data "{\"port\":{{PORTS}}}"
-        http://127.0.0.1:9091/listen-port'
-    ports:
-      - "9090:9090"                          # gRPC HydraAgent, joint par le front
-    restart: unless-stopped
+Commencez ici. Passer plus tard à une autre forme ne demande pas de réinstaller.
 
-  hydra-agent-hoard:
-    image: ghcr.io/kheopsian/hydra:latest
-    network_mode: "service:gluetun-hoard"
-    depends_on: [gluetun-hoard]
-    # L'entrypoint de l'image lance déjà `hydra --config /config/default.toml "$@"`,
-    # donc `command:` ne porte QUE LES FLAGS SUPPLÉMENTAIRES. Répéter le nom du
-    # binaire ici en fait un argument positionnel : tous les flags derrière lui
-    # sont ignorés et le conteneur démarre en monolithe au lieu d'agent. Hydra
-    # refuse de démarrer dans ce cas depuis la v3.99.0, plutôt que de se lancer
-    # dans le mauvais rôle.
-    command: >
-      --agent-only
-      --agent-addr :9090
-      --agent-token ${AGENT_TOKEN}
-      --listen-port-hook 9091
-    volumes:
-      - ./agent-hoard:/config
-      - /path/to/data:/data
-    restart: unless-stopped
+## Une instance, plus de moteurs
 
-  # ---- Contrôleur front-only (aucun moteur) ----
-  hydra-front:
-    image: ghcr.io/kheopsian/hydra:latest
-    command: ["--front-only"]           # flags supplémentaires seulement, cf. la note ci-dessus
-    ports:
-      - "8199:8199"                          # l'unique UI pour tout
-    volumes:
-      - ./front:/config
-    restart: unless-stopped
-```
-
-`./agent-hoard/default.toml`, un seul moteur pour que le port unique du tunnel le serve :
+Vous pouvez ajouter des moteurs à côté de `race` et `hoard` dans le même processus : onglet **Nodes** › **This node** › **+ Add an engine** (champs **Id**, **Rôle** (Role), **Listen port**, **Interface**), ou `POST /api/engines`. Dans les deux cas, Hydranos écrit un bloc `engine` (tableau de tables TOML) dans `default.toml`, et le moteur démarre au prochain redémarrage :
 
 ```toml
 [[engine]]
-id   = "hoard"
+name = "vpn1"
 role = "hoard"
+engine_id = "vpn1"
+  [engine.session]
+  listen_port = 16473
+  bind_interface = "wg1"
 ```
 
-`./front/default.toml`, le front dial l'agent via le port publié du gluetun :
+Les raisons habituelles sont un port d'écoute séparé pour une partie du catalogue, ou une sortie réseau séparée pour ce moteur : une interface que vous avez montée vous-même (par exemple une interface WireGuard `wg1`, Linux uniquement), ou un tunnel qu'Hydranos monte pour lui en mode **WireGuard, managed by Hydranos** ([[WireGuard géré|Managed-WireGuard-FR]]). Le champ **Interface** n'accepte qu'une interface dont `/sys/class/net/<name>/operstate` vaut exactement `up` ; les interfaces de tunnel signalent souvent `unknown` (constaté sur un périphérique tun ; non vérifié sur une interface `wg-quick`) et sont alors refusées avec `no interface named … is up`. Dans ce cas, écrivez le bloc ci-dessus à la main dans `default.toml` et redémarrez.
 
-```toml
-[[agent]]
-name   = "hoard"       # OBLIGATOIRE : l'identite de l'agent pour agents.json,
-                       # Move to engine et l'UI. Un bloc sans nom ne peut pas etre
-                       # dial ; Hydra le signale et passe au suivant, donc un
-                       # front configure sans nom ressemble exactement a un front
-                       # qui n'a aucun agent.
-addr   = "gluetun-hoard:9090"
-token  = "meme valeur que AGENT_TOKEN"
-tls_ca = ""            # chemin du CA si tu actives --agent-tls-cert/-key sur l'agent
+```mermaid
+flowchart LR
+    users["Navigateur, Sonarr/Radarr, scripts"] -->|"HTTP, port 8199"| api
+    subgraph inst["instance hydranos (Linux)"]
+        api["écoute HTTP"]
+        race["moteur race<br/>sans interface"]
+        hoard["moteur hoard<br/>sans interface"]
+        vpn1["moteur vpn1, rôle hoard<br/>bind_interface = wg1"]
+        daemon["requêtes propres du démon<br/>listes, vérification de mise à jour, webhooks"]
+        api --> race
+        api --> hoard
+        api --> vpn1
+    end
+    vpn1 -->|"écoute, uTP, connexions sortantes, annonces,<br/>DHT, LSD, webseeds"| wg1["tunnel wg1"]
+    race -->|"tout son trafic"| defroute["route par défaut"]
+    hoard -->|"tout son trafic"| defroute
+    daemon -->|"[daemon] egress, ici la route par défaut"| defroute
 ```
 
-Notes :
-- **Deux ports distincts sur l'agent** : `9090` = data-plane gRPC, *publié* pour
-  que le front l'atteigne ; `9091` = le hook loopback, **jamais** dans `ports:` -
-  bindé sur `127.0.0.1` en dur, joignable uniquement depuis le netns partagé
-  (gluetun + l'agent), jamais via le VPN ni le LAN.
-- **Ajouter un moteur race** = dupliquer le couple (`gluetun-race` +
-  `hydra-agent-race`) avec son port gRPC (ex `9092`), son hook (`9093`), une
-  config `[[engine]] id="race" role="race"`, et un 2e bloc `[[agent]]` sur le front.
-- Voir [[Gluetun (VPN)|Gluetun-VPN-FR]] pour les détails de port-forwarding par
-  fournisseur.
+Ce que cela coûte et ce que cela ne vous apporte pas :
+
+- **Sous Linux, c'est une sortie séparée pour tout ce que fait le moteur.** `bind_interface` épingle toutes les sockets du moteur : son écoute et son uTP, sa propre file de connexions sortantes, les annonces HTTP et UDP, la DHT, LSD, les webseeds et les scrapes. Si l'interface est absente, le moteur ne joint personne au lieu de se rabattre sur la route par défaut. Deux choses ne la suivent pas : les noms des trackers sont résolus par le résolveur de l'hôte quand l'interface n'est pas un tunnel créé par Hydranos, et les requêtes propres du démon (listes de trackers, listes du filtre IP, vérification de mise à jour, webhooks) sortent comme le dit `[daemon] egress`. Lisez [[VPN & sortie réseau|VPN-and-Egress-FR]] avant de compter dessus.
+- `bind_interface` est réservé à Linux. Sous Windows et macOS, l'API et l'onglet Réseau le refusent, et un moteur dont le fichier le contient encore reste hors du réseau. Détails sur [[Réseau : ports & redirection|Networking-Modes-FR]].
+- Chaque moteur est une session BitTorrent complète (sa propre écoute des pairs, son port uTP, son nœud DHT s'il est activé, son planificateur d'annonces, son état de reprise sous `<config dir>/<engine id>`). Les moteurs supplémentaires héritent des réglages `[race]` ou `[hoard]` de leur rôle, puis appliquent leurs propres surcharges, sauf quatre clés qui n'existent qu'une fois par hôte ou par décision : `listen_port_proxy_v2`, `gluetun_port_forward`, `wireguard_enabled` et `allow_direct`. Un moteur supplémentaire ne les reçoit qu'en les nommant dans son propre bloc. Il hérite quand même du reste, y compris le proxy SOCKS5 et le `bind_interface` de son rôle : ce que le kill switch fait d'un nouveau moteur supplémentaire dépend donc du mode. En mode **WireGuard, managed by Hydranos**, il est tenu hors du réseau tant qu'on ne lui donne pas un tunnel ou **Direct (interface par défaut)** (Direct (default interface)). En modes **Proxy SOCKS5** (SOCKS5 proxy) et **Proxy SOCKS5 + relais PROXY-v2** (SOCKS5 + PROXY-v2 relay), il est couvert si son rôle a un proxy ou une interface (sinon il lui en faut un, ou `allow_direct = true`). En mode **Gluetun**, il est couvert sauf s'il hérite d'une autre interface que celle de gluetun.
+- Les moteurs sont construits au démarrage : en ajouter ou en retirer un demande un redémarrage. Sous Docker, publiez vous-même le port du nouveau moteur (le compose livré ne publie que 16171 et 16172).
+- Les catégories ne placent les torrents que dans `race` ou `hoard`. Pour en mettre un sur `vpn1`, utilisez **Move to engine ›** `local-vpn1` (ou **Duplicate to engine ›**) dans le menu contextuel, ou nommez le moteur via l'API REST (champ `engine` de `POST /api/torrents/upload`, ou `POST /api/torrents/:info_hash/engine`). Le groupe **Node** du menu contextuel apparaît dès que ce nœud a plus d'un moteur (toute installation par défaut a race et hoard) ou qu'un nœud est déclaré ; il liste les moteurs de ce nœud comme les nœuds déclarés. Voir *Mettre des torrents sur un moteur supplémentaire* sur [[Moteurs : race & hoard|Engines-Race-and-Hoard-FR]].
+- La visibilité est presque complète : l'onglet **Race** liste tous les moteurs de rôle race et la liste **Hoard** tous les moteurs de rôle hoard, le shim qBittorrent liste les torrents de tous les moteurs locaux (chaque hash une fois), chaque moteur supplémentaire a sa carte **Engine {id}** sur **Vue d'ensemble** (Overview), ses courbes et ses cartes en direct sur **Performances** (Benchmark), ses lignes dans la santé des trackers et ses séries `/metrics`. Encore liés à `race` et `hoard` : la comparaison A / B, les cartes d'annonces hoard, **Pic de sources actives** (Peak live seeds) et la chronologie race. Voir [[Supervision & journaux|Monitoring-and-Logs-FR#onglets-vue-densemble-et-performances]] et [[Limites connues de la 4.4|Known-Limitations-FR]].
+
+Choisissez cette forme quand vous avez besoin d'un second port d'écoute ou d'une seconde sortie réseau sur la même machine et que vous pouvez piloter le placement depuis le menu contextuel ou l'API REST. Hors Linux, ou quand l'interface web, le shim et les requêtes propres du démon doivent eux aussi se trouver derrière cette sortie, faites plutôt tourner une seconde instance dans cette sortie (section suivante, ou *Configuration 1* sur [[VPN & sortie réseau|VPN-and-Egress-FR]]).
+
+## Plusieurs instances (nœuds)
+
+Un **nœud** est une autre instance Hydranos complète que vous enrôlez (**+ Enrol a machine**) ou déclarez (**+ Declare an existing one**) dans l'onglet **Nodes** de l'instance que vous utilisez, que ce wiki appelle le contrôleur. Le contrôleur enregistre le nom, l'URL et la clé API du nœud dans son propre store et appelle l'API HTTP normale du nœud avec cette clé. La relation est à sens unique : le nœud n'appelle jamais l'API du contrôleur et n'a pas besoin de savoir qu'il existe.
+
+```mermaid
+flowchart LR
+    browser["Navigateur"] -->|"HTTP, port 8199"| ctl
+    subgraph ctlbox["instance contrôleur"]
+        ctl["écoute HTTP"]
+        cr["race"]
+        ch["hoard"]
+    end
+    subgraph nabox["instance nœud A"]
+        na["écoute HTTP"]
+        nar["race"]
+        nah["hoard"]
+    end
+    subgraph nbbox["instance nœud B"]
+        nb["écoute HTTP"]
+        nbr["race"]
+        nbh["hoard"]
+    end
+    ctl -->|"HTTP + clé API du nœud A"| na
+    ctl -->|"HTTP + clé API du nœud B"| nb
+    ch <-.->|"BitTorrent, seulement pendant un handoff ou un rapatriement"| nah
+    cr <-->|"pairs"| swarm["Pairs BitTorrent et trackers"]
+    ch <--> swarm
+    nar <--> swarm
+    nah <--> swarm
+    nbr <--> swarm
+    nbh <--> swarm
+```
+
+Ce que vous y gagnez :
+
+- **Une seule liste Hoard pour toutes les machines.** La liste **Hoard** du contrôleur fusionne les lignes de chaque nœud (un nœud qui ne répond pas en 4 s n'apporte rien à cette page ; la page est quand même servie). La colonne **Emplacement** (Location) indique où vit une ligne.
+- **L'état de santé d'un coup d'œil.** L'onglet **Nodes** interroge chaque nœud en direct (version, moteurs, nombre de torrents, état) et **Open** vous emmène dans l'interface propre d'un nœud, déjà connecté.
+- **Handoff et rapatriement.** **Duplicate to engine ›** / **Move to engine ›** poussent un torrent local vers le moteur d'un nœud (handoff, transfert vers un nœud) ; **bring it here** en rapatrie un depuis un nœud (fetch). Seul le `.torrent` transite par HTTP ; les données transitent en BitTorrent entre les moteurs des deux instances et sont vérifiées par hachage comme tout téléchargement.
+
+Ce qui reste propre à chaque instance :
+
+- L'ajout de torrents (onglet d'ajout, shim qBittorrent, dossiers surveillés, MCP) vise toujours l'instance à laquelle vous l'envoyez. Pointez Sonarr/Radarr vers l'instance qui doit détenir les données.
+- Les catégories, les workflows, le shim qBittorrent, l'onglet **Race** et les totaux de l'en-tête sont locaux. Le serveur MCP est mi-figue mi-raisin : ses outils de lecture listent les lignes fusionnées de tous les nœuds, ses outils d'écriture n'agissent que sur les torrents locaux ([[Serveur MCP|MCP-Server-FR]]). Un handoff exige que la catégorie du torrent existe sur le nœud quand celui-ci a des catégories.
+- **La plupart des actions par torrent sur une ligne distante échouent depuis le contrôleur** (arrêter/démarrer, réannonce, revérification, suppression, catégorie, tags ; le déplacement des données agit sur une copie locale). Gérez ces torrents sur le nœud lui-même avec **Open**. La matrice complète des actions est sur [[Nœuds & plusieurs machines|Nodes-and-Multiple-Machines-FR]].
+
+Les nœuds sont des instances indépendantes. Si le contrôleur s'arrête, chaque nœud continue de seeder et d'annoncer de son côté ; si un nœud s'arrête, il manque simplement ses lignes dans les listes du contrôleur jusqu'à son retour.
+
+Prérequis réseau :
+
+- Le contrôleur doit joindre l'URL de chaque nœud (port 8199 par défaut). L'enrôlement écrit une URL `http://` simple ; gardez ce trafic sur un réseau local ou dans un tunnel privé.
+- **Open** redirige votre navigateur vers l'URL enregistrée du nœud : votre navigateur doit donc la joindre lui aussi.
+- Pour un handoff, le nœud se connecte au port de moteur du contrôleur, à l'adresse d'où provenait la requête HTTP du contrôleur ; pour un rapatriement, le contrôleur se connecte au port de moteur du nœud. Ces ports de moteur doivent être joignables entre les machines.
+- L'enrôlement (`install.sh`) est réservé à Linux. Une instance Windows ou macOS peut toujours être déclarée à la main.
+
+Choisissez cette forme quand les données sont sur des machines différentes, ou quand vous voulez une instance avec une sortie réseau complètement différente (par exemple une instance entière dans un VPN), et que gérer les torrents de chaque nœud depuis sa propre interface vous convient.
+
+### Une sortie VPN par moteur
+
+Sous Linux, un seul processus peut donner à chaque moteur sa propre sortie VPN en 4.4, de deux façons :
+
+- Mode **WireGuard, managed by Hydranos** : envoyez un `.conf` de fournisseur par moteur, et Hydranos monte un tunnel `wg-<engine>` pour chacun, y épingle le moteur et demande au fournisseur son port entrant quand le fournisseur en propose un. Il faut la capacité `NET_ADMIN`. Voir [[WireGuard géré|Managed-WireGuard-FR]].
+- Mode **Direct** avec une interface par moteur que vous montez vous-même (`bind_interface`, voir *Une instance, plus de moteurs* ci-dessus).
+
+Dans les deux cas, tout le trafic de pairs et de trackers d'un moteur suit sa propre sortie. Le mode réseau est unique par instance : gluetun ne peut donc pas être la sortie d'un moteur à côté d'un tunnel géré ou d'un moteur en direct dans le même processus ; donnez à la sortie gluetun sa propre instance, comme ci-dessous. L'autre façon est **une instance par sortie**. Utilisez-la hors Linux, quand Hydranos ne peut pas avoir `NET_ADMIN` et que vous ne pouvez pas monter les interfaces vous-même, ou quand chaque sortie doit aussi porter sa propre interface web, son shim et les requêtes du démon. Faites tourner plusieurs instances Hydranos (plusieurs conteneurs, ou plusieurs services sur un même hôte), placez chacune entièrement dans son propre VPN (*Configuration 1* sur [[VPN & sortie réseau|VPN-and-Egress-FR]], par exemple un conteneur gluetun par instance), et, si vous voulez une seule liste Hoard fusionnée, déclarez-les comme nœuds sur l'instance qui vous sert de contrôleur.
+
+```mermaid
+flowchart LR
+    browser["Navigateur"] -->|"HTTP"| c1
+    subgraph v1["Sortie VPN 1"]
+        c1["instance 1 (contrôleur)<br/>race + hoard"]
+    end
+    subgraph v2["Sortie VPN 2"]
+        n2["instance 2 (nœud)<br/>race + hoard"]
+    end
+    subgraph v3["Sortie VPN 3"]
+        n3["instance 3 (nœud)<br/>race + hoard"]
+    end
+    c1 -.->|"facultatif : nœud déclaré, HTTP + clé API"| n2
+    c1 -.->|"facultatif : nœud déclaré, HTTP + clé API"| n3
+    c1 --> t1["trackers et pairs"]
+    n2 --> t1
+    n3 --> t1
+```
+
+Chaque instance a son propre dossier de configuration, son store, sa clé API et ses ports publiés (deux instances sur un même hôte ne peuvent pas publier toutes les deux 8199, 16171 et 16172). Le coût s'additionne par sortie : N sorties, c'est N shims qBittorrent à configurer dans Sonarr/Radarr/autobrr, N jeux de workflows et de catégories, N jeux de totaux d'en-tête et de statistiques de trackers, et des actions par torrent faites dans l'interface propre de chaque instance. Les nœuds déclarés du contrôleur ne traversent pas les tunnels à votre place : il doit pouvoir joindre le port 8199 de chaque nœud, ce qui, avec un conteneur VPN, veut généralement dire publier ce port côté hôte ou réseau local.
+
+## Accès à distance
+
+Hydranos sert du HTTP simple sur le port 8199 et n'a pas de TLS propre. Pour le joindre depuis l'extérieur de votre réseau local, placez un proxy inverse (ou un VPN privé) devant le port 8199. À savoir :
+
+- **Créez le compte admin avant d'exposer quoi que ce soit.** Tant qu'il n'existe pas, le premier appelant venant d'une adresse de boucle locale, privée ou lien-local peut s'approprier l'instance. Une adresse publique reçoit 403 quand elle joint Hydranos directement (ou via un proxy qui a lui-même une adresse publique), ou via un proxy dont le `X-Forwarded-For` commence par la vraie adresse du client (Hydranos lit la première entrée ; un proxy qui ajoute à un en-tête envoyé par le client laisse le client la choisir). Un reverse proxy sur une adresse privée qui n'envoie pas de `X-Forwarded-For` fait paraître local chaque appelant. Détails et modèle d'authentification complet sur [[Sécurité & accès|Security-and-Access-FR]].
+- Servez Hydranos à la racine de son propre nom d'hôte (par exemple `https://hydranos.example.org/`). L'interface charge `/static/…` et appelle `/api/…` avec des chemins absolus : un sous-chemin comme `/hydranos/` ne fonctionne pas.
+- L'interface garde ouverts des flux server-sent events (`/api/events`, et `/api/logs/stream` pour l'onglet **Journaux** (Logs)) : désactivez la mise en tampon des réponses pour ces chemins dans votre proxy.
+- Sonarr/Radarr, autobrr et les clients MCP utilisent la même écoute et la même clé API ; ils peuvent passer par le proxy ou rester sur l'adresse du réseau local.
+- Si le proxy tourne sur le même hôte, cessez de publier 8199 sur toutes les interfaces. Sous Docker, publiez-le sur la boucle locale uniquement :
+
+```yaml
+    ports:
+      - "127.0.0.1:8199:8199"
+      - "16171:16171/tcp"
+      - "16171:16171/udp"
+      - "16172:16172/tcp"
+      - "16172:16172/udp"
+```
+
+Les ports des moteurs (16171, 16172 et le port de tout moteur supplémentaire) sont du BitTorrent, pas du HTTP : ne les mettez jamais derrière le proxy inverse.
+
+## Choisir
+
+| Votre situation | Forme | Pourquoi |
+|---|---|---|
+| Une machine, une sortie réseau | Une instance | Toutes les fonctions marchent ; rien à coordonner. |
+| Une machine, besoin d'un port d'écoute ou d'une interface séparés pour une partie du catalogue (Linux) | Une instance, plus de moteurs | Même processus, même store ; placement depuis le menu contextuel ou l'API REST. L'interface porte tout le trafic de ce moteur. |
+| Tout doit sortir par un VPN | Une instance dans le VPN, ou (Linux) un tunnel WireGuard géré pour chaque moteur | Une instance entière dans le tunnel couvre tout, requêtes propres du démon comprises (*Configuration 1* sur [[VPN & sortie réseau|VPN-and-Egress-FR]]). Des tunnels par moteur couvrent les moteurs ; le kill switch tient hors du réseau un moteur sans tunnel. |
+| Une partie du catalogue doit sortir par un VPN, le reste depuis chez vous | Linux : une instance, un moteur supplémentaire sur l'interface ou le tunnel du VPN. Ailleurs : deux instances, une dans le VPN, déclarée comme nœud | Les annonces, la DHT et les connexions sortantes de chaque moteur (ou instance) suivent sa propre sortie. |
+| Données sur plusieurs machines | Une instance par machine, déclarées comme nœuds | Les données restent où elles sont ; une seule liste Hoard fusionnée ; handoff/rapatriement entre machines. |
+| Chaque moteur a besoin de sa propre sortie VPN | Linux : une instance, un tunnel WireGuard géré (ou une interface) par moteur. Ailleurs : une instance par sortie, éventuellement déclarées comme nœuds | Voir *Une sortie VPN par moteur* ci-dessus. |
+| Vous avez besoin que Sonarr/Radarr, les workflows ou les actions MCP couvrent tout à la fois | Une instance (avec plus de moteurs si besoin) | Le shim et les workflows ne regardent jamais au-delà de l'instance ; les lectures MCP, si, les écritures MCP restent locales. |
+
+## Dimensionnement
+
+Tous les chiffres ci-dessous proviennent de la mesure du projet lui-même, [`docs/scale-290k.md`](https://github.com/Kheopsian/Hydranos/blob/v4.4.0/docs/scale-290k.md) : **Hydranos 4.2, production, 21–24 septembre 2026**, une machine, environ 293 000 torrents plus le moteur race, six vrais trackers. Le document les qualifie d'« exécutions uniques et séquentielles contre de vrais trackers : à lire comme des ordres de grandeur, pas des décimales ». Le document porte sur Hydranos 4.2 ; aucun chiffre 4.3 ou 4.4 n'est publié, et **aucune mesure d'un catalogue plus grand n'a été publiée**.
+
+| Mesure (Hydranos 4.2, 21–24 sept. 2026) | Valeur |
+|---|---|
+| Torrents | ~293 000 + race |
+| Démarrage à froid jusqu'à l'API | 95–125 s |
+| Mémoire résidente après chargement | 2,8 GiB (environ 10 KiB par torrent) |
+| CPU après chargement | 3,4–3,7 cœurs (hoard + race), pour environ 5 TB envoyés par jour |
+| Annonces par seconde | 146–155 |
+
+Le même document indique que « le chiffre qui compte le plus à cette taille est le rythme d'annonces » : un catalogue de 293 000 torrents avec un intervalle de 30 minutes « demande environ **163 annonces par seconde** pour que chaque torrent reste visible de son tracker ». Les 146–155 par seconde mesurées sont un peu en dessous de ce chiffre ; le document ne dit pas si certains torrents ont été annoncés en retard, et aucun rythme soutenu plus élevé n'a été publié. Le rythme nécessaire à un catalogue croît proportionnellement à sa taille : considérez donc comme non testé tout ce qui dépasse nettement 293 000 torrents sur une instance ; rien de publié ne dit si la mémoire, le démarrage à froid ou le rythme d'annonces évoluent linéairement au-delà.
+
+La phrase du README « Holding 290,000 torrents takes 2.8 GiB of RAM (about 10 KiB per torrent) » correspond à cette même mesure. Le README dit aussi qu'Hydranos « runs over a million torrents in a single instance in production today » ; aucun chiffre de mémoire, de démarrage, de rythme d'annonces ni d'arrêt n'est publié pour cette taille.
+
+> **Un million de torrents : non mesuré.** Rien de publié ne donne la mémoire, le démarrage à froid, la durée du vidage à l'arrêt ni le rythme d'annonces d'un catalogue de cette taille, d'un moteur supplémentaire ou d'un torrent détenu par deux moteurs. Ce que fixe le code : le rythme d'annonces nécessaire est publié par moteur sous `hydra_announce_needed_per_second` (il croît avec le catalogue et décroît avec des intervalles de tracker plus longs) ; le planificateur de chaque moteur autorise au plus 4096 annonces en vol (2048 par hôte de tracker), si bien que plusieurs moteurs ont chacun leur propre plafond ; le quota d'admission étale les premières annonces après un démarrage sur environ 30 minutes ; à un arrêt propre, seul ce qui part en 5 s reçoit son `stopped`. Surveillez `hydra_announce_late`, `hydra_announce_needed_per_second` face à `rate(hydra_announces_total[5m])`, et `hydra_memory_resident_bytes` ([[Métriques Prometheus|Prometheus-Metrics-FR]]) à mesure que le catalogue grandit.
+
+Règles pratiques de dimensionnement (tirées du code, pas d'un banc d'essai) :
+
+- **Threads de travail.** Le runtime utilise autant de threads de travail que la machine a de cœurs, plafonné à 32. Définissez `HYDRANOS_WORKER_THREADS` (un entier supérieur à 0) pour choisir un autre nombre, par exemple sur un hôte partagé. Voir [[Config : environnement, CLI & signaux|Configuration-Environment-and-CLI-FR]].
+- **Gardez le dossier de configuration et le dossier de données sur un disque local, idéalement un SSD.** Le store (`hydra.db`) et l'état de reprise de chaque moteur (`state.db`) sont des fichiers SQLite. Sur un système de fichiers réseau ou FUSE (NFS, SMB/CIFS, mergerfs, partages utilisateur Unraid), Hydranos n'utilise pas le mode WAL pour le store (journal de rollback à la place). Les données des torrents peuvent être où vous voulez. Les emplacements des fichiers sont sur [[Architecture|Architecture-FR]].
+- **Descripteurs de fichiers.** Le compose livré et `packaging/hydranos.service` fixent la limite de fichiers ouverts à 1048576 ; l'unité système qu'écrit `install.sh` la fixe à 1000000, et son unité par utilisateur n'en fixe aucune (elle relève la limite souple au niveau de la limite dure). Gardez une limite similaire si vous écrivez votre propre service.
+- **Croissance du journal.** `hydranos.log` (à côté de `default.toml`) reçoit une ligne par connexion entrante de pair. Hydranos le fait tourner à 128 MiB et garde quatre anciens fichiers (`hydranos.log.1` … `.4`) : prévoyez environ 640 MiB pour lui ; voir [[Supervision & journaux|Monitoring-and-Logs-FR]].
+- **Durée d'arrêt.** Un gros catalogue a besoin de temps pour enregistrer les données de reprise à l'arrêt ; donnez au service ou au conteneur un délai d'arrêt suffisant. Aucune durée de vidage n'est publiée pour aucune taille de catalogue : lisez la vôtre dans le journal après un arrêt. Voir [[Exploiter Hydranos|Operating-Hydranos-FR]].
+
+## Étape suivante
+
+- Installer la première instance : [[Installation & premier démarrage|Installation-and-First-Run-FR]].
+- Ajouter des moteurs : [[Moteurs : race & hoard|Engines-Race-and-Hoard-FR]].
+- Ajouter des machines : [[Nœuds & plusieurs machines|Nodes-and-Multiple-Machines-FR]].
+- Faire passer le trafic par un VPN : [[VPN & sortie réseau|VPN-and-Egress-FR]].

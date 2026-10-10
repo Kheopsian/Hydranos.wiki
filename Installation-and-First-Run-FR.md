@@ -1,172 +1,204 @@
-[🇬🇧 English](Installation-and-First-Run) · **🇫🇷 Français**
+🇬🇧 [[English|Installation-and-First-Run]] · 🇫🇷 [[Français|Installation-and-First-Run-FR]]
 
-# Installation & premier démarrage
+# Installation et premier démarrage
 
-## Docker Compose (recommandé)
+*S'applique à Hydranos 4.4.*
 
-Une image prête est publiée sur GHCR : `ghcr.io/kheopsian/hydra`. Épingle une
-version (`:v3.127.1`) en production ; `:latest` suit `main`.
+Cette page s'adresse à toute personne qui installe Hydranos pour la première fois, quelle que soit la plateforme. Elle liste ce dont vous avez besoin et les ports à ouvrir, vous aide à choisir entre Docker, Linux et Windows, puis déroule le premier démarrage, identique partout : créer le compte admin, trouver votre clé API, créer une catégorie, ajouter un torrent et vérifier que tout fonctionne.
 
-```yaml
-services:
-  hydra:
-    image: ghcr.io/kheopsian/hydra:latest
-    container_name: hydra
-    restart: unless-stopped
-    stop_grace_period: 30s # laisse les moteurs flusher avant le kill, voir plus bas
-    ports:
-      - "8199:8199"        # UI web / API
-      - "16171:16171"      # port d'écoute race (à forwarder sur ta box)
-      - "16172:16172"      # port d'écoute hoard
-    volumes:
-      - ./config:/config   # config, resume, store durable
-      - /path/to/data:/data
-```
+## Ce qu'il vous faut
 
-> **La convention de volume est `/config` (au singulier).** L'image lit et écrit
-> sa config, ses resume et son store durable sous `/config`. Monter ton dossier
-> ailleurs = le conteneur repart de zéro à **chaque** redémarrage : nouvelle
-> clé API, et le formulaire de premier démarrage qui redemande un compte admin. Voir [[Dépannage|Troubleshooting-FR]].
+- **Un dossier pour la configuration et l'état.** Hydranos écrit son fichier de configuration (`default.toml`), l'état de reprise de chaque moteur et son fichier journal (`hydranos.log`) dans le dossier de configuration. Le store (`hydra.db`) va dans le dossier de données (`[daemon] data_dir`) : le même dossier sous Docker, `/var/lib/hydranos` avec le script Linux fourni, `data` à côté du fichier de configuration sous Windows. Gardez les deux sur un disque local.
+- **Un dossier (ou un montage) pour les données des torrents.** Hydranos n'a **aucun chemin de sauvegarde par défaut** : chaque torrent va dans le chemin de sauvegarde (save path) de sa catégorie, ou dans un chemin que vous donnez explicitement. Ce dossier doit seulement exister et être accessible en écriture par le processus.
+- **Des ports ouverts**, listés ci-dessous.
 
-## Arrêter Hydra proprement
+Les pages par plateforme indiquent où se trouvent ces dossiers sur chaque plateforme. [[Architecture|Architecture-FR]] explique le rôle de chaque fichier.
 
-Hydra a besoin d'un moment pour s'arrêter. À la réception de SIGTERM il
-sauvegarde son store durable, puis demande à chaque moteur, l'un après l'autre,
-de flusher ses resume, la trace de quelles pièces sont déjà sur le disque.
+## Ports
 
-Par défaut, Docker tue le conteneur **dix secondes** après le SIGTERM, pour le
-conteneur entier. C'est trop court pour les deux moteurs : le flush est coupé,
-et le démarrage suivant re-vérifie des pièces déjà complètes. Sur une grosse
-instance c'est une longue passe de hash pour rien ; sur un torrent qui vient de
-finir, il peut retomber à 0 %.
+| Port | Protocole | Utilisé par | Qui doit pouvoir l'atteindre |
+|---|---|---|---|
+| 8199 | TCP | Interface web, API REST (`/api`), shim qBittorrent (`/api/v2`), serveur MCP (`/mcp`), `/health`, `/metrics` | Vous, votre navigateur, Sonarr/Radarr/autobrr/cross-seed, vos scripts. Gardez-le sur votre réseau local ou derrière un VPN/reverse proxy. |
+| 16171 | TCP + UDP | moteur `race` : connexions aux pairs (TCP) et uTP (UDP, même numéro de port) | Les pairs BitTorrent. Redirigez-le depuis Internet pour les connexions entrantes. |
+| 16172 | TCP + UDP | moteur `hoard` : connexions aux pairs (TCP) et uTP (UDP) | Les pairs BitTorrent. Redirigez-le depuis Internet. |
+| au choix | TCP + UDP | chaque moteur supplémentaire, sur son propre `listen_port` | Les pairs BitTorrent. |
+| 16371 / 16372 | TCP + UDP | `race` / `hoard` sur une machine enrôlée avec le script d'enrôlement de nœud (il écrit ces ports au lieu de 16171/16172) | Les pairs BitTorrent. Voir [[Nœuds & plusieurs machines|Nodes-and-Multiple-Machines-FR]]. |
 
-Donne-lui un vrai budget :
+Les valeurs viennent du fichier de configuration : `[daemon] api_port`, `[race] listen_port`, `[hoard] listen_port`. Par défaut (`auto_port_forward = true`), Hydranos demande aussi à votre routeur de rediriger chaque port de moteur, **TCP et UDP** (NAT-PMP, puis UPnP ; NAT-PMP sous Linux uniquement). Quand le routeur ne répond pas, redirigez les deux à la main. Détails sur [[Réseau : ports & redirection|Networking-Modes-FR]].
 
-```yaml
-services:
-  hydra:
-    stop_grace_period: 30s
-```
+## Choisir votre plateforme
 
-Avec `docker run`, l'équivalent est `--stop-timeout 30`, et un arrêt ponctuel
-s'écrit `docker stop -t 30 hydra`. Sous systemd (voir
-[[Installation bare-metal|Bare-Metal-Install-FR]]), `TimeoutStopSec=30`.
+Les trois font tourner le même binaire `hydranos`, avec la même interface web, les mêmes API et les mêmes moteurs. Choisissez celle qui correspond à la machine que vous avez déjà.
 
-Chaque moteur reçoit **10 secondes** de ce budget par défaut, et les deux sont
-arrêtés l'un après l'autre, d'où un conteneur qui a besoin de plus du double de
-la part d'un seul moteur. Le défaut convient à une instance ordinaire : une
-passe de resume complète tourne à environ 36 000 torrents par seconde sur SSD.
-Si tu tiens plusieurs centaines de milliers de torrents, augmente-le, et
-augmente la grace period avec :
+| | Docker | Linux (bare metal) | Windows |
+|---|---|---|---|
+| Artefact | image `ghcr.io/kheopsian/hydranos` (tag `v4.4.0`), linux/amd64 et linux/arm64 | `hydranos-v4.4.0-linux-<amd64\|arm64>.tar.gz` + `.sha256` | `hydranos-v4.4.0-windows-amd64.zip` + `.sha256` |
+| Fichier de configuration | `/config/default.toml` (dans le conteneur) | `/etc/hydranos/default.toml` (script d'installation fourni) | `default.toml` à côté de `hydranos.exe` (par ex. `C:\Hydranos\default.toml`), ou le chemin que vous passez avec `--config` |
+| Store (`hydra.db`) | `/config` (l'image règle `data_dir` sur le dossier de configuration) | `/var/lib/hydranos` | `data` à côté du fichier de configuration (par ex. `C:\Hydranos\data`) |
+| Données des torrents | un dossier de l'hôte que vous montez, par ex. `/data` | n'importe quel chemin local | n'importe quel chemin local |
+| Mode d'exécution | conteneur, `restart: unless-stopped` | service systemd `hydranos.service` | `hydranos.exe`, sans fenêtre de console, icône dans la zone de notification |
+| Arrêt propre | `docker stop` (SIGTERM), dans le délai `stop_grace_period` | `systemctl stop hydranos` (SIGTERM), dans le délai `TimeoutStopSec` | **Quit Hydranos** depuis la zone de notification, ou Ctrl+C dans une console |
+| Épinglage d'interface (`bind_interface`) | oui | oui | non (refusé : un moteur qui l'a reste hors du réseau) |
+| WireGuard géré | oui, avec `cap_add: NET_ADMIN` | oui, avec `CAP_NET_ADMIN` et `ip`/`wg` installés | non |
+| Mise à jour | tirer la nouvelle image, recréer le conteneur | `/opt/hydranos/hydranos-update` (installé par le script fourni) | `hydranos-update.exe`, ou **Check for updates** depuis la zone de notification |
 
-```yaml
-services:
-  hydra:
-    stop_grace_period: 120s
-    environment:
-      HYDRA_STOP_TIMEOUT: 45s   # par moteur ; accepte "45s", "2m", ou juste 45
-```
+Sur toutes les plateformes, un arrêt propre vide l'API (5 s au plus ; les onglets ouverts de l'interface web ferment eux-mêmes leurs connexions actives), signale aux trackers que chaque moteur s'en va (5 s au plus), puis écrit l'état de reprise de chaque moteur dans le délai `HYDRANOS_STOP_TIMEOUT` (120 s par défaut) avant de quitter. Un redémarrage depuis l'interface web suit le même chemin et quitte avec le code 75, pour que le superviseur (la politique de redémarrage de Docker, le `Restart=on-failure` de systemd) le relance ; sous Windows, le processus lance lui-même son successeur. Un kill qui ne l'attend pas (le SIGKILL de Docker après le délai de grâce, un timeout systemd, la fin de tâche dans le Gestionnaire des tâches) saute cette écriture ; voir [[Exploiter Hydranos|Operating-Hydranos-FR]].
 
-Si un moteur dépasse sa part, un avertissement apparaît dans le log, `engine
-did not exit in time, killing it`, c'est le signal pour monter les deux
-valeurs.
+Guides d'installation, sans ordre de préférence :
 
-## Tourner en utilisateur non-root (PUID/PGID)
+- [[Docker|Docker-Install-FR]] : Compose, Unraid, `PUID`/`PGID`.
+- [[Linux (bare metal)|Bare-Metal-Install-FR]] : archive de release et systemd.
+- [[Windows|Windows-Install-FR]] : zip, icône dans la zone de notification, lancement avec Windows.
 
-Par défaut le conteneur tourne en **root** : tout ce qu'il écrit, la config,
-les resume, les données, appartient à `0:0`. En posant `PUID` et `PGID`, Hydra
-abandonne ses privilèges au démarrage, ce dont Sonarr, Radarr et compagnie ont
-besoin pour hardlinker ou déplacer ce qu'Hydra a téléchargé.
-
-```yaml
-services:
-  hydra:
-    environment:
-      PUID: 1000      # id -u
-      PGID: 1000      # id -g
-```
-
-Sur Unraid, le couple habituel est `PUID: 99` / `PGID: 100` (`nobody:users`).
-
-Ce qui se passe au démarrage : le dossier de config est chowné vers cet
-utilisateur (il est petit, config, resume, store), la limite de descripteurs de
-fichiers est levée *avant* l'abandon des privilèges pour rester héritée, et le
-démon comme les deux moteurs tournent sous ton utilisateur. Laisser les deux
-variables vides conserve exactement le comportement précédent.
-
-> **Basculer une installation existante de root vers PUID/PGID.** Tout ce
-> qu'Hydra a déjà écrit appartient à `root`, et ton nouvel utilisateur ne peut
-> pas y écrire. Hydra ne pourra plus terminer ses téléchargements, écrire ses
-> resume ni recheck ces torrents, et ça échoue torrent par torrent, pas
-> bruyamment au boot. **Chowne d'abord ton dossier de données**, puis pose les
-> variables :
->
-> ```bash
-> chown -R 1000:1000 /chemin/vers/data
-> ```
->
-> Hydra ne le fait délibérément **pas** à ta place : un dossier de données peut
-> contenir des millions de fichiers répartis sur plusieurs points de montage, et
-> y toucher est ta décision, pas celle du conteneur. Le dossier de config, lui,
-> est chowné automatiquement ; `HYDRA_SKIP_CHOWN=1` désactive même ça si tu as
-> déjà réglé les permissions.
-
-Si un ajout échoue avec `save path "…" is not writable (running as uid …)`,
-c'est exactement ce qui s'est produit : la destination appartient à quelqu'un
-d'autre.
-
-**VPN avec un fwmark.** Abandonner les privilèges fait aussi perdre
-`CAP_NET_ADMIN`, dont le routage par fwmark a besoin pour poser `SO_MARK` sur
-les sockets sortantes. Si tu l'utilises, garde la capability :
-
-```yaml
-    environment:
-      PUID: 1000
-      PGID: 1000
-      HYDRA_CAP_NET_ADMIN: 1
-    cap_add:
-      - NET_ADMIN
-```
-
-Sans les deux, Hydra démarre quand même et log que la capability manque, mais
-le routage VPN par fwmark ne fonctionnera pas. Voir [[Gluetun VPN|Gluetun-VPN-FR]].
+Revenez ici pour le *Premier démarrage* une fois le processus lancé.
 
 ## Premier démarrage
 
-Au premier lancement, sans identifiants configurés, Hydra :
+Au tout premier lancement, Hydranos écrit un fichier de configuration de départ s'il n'en existe pas, génère une clé API et la stocke dans ce fichier, et ouvre aussitôt le port 8199. Pendant que les moteurs chargent leurs torrents, la page affiche un écran de démarrage (`HYDRANOS`, une phase comme **Restauration de l'état…** (*Restoring state…*), **Connexion au réseau…** (*Connecting to the network…*), **Ouverture de la base…** (*Opening the database…*) ou **Démarrage…** (*Starting…*), et `<restored> / <total> torrents`) et laisse la place à la page normale d'elle-même ; sur une installation neuve, cela prend quelques secondes. D'ici là, la connexion répond 503 avec `Retry-After: 5`, et la création du compte (`POST /api/setup`) est refusée : le routeur de démarrage ne route que `GET /api/setup` pendant le chargement des torrents. Si **Créer le compte** (*Create account*) échoue pendant l'écran de démarrage (une erreur comme `Setup failed (<status>)` ou `Hydranos is starting …`), attendez que l'écran de démarrage disparaisse et réessayez. **Aucun compte admin et aucun mot de passe n'existent encore.** Rien n'affiche de « mot de passe admin temporaire » : vous créez le compte vous-même dans le navigateur.
 
-1. génère une **clé API** aléatoire et l'écrit dans `default.toml`,
-2. laisse `[auth] password_hash` vide, ce qui signifie *premier démarrage* :
-   **aucun mot de passe n'est généré**, donc aucun ne peut être perdu ni fuiter
-   par un log.
+Ouvrez `http://<host>:8199` (par exemple `http://192.0.2.10:8199`, ou `http://localhost:8199` sur la même machine).
 
-Ouvre `http://<host>:8199` et l'UI te demande de créer le compte admin. Ce
-formulaire de premier démarrage n'est accepté que **depuis localhost ou un
-réseau privé**, un nœud joignable depuis Internet ne peut pas se faire prendre
-son compte par le premier arrivé.
-
-Une fois le hash posé, il est posé : un redémarrage ne régénère rien.
-
-> Un nœud `--agent-only` ne sert aucune UI web : il n'y a rien à configurer là.
-> Son contrôle d'accès, c'est le jeton d'agent.
-
-Si tu préfères poser le mot de passe toi-même :
-
-```bash
-docker run --rm --entrypoint hydra ghcr.io/kheopsian/hydra:latest hash-password 'tonmotdepasse'
-# colle le hash bcrypt affiché dans [auth] password_hash de ./config/default.toml
+```mermaid
+sequenceDiagram
+    participant B as Navigateur
+    participant H as hydranos sur le port 8199
+    B->>H: GET /
+    H-->>B: page de l'interface web
+    B->>H: GET /api/setup
+    H-->>B: needs_setup = true (pas encore de password_hash)
+    Note over B: écran Bienvenue dans Hydranos
+    B->>H: POST /api/setup avec nom d'utilisateur et mot de passe
+    alt torrents encore en chargement
+        H-->>B: refusé, le routeur de démarrage ne route que GET /api/setup
+    else appelant hors loopback et hors réseau privé
+        Note over H: d'abord le pair de la socket, puis la première adresse X-Forwarded-For
+        H-->>B: 403 first-run setup only answers a local caller, run hydranos reset-password on the host
+    else mot de passe de moins de 8 caractères
+        H-->>B: 400 password must be at least 8 characters
+    else accepté
+        H->>H: écrit [auth] username et password_hash dans default.toml
+        H-->>B: 200 avec status ok, username, api_key
+    end
+    Note over B: clé API stockée dans ce navigateur, la page se recharge
+    B->>H: les appels API suivants portent l'en-tête X-Api-Key
+    B->>H: tout POST /api/setup ultérieur
+    H-->>B: 409 admin account already configured
 ```
 
-## Ajouter ton premier torrent
+### Créer le compte admin
 
-Utilise le bouton **Add Torrent** de l'UI, ou pointe un outil d'automatisation
-sur le [[shim qBittorrent|qBittorrent-Shim-and-Automation-FR]]. Si les données
-existent déjà sur disque, lis d'abord
-[[Ajouter des torrents & données existantes|Adding-Torrents-and-Existing-Data-FR]]
-- ça décide si Hydra fait confiance aux données ou les vérifie.
+La page affiche **Bienvenue dans Hydranos** (*Welcome to Hydranos*) avec le texte **Créez votre compte administrateur pour commencer.** (*Create your admin account to get started.*)
 
-## Build depuis les sources
+1. Choisissez une **Langue** (*Language*) si vous le souhaitez (cela recharge la page).
+2. **Nom d'utilisateur** (*Username*) est prérempli avec `admin` ; changez-le si vous voulez. Un nom vide devient aussi `admin`.
+3. Tapez un mot de passe dans **Mot de passe (8 caractères min.)** (*Password (min 8 characters)*) puis à nouveau dans **Confirmer le mot de passe** (*Confirm password*). Moins de 8 caractères est refusé.
+4. Cliquez sur **Créer le compte** (*Create account*).
 
-Nécessite Rust (2021+) et Go 1.25. Le `Dockerfile` multi-stage build les deux et
-c'est le chemin recommandé ; voir le README pour les commandes `cargo`/`go build`
-manuelles.
+Si `data_dir` (là où vit le store) est sur un stockage réseau, le même écran affiche un avertissement (**Configuration détectée sur un stockage réseau …** (*Config on network storage detected …*)) : la base ne peut pas y utiliser son mode de journal le plus sûr ; gardez des sauvegardes de votre `data_dir`, ou déplacez-le sur un disque local.
+
+Hydranos écrit le nom d'utilisateur et un hachage bcrypt du mot de passe dans la section `[auth]` de `default.toml`, transmet la clé API au navigateur et recharge la page. Il y a un seul compte admin ; il n'y a pas d'autres utilisateurs. La prochaine fois qu'un navigateur n'a pas de clé, il affiche **Hydranos login** et échange votre nom d'utilisateur et votre mot de passe contre la clé.
+
+Sur une instance neuve, une fenêtre **Import an existing library** (qBittorrent / Transmission) peut s'ouvrir d'elle-même après le rechargement. Cliquez sur **Passer** (*Skip*) dans les deux cas. Si vous migrez depuis qBittorrent, lisez *Votre clé API* et *N'exposez pas le port 8199* ci-dessous, puis suivez [[Migrer depuis qBittorrent|Migrating-from-qBittorrent-FR]] au lieu des sections *Créer votre première catégorie* et *Ajouter votre premier torrent* : cette page vous dit quelles catégories créer pour qu'elles correspondent à votre ancien client.
+
+> Envie d'un autre mot de passe plus tard ? Utilisez la carte **Changer le mot de passe** (*Change password*) sous **Config** (8 caractères au moins ; vous restez connecté). Mot de passe perdu ? Lancez `hydranos reset-password '<password>' [path/to/default.toml]` sur l'hôte, puis redémarrez Hydranos. Détails par plateforme sur [[Sécurité & accès|Security-and-Access-FR]].
+
+### Votre clé API
+
+La clé API est l'identifiant principal pour l'API REST, le shim qBittorrent (comme alternative au mot de passe admin) et le serveur MCP ; un cookie de session obtenu par une connexion nom d'utilisateur/mot de passe est accepté sur les mêmes routes. Elle fait 48 caractères hexadécimaux, est générée au premier démarrage quand `[daemon] api_key` est vide (ou contient encore la valeur d'exemple publiée `change-me-in-production`), et est écrite dans `default.toml`.
+
+Pour la voir : **Config** › **Paramètres avancés (default.toml)** (*Advanced settings (default.toml)*) › **Général** (*General*) › `api_key` (avec un bouton de copie). Vous pouvez aussi la lire dans le fichier de configuration. Envoyez-la dans l'en-tête `X-Api-Key` :
+
+```sh
+curl -H "X-Api-Key: YOUR_API_KEY" http://192.0.2.10:8199/api/categories
+```
+
+Les exemples `curl` de cette page sont écrits pour un shell Linux ou macOS. Sous Windows, tapez `curl.exe` (dans PowerShell, `curl` tout court est une autre commande) et mettez toute la commande sur une seule ligne, sans les `\` de fin de ligne.
+
+Si Hydranos ne peut pas écrire le fichier de configuration, la clé reste telle quelle : vide (chaque appel authentifié est refusé avec 401) ou, si le fichier contient encore la valeur d'exemple publiée `change-me-in-production`, cette valeur publique continue de fonctionner. Corrigez les permissions du fichier et redémarrez.
+
+### N'exposez pas le port 8199 avant cette étape
+
+Tant que le compte admin n'existe pas, le premier appelant qui passe la vérification « appelants locaux uniquement » peut le créer et recevoir la clé API. La vérification regarde d'abord l'adresse d'où vient la connexion : une adresse publique est refusée (403), quels que soient les en-têtes envoyés. Une connexion depuis le loopback ou un réseau privé passe, sauf si elle porte un en-tête `X-Forwarded-For` dont la première adresse est publique. Deux conséquences :
+
+- un reverse proxy sur votre réseau qui n'envoie **pas** `X-Forwarded-For` (ou tout autre élément qui réécrit la source en adresse privée) fait passer chaque appelant pour local ;
+- un client sur une adresse VPN hors des plages privées, comme le `100.64.0.0/10` de Tailscale, est refusé : créez le compte depuis le réseau local ou la machine elle-même, ou utilisez `hydranos reset-password` sur l'hôte.
+
+Créez donc le compte depuis votre réseau domestique (ou depuis la machine elle-même) **avant** de rediriger le port 8199 ou de le mettre derrière un reverse proxy public. Détails sur [[Sécurité & accès|Security-and-Access-FR]].
+
+## Créer votre première catégorie
+
+*Vous migrez depuis qBittorrent ? Sautez cette section et la suivante ; suivez plutôt [[Migrer depuis qBittorrent|Migrating-from-qBittorrent-FR]].*
+
+Un torrent sans chemin de sauvegarde est refusé (`no save path: category "…" is unknown and no savepath was given`), et il n'y a pas de dossier par défaut. Le moyen le plus simple de donner un chemin de sauvegarde à chaque torrent est une **catégorie** : un nom, un **Mode** (`race` ou `hoard`, qui choisit le moteur) et un **Chemin d'enregistrement** (*Save Path*).
+
+Dans l'interface web :
+
+1. Ouvrez l'onglet **Catégories** (*Categories*) et cliquez sur **+ Nouveau** (*+ New*).
+2. **Nom** (*Name*) : par exemple `movies`.
+3. **Mode** : dans le doute, choisissez **Hoard**. Hoard sert aux torrents que vous gardez, et le drain race n'y touche jamais. Race sert à faire la course sur les uploads frais, et son drain automatique peut supprimer des torrents avec leurs données quand un disque se remplit. Les torrents importés depuis qBittorrent atterrissent aussi dans hoard. La différence est expliquée sur [[Moteurs : race & hoard|Engines-Race-and-Hoard-FR]].
+4. **Chemin d'enregistrement** : un dossier où le processus peut écrire, **tel que Hydranos le voit** :
+
+   | Plateforme | Exemple de chemin de sauvegarde |
+   |---|---|
+   | Docker | `/data/movies` (dans le conteneur, sur votre montage `/data`) |
+   | Linux | `/srv/torrents/movies` |
+   | Windows | `D:\Torrents\movies` |
+
+5. Laissez **Passer vers (catégorie Hoard)** (*Graduate to (hoard category)*) vide pour l'instant, et cliquez sur **Enregistrer** (*Save*).
+
+La même chose avec l'API REST (répond 201 avec la catégorie) :
+
+```sh
+curl -X POST http://192.0.2.10:8199/api/categories \
+  -H "X-Api-Key: YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"name":"movies","mode":"hoard","save_path":"/srv/torrents/movies"}'
+```
+
+Remplacez `/srv/torrents/movies` par le chemin de sauvegarde de votre plateforme, d'après le tableau ci-dessus.
+
+Le mode doit être `race` ou `hoard` (casse indifférente) ; toute autre valeur est refusée avec 400 (`mode must be race or hoard, not "…"`). Les catégories, les tags et la règle de placement complète sont sur [[Catégories & routage|Categories-and-Routing-FR]].
+
+## Ajouter votre premier torrent
+
+1. Ouvrez l'onglet **+ Ajouter un torrent** (*+ Add Torrent*).
+2. Choisissez votre catégorie dans **Catégorie** (*Category*). Son chemin de sauvegarde et son mode s'appliquent automatiquement.
+3. Sélectionnez un fichier sous **Ou envoyer un .torrent** (*Or Upload .torrent*) (plusieurs fichiers sont acceptés). Avec **Prévisualiser le contenu avant d'ajouter** (*Preview contents before adding*) coché, la colonne de droite affiche les fichiers et les trackers, lus dans votre navigateur.
+4. Cliquez sur **Ajouter un torrent** (*Add Torrent*).
+
+Une ligne verte le confirme (**Added …** pour un fichier, **N torrents ajoutés** (*N torrents added*) pour plusieurs). Le torrent apparaît ensuite sur l'onglet **Race** ou l'onglet **Hoard**, selon le mode de la catégorie. Si des fichiers de ce torrent existent déjà dans le chemin de sauvegarde, Hydranos les vérifie d'abord par hachage et ne télécharge que ce qui manque ; sinon il télécharge tout.
+
+Ne touchez pas pour l'instant à la section **Avancé : forcer le mode et le chemin** (*Advanced, override mode & save path*) : ses champs (**Chemin d'enregistrement**, **Mode**, **Put the payload in its own subfolder**, **Skip the hash check, the data is already on disk**, **Add without starting**) remplacent ce que décide la catégorie. Les magnets, les dossiers surveillés, le seed de données existantes sans vérification par hachage, et ces champs sont traités sur [[Ajouter des torrents & données existantes|Adding-Torrents-and-Existing-Data-FR]].
+
+Le même envoi avec l'API REST :
+
+```sh
+curl -H "X-Api-Key: YOUR_API_KEY" \
+  -F "file=@example.torrent" \
+  -F "category=movies" \
+  http://192.0.2.10:8199/api/torrents/upload
+```
+
+Le champ de fichier peut s'appeler `file`, `torrent` ou `torrents` ; les trois sont acceptés. La réponse est `{"info_hash":"…","name":"…","engine":"hoard","mode":"hoard"}` en cas de succès (`engine` est le moteur où le torrent est allé, `mode` le rôle de ce moteur), 409 avec `{"error":"…"}` quand le torrent est déjà ajouté, ou 400 avec `{"error":"…"}`.
+
+## Vérifier que tout fonctionne
+
+- **Chiffres de l'en-tête** : l'en-tête affiche la version, les débits **Envoi** (*Upload*) et **Téléchargement** (*Download*), et, dans une fenêtre de largeur bureau, **IP de sortie** (*Exit IP*), l'adresse publique sous laquelle les moteurs sont vus (cliquez dessus pour la rafraîchir).
+- **Point de terminaison de santé**, sans clé :
+
+  ```sh
+  curl http://192.0.2.10:8199/health
+  ```
+
+  Il répond un JSON dont le `status` vaut `starting` (chargement en cours), `healthy`, `degraded` (un moteur sans son écoute, bloqué par le kill switch ou retenu), tous avec HTTP 200, ou `unhealthy` avec HTTP 503 (le store ne répond pas, ou aucun moteur n'écoute les pairs). Le corps porte aussi `version`, `uptime`, `checks` et `problems` ; voir [[Supervision & journaux|Monitoring-and-Logs-FR]].
+- **Journaux** : l'onglet **Journaux** (*Logs*) affiche les lignes récentes, avec des filtres par module, niveau, période et texte, et un suivi **En direct** (*Live*). Les mêmes lignes vont dans `hydranos.log` dans le dossier de configuration (`/config/hydranos.log` sous Docker, `/etc/hydranos/hydranos.log` avec le script Linux fourni, `C:\Hydranos\hydranos.log` sous Windows avec la configuration dans `C:\Hydranos\default.toml`) ainsi que dans la console ou `docker logs`. Cherchez les lignes `hydra API listening (starting)` puis `hydra API ready`, et un avertissement indiquant qu'une nouvelle clé API a été générée au premier démarrage. Le fichier tourne de lui-même à 128 MiB et garde quatre anciens fichiers.
+- **Pairs** : au bout de quelques minutes, un torrent en téléchargement affiche des pairs et un débit de téléchargement. S'il reste à zéro, vérifiez les ports des moteurs ci-dessus et [[Dépannage|Troubleshooting-FR]].
+
+## Étapes suivantes
+
+- Remplacer qBittorrent derrière Sonarr/Radarr : [[Migrer depuis qBittorrent|Migrating-from-qBittorrent-FR]].
+- Découvrir les écrans : [[Visite de l'interface web|Web-UI-Tour-FR]].
+- Organiser où vont les torrents : [[Catégories & routage|Categories-and-Routing-FR]].
+- Ajouter des magnets, des dossiers surveillés ou des données que vous avez déjà : [[Ajouter des torrents & données existantes|Adding-Torrents-and-Existing-Data-FR]].
+- Avant d'exposer quoi que ce soit sur Internet : [[Sécurité & accès|Security-and-Access-FR]].
+- Quelque chose ne marche pas : [[Dépannage|Troubleshooting-FR]].

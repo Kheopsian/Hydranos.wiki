@@ -1,53 +1,95 @@
-**🇬🇧 English** · [🇫🇷 Français](Home-FR)
+🇬🇧 [[English|Home]] · 🇫🇷 [[Français|Home-FR]]
 
-# Hydra Wiki
+# Hydranos Wiki
 
-Hydra is a **BitTorrent client you drive from your browser**. It runs in the
-background and its interface is a web page, so the same install works on a NAS
-or a server you never look at, and on your own PC, there is a Windows build
-with a tray icon.
+*Applies to Hydranos 4.4.*
 
-It exists for one situation, a library that got too big for an ordinary
-client, and that you want to keep **seeding** rather than download once and
-forget.
+Hydranos is a BitTorrent client built to keep a very large library seeding. One program (`hydranos`) runs two engines out of the box: **race** for torrents that come and go (racing new releases, then letting them leave), and **hoard** for the torrents you keep (if unsure, file your categories as Hoard). You drive it from a web UI, a native REST API, a qBittorrent-compatible API (so Sonarr, Radarr, autobrr and cross-seed keep working) and an MCP endpoint for AI clients. All four answer on one port (8199 by default) and accept the same API key. Hydranos can also follow a tracker's RSS feed, queue and limit torrents per engine, and put each engine behind its own VPN tunnel. The words are explained in [[Concepts and Glossary|Concepts]]. This page sends you to the right page.
 
-Two things make it worth the switch:
+## Start here
 
-- **Size.** One instance holds a library of a few hundred thousand torrents and
-  keeps seeding them, on a normal desktop processor. Most clients start
-  struggling long before that.
-- **Nothing else has to change.** Hydra can answer as if it were qBittorrent,
-  so Sonarr, Radarr, autobrr or cross-seed keep working without being
-  reconfigured.
+| I am… / I want to… | Go to |
+|---|---|
+| On Docker or a NAS (Synology and similar) | [[Install with Docker|Docker-Install]], then *First run* on [[Installation and First Run|Installation-and-First-Run]] |
+| On Unraid, maybe behind gluetun | [[Install with Docker|Docker-Install]] (sections *Unraid* and *Unraid behind gluetun*), then [[VPN and Egress|VPN-and-Egress]] |
+| On Linux without Docker (systemd) | [[Install on Linux (bare metal)|Bare-Metal-Install]] |
+| On a Windows PC (zip, tray icon) | [[Install on Windows|Windows-Install]] |
+| Replacing qBittorrent behind Sonarr/Radarr | [[Migrating from qBittorrent|Migrating-from-qBittorrent]], then [[qBittorrent Shim and Automation|qBittorrent-Shim-and-Automation]] |
+| Running Hydranos 3.x today | [[Upgrading from 3.x|Upgrading-from-3x]] |
+| Running Hydranos 4.3 today | [[Upgrading from 4.3 to 4.4|Upgrading-from-3x#upgrading-from-43-to-44]] |
+| Seeding data I already have on disk | [[Adding Torrents and Existing Data|Adding-Torrents-and-Existing-Data]] |
+| Grabbing new episodes from a tracker's RSS feed | [[RSS and Automatic Downloads|RSS-and-Automatic-Downloads]] |
+| Capping active torrents, stopping seeds after a ratio or a time, limiting speed | [[Queue, Share and Speed Limits|Queue-Share-and-Speed-Limits]] |
+| Putting a VPN in front | [[VPN and Egress|VPN-and-Egress]] (read it before you rely on a tunnel) |
+| One WireGuard tunnel per engine, built by Hydranos from a provider `.conf` | [[Managed WireGuard|Managed-WireGuard]] |
+| Opening ports, port forwarding | [[Networking: Ports and Port Forwarding|Networking-Modes]] |
+| Planning a large library or several machines | [[Deployment Topologies|Deployment-Topologies]], then [[Nodes and Multiple Machines|Nodes-and-Multiple-Machines]] |
+| Watching it (health, logs) | [[Monitoring and Logs|Monitoring-and-Logs]] |
+| Scraping it with Prometheus, alert rules | [[Prometheus Metrics|Prometheus-Metrics]] |
+| Automating seeding rules | [[Workflows]] |
+| Scripting it, or plugging in an AI client | [[REST API|REST-API]] · [[MCP Server|MCP-Server]] |
+| Fixing a problem | [[Troubleshooting]], then [[Known Limitations in 4.4|Known-Limitations]] |
 
-Inside, it is two programs: a Go part that decides what should happen, and a
-purpose-built Rust engine ("Typhon") that does the actual talking to other
-peers.
+New install, step by step:
 
-This wiki covers **how to run it** and the **edge cases** that are not obvious
-from the README.
+```mermaid
+flowchart TD
+    A{"Running Hydranos 3.x today?"} -- yes --> U["Upgrading from 3.x"]
+    A -- no --> P{"Which platform?"}
+    P -- "Docker, NAS, Unraid" --> D["Install with Docker"]
+    P -- "Linux with systemd" --> L["Install on Linux (bare metal)"]
+    P -- Windows --> W["Install on Windows"]
+    D --> F["Installation and First Run<br/>admin account, first category"]
+    L --> F
+    W --> F
+    F --> Q{"Replacing qBittorrent<br/>behind Sonarr or Radarr?"}
+    Q -- yes --> M["Migrating from qBittorrent"]
+    Q -- no --> C["Categories and Routing"]
+    M --> V{"VPN in front?"}
+    C --> V
+    V -- yes --> E["VPN and Egress"]
+    V -- no --> K["Known Limitations in 4.4"]
+    E --> K
+```
 
-**New here?** Read **[[Concepts]]** first, five minutes, and the rest of the
-wiki stops being cryptic. Then go to
-**[[Installation and First Run|Installation-and-First-Run]]**.
+## What is new in 4.4
 
-## Understand
-- **[[Concepts]]**, the three ideas behind Hydra: front vs agent, hoard vs race, how you talk to it.
-- **[[Architecture]]**, the wiring: processes, sockets, persistence.
+For someone coming from 4.3. What changes for an existing install (keys now read, new defaults, restart exit code) is on [[Upgrading from 4.3 to 4.4|Upgrading-from-3x#upgrading-from-43-to-44]]; the full history is in the changelog (*Project links*).
 
-## Install & set up
-- **[[Installation and First Run|Installation-and-First-Run]]**, Docker Compose, first boot, login, first torrent.
-- **[[Bare-metal Install|Bare-Metal-Install]]**, running without Docker.
-- **[[Windows install|Windows-Install]]**, the `.exe` path.
-- **[[Networking Modes|Networking-Modes]]**, direct, SOCKS5 egress, PROXY-v2 relay, gluetun with hot port rebind.
-- **[[Gluetun (VPN)|Gluetun-VPN]]**, the full recipe for running behind a VPN.
-- **[[Deployment Topologies|Deployment-Topologies]]**, monolith, agent, front-only; sharding; which to pick.
+- **RSS**: feeds, folders and download rules in a new **RSS** tab, also over the qBittorrent API (`rss/*`). See [[RSS and Automatic Downloads|RSS-and-Automatic-Downloads]].
+- **Queue, share and speed limits**: per-engine download and seed ceilings, ratio and seeding-time limits (stop or remove), upload and download caps per torrent, per engine and client-wide, and an optional choker. See [[Queue, Share and Speed Limits|Queue-Share-and-Speed-Limits]].
+- **Download order**: file priorities (normal, high, maximal), sequential download and first-and-last piece first. See [[Adding Torrents and Existing Data|Adding-Torrents-and-Existing-Data#download-order]].
+- **The five network modes are real**: Direct, managed WireGuard, Gluetun, SOCKS5 and SOCKS5 + PROXY-v2 relay, with a kill switch, an engine's interface pinning every one of its sockets, and a separate way out for the daemon's own requests. See [[VPN and Egress|VPN-and-Egress]] and [[Managed WireGuard|Managed-WireGuard]].
+- **The shim reports real figures**: Sonarr, Radarr and autobrr see the real `uploaded` and `ratio`, so their seed goals now act. See [[qBittorrent Shim and Automation|qBittorrent-Shim-and-Automation]].
+- **Fixed controls**: the web UI's restart buttons stop cleanly, **Change password** stores the password, `hydranos reset-password` exists, the header has **Sign out**, and the Add tab's **Mode**, subfolder (not for a magnet) and skip-check options are applied. See [[Operating Hydranos|Operating-Hydranos]], [[Security and Access|Security-and-Access]], [[Adding Torrents and Existing Data|Adding-Torrents-and-Existing-Data]].
 
-## Use day-to-day
-- **[[Categories and Routing|Categories-and-Routing]]**, what a category decides: the engine (its mode) and the save path.
-- **[[Adding Torrents and Existing Data|Adding-Torrents-and-Existing-Data]]**, download vs seed, `skip_checking`, and **recheck** of on-disk data.
-- **[[qBittorrent Shim and Automation|qBittorrent-Shim-and-Automation]]**, autobrr, Sonarr/Radarr, cross-seed.
+## How the wiki is organised
 
-## Reference
-- **[[Configuration Reference|Configuration-Reference]]**, `default.toml` sections and the Config tab.
-- **[[Troubleshooting]]**, the gotchas people actually hit.
+The sidebar follows the order a newcomer reads in.
+
+- **Start**: this page, [[Concepts and Glossary|Concepts]], [[Web UI Tour|Web-UI-Tour]].
+- **Install**: [[Installation and First Run|Installation-and-First-Run]] (ports, first run), [[Docker|Docker-Install]], [[Linux (bare metal)|Bare-Metal-Install]], [[Windows|Windows-Install]], [[Migrating from qBittorrent|Migrating-from-qBittorrent]], [[Upgrading from 3.x|Upgrading-from-3x]].
+- **Use**: [[Categories and Routing|Categories-and-Routing]], [[Adding Torrents and Existing Data|Adding-Torrents-and-Existing-Data]], [[RSS and Automatic Downloads|RSS-and-Automatic-Downloads]], [[Queue, Share and Speed Limits|Queue-Share-and-Speed-Limits]], [[Engines: Race and Hoard|Engines-Race-and-Hoard]], [[Race Drain, Graduation and Seed Obligations|Race-Drain-and-Graduation]], [[Trackers and Announces|Trackers-and-Announces]], [[Jobs, Bulk Actions and Moving Data|Jobs-and-Moving-Data]], [[Workflows]].
+- **Integrate**: [[qBittorrent Shim and Automation|qBittorrent-Shim-and-Automation]], [[REST API|REST-API]], [[MCP Server|MCP-Server]].
+- **Network & machines**: [[Deployment Topologies|Deployment-Topologies]], [[Networking: Ports and Port Forwarding|Networking-Modes]], [[VPN and Egress|VPN-and-Egress]], [[Managed WireGuard|Managed-WireGuard]], [[Nodes and Multiple Machines|Nodes-and-Multiple-Machines]].
+- **Operate**: [[Operating Hydranos|Operating-Hydranos]] (stop, restart, backup, updates), [[Monitoring and Logs|Monitoring-and-Logs]], [[Prometheus Metrics|Prometheus-Metrics]], [[Security and Access|Security-and-Access]], [[Troubleshooting]], [[Known Limitations in 4.4|Known-Limitations]].
+- **Reference**: [[Architecture]], [[Configuration Reference|Configuration-Reference]], [[Configuration: Daemon, Auth and Global Sections|Configuration-Global]], [[Configuration: Engines and Race Drain|Configuration-Engines]], [[Configuration: Environment Variables, CLI and Signals|Configuration-Environment-and-CLI]].
+
+## What 4.4 does not do yet
+
+The gaps you are most likely to hit. Each is explained on the page linked; the full list is on [[Known Limitations in 4.4|Known-Limitations]].
+
+- No search, no selective download (every file is always downloaded: priority 0 is refused), no alternative or scheduled speed limits, one user only. See [[Migrating from qBittorrent|Migrating-from-qBittorrent]] and [[Queue, Share and Speed Limits|Queue-Share-and-Speed-Limits]].
+- **Force download** only marks a torrent: the download queue does not read the mark, so a forced torrent waits for a slot like any other, and there are no queue positions. Sonarr's or Radarr's **Force Start** answers 409 on an engine with a download ceiling (hoard, with the template). See [[Queue, Share and Speed Limits|Queue-Share-and-Speed-Limits]].
+- **Set location…**, a same-mode category move and the workflow action **move files to a folder** re-add the torrent in seed mode: an unfinished torrent is then treated as complete, tracker edits are lost and the byte counters restart at 0. Move only complete torrents. See [[Jobs, Bulk Actions and Moving Data|Jobs-and-Moving-Data]].
+- Saving an RSS rule from the web form erases the tags it got through the API or a qBittorrent client, and the form has no priority or tags field. See [[RSS and Automatic Downloads|RSS-and-Automatic-Downloads]].
+- The web UI never shows whether peers can reach an engine; read `GET /api/port-forward`. See [[Networking: Ports and Port Forwarding|Networking-Modes]].
+- The Network tab's routes return the SOCKS5 passwords and the gluetun API key in clear to anyone holding the API key. See [[Security and Access|Security-and-Access]].
+
+## Project links
+
+- Repository: [github.com/Kheopsian/Hydranos](https://github.com/Kheopsian/Hydranos)
+- Releases: [github.com/Kheopsian/Hydranos/releases](https://github.com/Kheopsian/Hydranos/releases)
+- Changelog: [CHANGELOG.md](https://github.com/Kheopsian/Hydranos/blob/v4.4.0/CHANGELOG.md)
+- BitTorrent conformance (what the client sends to trackers, with the tests that check it): [docs/BITTORRENT-CONFORMANCE.md](https://github.com/Kheopsian/Hydranos/blob/v4.4.0/docs/BITTORRENT-CONFORMANCE.md)
+- Licence: GNU Affero General Public License v3.0 (AGPL-3.0)
