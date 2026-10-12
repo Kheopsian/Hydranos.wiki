@@ -44,7 +44,7 @@ These paths answer **without any credential**:
 | Path | What it reveals or does |
 |---|---|
 | `GET /health` | status, version, uptime, and per engine: id, torrent count, whether it listens, whether it is held by `start_paused` or blocked by the kill switch (with the reason) |
-| `GET /metrics` | every series of [[Prometheus Metrics|Prometheus-Metrics]]: engine ids, torrent counts, rates, memory, the version (`hydra_build_info`), and **the host name of every tracker you announce to** (`hydra_tracker_announces_total{engine,tracker,result}`, `hydra_tracker_errors_last_hour{engine,tracker,class}`) |
+| `GET /metrics` | every series of [Prometheus Metrics](Prometheus-Metrics): engine ids, torrent counts, rates, memory, the version (`hydra_build_info`), and **the host name of every tracker you announce to** (`hydra_tracker_announces_total{engine,tracker,result}`, `hydra_tracker_errors_last_hour{engine,tracker,class}`) |
 | `GET /api/startup` | torrent totals, per engine while they load |
 | `GET /api/setup`, `POST /api/setup` | first-run status and account creation (guarded, see next section) |
 | `POST /api/login`, `POST /api/v2/auth/login`, `POST /api/v2/auth/logout` | sign-in and shim sign-out |

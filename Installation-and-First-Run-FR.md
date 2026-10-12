@@ -22,7 +22,7 @@ Les pages par plateforme indiquent où se trouvent ces dossiers sur chaque plate
 | 16171 | TCP + UDP | moteur `race` : connexions aux pairs (TCP) et uTP (UDP, même numéro de port) | Les pairs BitTorrent. Redirigez-le depuis Internet pour les connexions entrantes. |
 | 16172 | TCP + UDP | moteur `hoard` : connexions aux pairs (TCP) et uTP (UDP) | Les pairs BitTorrent. Redirigez-le depuis Internet. |
 | au choix | TCP + UDP | chaque moteur supplémentaire, sur son propre `listen_port` | Les pairs BitTorrent. |
-| 16371 / 16372 | TCP + UDP | `race` / `hoard` sur une machine enrôlée avec le script d'enrôlement de nœud (il écrit ces ports au lieu de 16171/16172) | Les pairs BitTorrent. Voir [[Nœuds & plusieurs machines|Nodes-and-Multiple-Machines-FR]]. |
+| 16371 / 16372 | TCP + UDP | `race` / `hoard` sur une machine enrôlée avec le script d'enrôlement de nœud (il écrit ces ports au lieu de 16171/16172) | Les pairs BitTorrent. Voir [Nœuds & plusieurs machines](Nodes-and-Multiple-Machines-FR). |
 
 Les valeurs viennent du fichier de configuration : `[daemon] api_port`, `[race] listen_port`, `[hoard] listen_port`. Par défaut (`auto_port_forward = true`), Hydranos demande aussi à votre routeur de rediriger chaque port de moteur, **TCP et UDP** (NAT-PMP, puis UPnP ; NAT-PMP sous Linux uniquement). Quand le routeur ne répond pas, redirigez les deux à la main. Détails sur [[Réseau : ports & redirection|Networking-Modes-FR]].
 

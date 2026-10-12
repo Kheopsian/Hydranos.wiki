@@ -166,8 +166,8 @@ Autres façons de changer une catégorie :
 | Où | Effet |
 |---|---|
 | qBit `POST /api/v2/torrents/setCategory` | Libellé seulement, sur **chaque copie** de chaque hash. Aucun déplacement de données, aucun changement de moteur, aucune vérification que la catégorie existe. Une `category` vide la retire. |
-| Action de workflow **changer de catégorie (fichiers sur place)** (*set category (files stay)*) | Libellé seulement, sur la copie concernée. Voir [[Workflows|Workflows-FR]]. |
-| MCP `set_category` / `move_to_category` | Libellé seulement / avec déplacement. Les deux refusent une catégorie inconnue. Voir [[Serveur MCP|MCP-Server-FR]]. |
+| Action de workflow **changer de catégorie (fichiers sur place)** (*set category (files stay)*) | Libellé seulement, sur la copie concernée. Voir [Workflows](Workflows-FR). |
+| MCP `set_category` / `move_to_category` | Libellé seulement / avec déplacement. Les deux refusent une catégorie inconnue. Voir [Serveur MCP](MCP-Server-FR). |
 
 Sur les lignes provenant d'un autre nœud, les deux entrées de catégorie sont envoyées au nœud qui détient le torrent, qui applique sa propre catégorie de ce nom (son propre mode et son propre chemin de sauvegarde) : voir [[Nœuds & plusieurs machines|Nodes-and-Multiple-Machines-FR]].
 
@@ -204,7 +204,7 @@ Les tags sont des libellés libres. Ils n'ont **aucun effet sur le placement, le
 | Requêtes d'ajout | Champ `tags` sur `POST /api/torrents/upload`, `POST /api/torrents`, qBit `torrents/add`, MCP `add_torrent`. L'onglet d'ajout n'a pas de champ tags ; les dossiers surveillés n'en ajoutent aucun. |
 | qBit `addTags` / `removeTags` / `createTags` | `addTags`/`removeTags` modifient chaque copie du hash. `createTags` ne fait qu'enregistrer le nom. |
 | REST `POST /api/{hoard,race}/torrents/:hash/tags` | `{"tags":["a","b"]}` remplace l'ensemble complet. |
-| Actions de workflow **add tags** / **remove tags** | Voir [[Workflows|Workflows-FR]]. |
+| Actions de workflow **add tags** / **remove tags** | Voir [Workflows](Workflows-FR). |
 
 Où les tags servent de filtre : la facette **Tags** de l'onglet Hoard (voir [[Visite de l'interface web|Web-UI-Tour-FR]]), qBit `torrents/info?tag=` (correspondance exacte), les sélections groupées par filtre, et les conditions de workflow `has_tag` / `not_has_tag`. `GET /api/v2/torrents/tags` liste tous les tags enregistrés.
 

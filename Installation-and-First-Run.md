@@ -22,7 +22,7 @@ The platform pages tell you where these folders are on each platform. [[Architec
 | 16171 | TCP + UDP | `race` engine: peer connections (TCP) and uTP (UDP, same port number) | BitTorrent peers. Forward it from the internet for incoming connections. |
 | 16172 | TCP + UDP | `hoard` engine: peer connections (TCP) and uTP (UDP) | BitTorrent peers. Forward it from the internet. |
 | your choice | TCP + UDP | each extra engine, on its own `listen_port` | BitTorrent peers. |
-| 16371 / 16372 | TCP + UDP | `race` / `hoard` on a machine enrolled with the node enrolment script (it writes these ports instead of 16171/16172) | BitTorrent peers. See [[Nodes and Multiple Machines|Nodes-and-Multiple-Machines]]. |
+| 16371 / 16372 | TCP + UDP | `race` / `hoard` on a machine enrolled with the node enrolment script (it writes these ports instead of 16171/16172) | BitTorrent peers. See [Nodes and Multiple Machines](Nodes-and-Multiple-Machines). |
 
 The values come from the config file: `[daemon] api_port`, `[race] listen_port`, `[hoard] listen_port`. By default (`auto_port_forward = true`) Hydranos also asks your router to forward each engine port, **TCP and UDP** (NAT-PMP, then UPnP; NAT-PMP on Linux only). When the router does not answer, forward both by hand. Details on [[Networking: Ports and Port Forwarding|Networking-Modes]].
 

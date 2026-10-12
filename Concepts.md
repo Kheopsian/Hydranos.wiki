@@ -114,10 +114,10 @@ Everything is served by the one process on **port 8199** (`[daemon] api_port`), 
 
 | Interface | Path | For | Page |
 |---|---|---|---|
-| Web UI | `/` | you, in a browser; log in with the admin account | [[Web UI Tour|Web-UI-Tour]] |
-| Native REST API | `/api/*` | scripts; header `X-Api-Key: YOUR_API_KEY` | [[REST API|REST-API]] |
-| qBittorrent shim | `/api/v2/*` | Sonarr, Radarr, autobrr, cross-seed configured as "qBittorrent" | [[qBittorrent Shim and Automation|qBittorrent-Shim-and-Automation]] |
-| MCP server | `POST /mcp` | AI clients that speak the Model Context Protocol | [[MCP Server|MCP-Server]] |
+| Web UI | `/` | you, in a browser; log in with the admin account | [Web UI Tour](Web-UI-Tour) |
+| Native REST API | `/api/*` | scripts; header `X-Api-Key: YOUR_API_KEY` | [REST API](REST-API) |
+| qBittorrent shim | `/api/v2/*` | Sonarr, Radarr, autobrr, cross-seed configured as "qBittorrent" | [qBittorrent Shim and Automation](qBittorrent-Shim-and-Automation) |
+| MCP server | `POST /mcp` | AI clients that speak the Model Context Protocol | [MCP Server](MCP-Server) |
 
 ```bash
 curl -s -H 'X-Api-Key: YOUR_API_KEY' http://127.0.0.1:8199/api/categories
@@ -167,7 +167,7 @@ One name per concept; every page of this wiki uses the **Term** column. "UI labe
 | transit area | hoard category flag: when another category graduates into it, the **transit sweep** deletes its torrents and data once their seed obligation is met | **Transit area** | `transit` |
 | race drain | automatic freeing of race volumes | Race tab volume cards (**Auto drain**, **Drain now**, **History**), red badge on the **Race** tab | `[race_drain]`, `/api/drain/*` |
 | volume | a filesystem holding race data; the drain works per volume, optionally against a declared quota | Race tab volume card | `/api/drain/policy` |
-| quota (volume) | a size declared for a race volume (a shared seedbox slot): the drain's percentages are of the quota, not the disk ([[Race Drain and Graduation|Race-Drain-and-Graduation]]) | volume card **Quota** | `quota_gb` |
+| quota (volume) | a size declared for a race volume (a shared seedbox slot): the drain's percentages are of the quota, not the disk ([Race Drain and Graduation](Race-Drain-and-Graduation)) | volume card **Quota** | `quota_gb` |
 | TRIM after drain | Linux: tell the SSD which blocks a drain pass freed | volume card **TRIM after drain** | `trim_after_drain` |
 | stuck torrent | race torrent the drain can neither delete nor graduate | red badge on the **Race** tab | — |
 | seed obligation | hours a tracker requires before deletion | Trackers › **Minimum seed** | `[announce_min_seed_hours]` |
@@ -175,14 +175,14 @@ One name per concept; every page of this wiki uses the **Term** column. "UI labe
 | announce IP family | v4, v6 or auto per tracker host | Trackers › **Announce** (`auto` / `v4 only` / `v6 only`) | `[announce_ip_modes]` |
 | mute / hide (tracker) | silence a tracker's errors / hide it from the list | **Mute** / **Hide** | `[announce_muted]` / `[announce_hidden]` |
 | announce | a request to a tracker | **Reannounce** (context menu) | `/api/torrents/:info_hash/reannounce` |
-| scrape | seeder and leecher counts asked of a tracker for torrents not announced yet; starts and stops nothing ([[Trackers and Announces|Trackers-and-Announces]]) | column **Scrape** | BEP 48 (HTTP), BEP 15 (UDP) |
+| scrape | seeder and leecher counts asked of a tracker for torrents not announced yet; starts and stops nothing ([Trackers and Announces](Trackers-and-Announces)) | column **Scrape** | BEP 48 (HTTP), BEP 15 (UDP) |
 | tier | group of tracker URLs tried together; a blank line separates tiers in the editor | **Edit trackers** | announce-list |
 | peer id | the 20-byte id sent to trackers and peers (`-HY`, the version, `-`, then 12 random characters), one per engine, drawn at every start; announces and handshakes carry the engine's own | **Announced as**, **Next announce** (detail panel) | — |
 | recheck | hash-check of the data on disk | **Recheck** | `verify` routes, qBit `recheck` |
 | seed mode | add that trusts the data on disk without hashing | **Skip the hash check, the data is already on disk** (Add tab); the import wizard applies it to complete torrents | `seed_mode`, `skip_checking` |
 | stop / start | your stop intent, kept across restarts | **Stop** / **Start** | qBit `stop`/`pause`, `start`/`resume` |
 | force download | pin: marks an incomplete hoard torrent as forced (filter chip **Forced**); the queue does not read it in 4.4 | **Force download** / **Stop forcing** | `pin` / `unpin`, `pinned` |
-| download slots / queue | max simultaneous downloads per engine, applied every 30 s by the queue manager ([[Queue, Share and Speed Limits|Queue-Share-and-Speed-Limits]]) | Config › **Advanced settings (default.toml)** › **Session Race** / **Session Hoard** | `active_downloads` |
+| download slots / queue | max simultaneous downloads per engine, applied every 30 s by the queue manager ([Queue, Share and Speed Limits](Queue-Share-and-Speed-Limits)) | Config › **Advanced settings (default.toml)** › **Session Race** / **Session Hoard** | `active_downloads` |
 | queued | a torrent the queue stopped until a slot frees | state **queued** (tooltip *Waiting for a slot*) | — |
 | seeding queue | qBittorrent's switch that also caps running seeds and the total | — | `queueing`, `active_seeds`, `active_limit` |
 | share limits | stop or remove a seed past a ratio, a seeding time or an inactive time, per engine or per torrent | **Share limits…** (context menu) | `max_ratio`, `max_seeding_time`, `max_inactive_seeding_time`, `share_limit_action`; `…/share-limits`, qBit `setShareLimits` |
@@ -191,9 +191,9 @@ One name per concept; every page of this wiki uses the **Term** column. "UI labe
 | startup pause | an engine held at start: no dial, no announce until released | banner, **Start now** | `start_paused`, `/api/startup-pause` |
 | magnet | magnet link, resolved to metadata by BEP 9 | **Magnet link** | `magnet_uri`, `/api/magnets` |
 | watched folder | folder polled for `.torrent` and `.magnet` files | **Watched folders** | `/api/watch` |
-| RSS feed / RSS rule | a feed fetched on its own interval / an automatic download rule that adds matching articles ([[RSS and Automatic Downloads|RSS-and-Automatic-Downloads]]) | tab **RSS**: **RSS feeds**, **Automatic download rules** | `/api/rss/*`, qBit `/api/v2/rss/*` |
+| RSS feed / RSS rule | a feed fetched on its own interval / an automatic download rule that adds matching articles ([RSS and Automatic Downloads](RSS-and-Automatic-Downloads)) | tab **RSS**: **RSS feeds**, **Automatic download rules** | `/api/rss/*`, qBit `/api/v2/rss/*` |
 | duplicate data (dedup) | hardlink an identical payload already held on add | **Duplicate data** | `[dedup] enabled` |
-| path claim / path collision | the add-time check that keeps a torrent from writing into files another torrent holds with other bytes ([[Adding Torrents and Existing Data|Adding-Torrents-and-Existing-Data]]) | — | `[dedup] path_collision` (`isolate`, `refuse`, `legacy`) |
+| path claim / path collision | the add-time check that keeps a torrent from writing into files another torrent holds with other bytes ([Adding Torrents and Existing Data](Adding-Torrents-and-Existing-Data)) | — | `[dedup] path_collision` (`isolate`, `refuse`, `legacy`) |
 | import | one-shot import from qBittorrent or Transmission | **Import from another client**, **Import…** | `/api/import/*` |
 | facet | a filter list of the Hoard tab (**Trackers**, **Categories**, **Tags**, **Tracker errors**): click a chip to include, right-click to exclude | Hoard tab chips | — |
 | tag | free label on a torrent, no effect on placement | **Edit tags ›**, Hoard **Tags** facet | `tags`, qBit `addTags` |
@@ -220,10 +220,10 @@ One name per concept; every page of this wiki uses the **Term** column. "UI labe
 | MCP server | endpoint for AI clients | — (no UI) | `/mcp`, `[mcp]` |
 | Add tab | the tab for adding torrents | **+ Add Torrent** (heading **Add Torrent**) | — |
 | listen port | an engine's TCP and uTP port | **Listen port** | `listen_port` |
-| network mode | how the engines reach the network: Direct, managed WireGuard, Gluetun, SOCKS5 proxy, SOCKS5 + PROXY-v2 relay ([[Networking|Networking-Modes]]) | Config › Advanced settings › **Network**, mode cards | `[network] mode`, `/api/network/mode` |
+| network mode | how the engines reach the network: Direct, managed WireGuard, Gluetun, SOCKS5 proxy, SOCKS5 + PROXY-v2 relay ([Networking](Networking-Modes)) | Config › Advanced settings › **Network**, mode cards | `[network] mode`, `/api/network/mode` |
 | interface pinning | binding every socket of an engine (peers, announces, DHT, LSD, webseeds, scrapes) to a network interface, Linux only | **Interface** / **Race engine interface** | `bind_interface` |
-| managed WireGuard tunnel | a tunnel `wg-<engine>` Hydranos brings up itself from a provider `.conf`, one per engine ([[Managed WireGuard|Managed-WireGuard]]) | mode **WireGuard, managed by Hydranos**, **Way out** | `wg-<engine>`, `<data_dir>/wireguard` |
-| kill switch | keeps an engine with no way out of its own off the network instead of letting it use the default route; armed by default in every mode but Direct ([[VPN and Egress|VPN-and-Egress]]) | card **Kill switch and the daemon's own requests** | `[daemon] kill_switch`, `allow_direct` |
+| managed WireGuard tunnel | a tunnel `wg-<engine>` Hydranos brings up itself from a provider `.conf`, one per engine ([Managed WireGuard](Managed-WireGuard)) | mode **WireGuard, managed by Hydranos**, **Way out** | `wg-<engine>`, `<data_dir>/wireguard` |
+| kill switch | keeps an engine with no way out of its own off the network instead of letting it use the default route; armed by default in every mode but Direct ([VPN and Egress](VPN-and-Egress)) | card **Kill switch and the daemon's own requests** | `[daemon] kill_switch`, `allow_direct` |
 | egress (daemon) | the route of the daemon's own requests (lists, update check, webhooks, `.torrent` URLs) | **External requests of the daemon** | `[daemon] egress`, `/api/network/egress` |
 | dial queue | the queue that opens an engine's outgoing peer connections; one per engine, with its own binding and peer id | — | — |
 | LSD | local peer discovery (BEP 14) on the engine's network | — | `enable_lsd` |

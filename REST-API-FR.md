@@ -131,7 +131,7 @@ Statut : ✓ fonctionne · ◐ fonctionne avec une réserve. Les routes bouchons
 | `/api/torrents` | POST JSON | Ajoute depuis exactement un champ parmi `torrent_path` (un fichier **sur l'hôte Hydranos**), `torrent_url` (récupéré par Hydranos, par la sortie du démon) ou `magnet_uri` ; plus `category`, `save_path`, `tags`, `engine` ou `mode`, `stopped`, `seed_mode` (ou `skip_recheck`), `create_subfolder` (par défaut `[daemon] create_torrent_folder`). Magnet → `202 {"info_hash","status":"resolving"}`, avec `seed_mode` et `stopped` appliqués une fois résolu. Codes de statut : *Erreurs* ci-dessus. | ◐ certains refus sont des 500 |
 | `/api/torrents/:info_hash` | DELETE | Supprime. `?delete_files=true` efface les données ; `?engine=` supprime une copie, sinon toutes. Les fichiers qu'un autre torrent lit encore sont gardés. | ✓ |
 | `/api/torrents/:info_hash/{files,torrent}` | GET | Liste des fichiers (`index`, `path`, `size`, `done`, `progress`, `priority`, plus `sequential`, `first_last_piece`, `complete`) ; les octets du `.torrent` depuis le store. | ✓ |
-| `/api/torrents/:info_hash/download-order` | GET, POST | Nouveau en 4.4. Priorités des fichiers (`1`, `6`, `7` ; `0` → 409), `sequential`, `first_last_piece` ([[Ordre de téléchargement|Adding-Torrents-and-Existing-Data-FR#ordre-de-téléchargement]]). | ✓ |
+| `/api/torrents/:info_hash/download-order` | GET, POST | Nouveau en 4.4. Priorités des fichiers (`1`, `6`, `7` ; `0` → 409), `sequential`, `first_last_piece` ([Ordre de téléchargement](Adding-Torrents-and-Existing-Data-FR#ordre-de-téléchargement)). | ✓ |
 | `/api/torrents/:info_hash/limits` | GET, POST | Nouveau en 4.4. Plafonds de débit propres `{"up_kib","down_kib"}` (0 = aucun), en direct et enregistrés. | ✓ |
 | `/api/torrents/:info_hash/share-limits` | GET, POST | Nouveau en 4.4. `ratio_limit`, `seeding_time_limit`, `inactive_seeding_time_limit` propres (-2 = ceux du moteur, -1 = aucun). | ✓ |
 | `/api/torrents/:info_hash/trackers` | GET, POST | Lire / modifier. POST `{"op":"add"\|"remove","urls":[...]}`, `{"op":"replace","from","to"}` ou `{"op":"set","tiers":[ ["u1"], ["u2"] ]}`. `.../add-tracker` prend `{"url"}`. | ✓ |
@@ -149,7 +149,7 @@ Statut : ✓ fonctionne · ◐ fonctionne avec une réserve. Les routes bouchons
 | `/api/{hoard,race}/torrents/:info_hash/tags` | POST | `{"tags":[...]}` remplace tout l'ensemble. | ✓ |
 | `/api/{hoard,race}/torrents/:info_hash/{pause,resume}` | POST | Arrête / démarre un torrent. | ✓ |
 | `/api/hoard/torrents/:info_hash/{pin,unpin}` | POST | Forcer le téléchargement / arrêter de forcer. | ✓ |
-| `/api/hoard/torrents/:info_hash/verify` | POST | Revérification (`?engine=` choisit la copie), protégée ([[fichiers partagés|Adding-Torrents-and-Existing-Data-FR#fichiers-quun-autre-torrent-détient-déjà]]). | ✓ |
+| `/api/hoard/torrents/:info_hash/verify` | POST | Revérification (`?engine=` choisit la copie), protégée ([fichiers partagés](Adding-Torrents-and-Existing-Data-FR#fichiers-quun-autre-torrent-détient-déjà)). | ✓ |
 | `/api/race/torrents/:info_hash/purge` | POST | Supprime la copie du moteur `race` **avec ses fichiers** (les fichiers qu'un autre torrent lit sont gardés) ; les autres copies ne sont pas touchées. `404 torrent not in race`. Moteurs race supplémentaires : `DELETE /api/torrents/:info_hash?engine=<id>`. | ✓ |
 | `/api/race/timeline/:info_hash`, `/api/trackers` | GET | Chronologie race ; tableau de l'onglet Trackers. | ✓ |
 
@@ -261,7 +261,7 @@ Voir [[Drain race & graduation|Race-Drain-and-Graduation-FR]].
 | `/api/nodes/:name/rotate-key` | POST | Nouveau en 4.4 (nœud en 4.4). Le nœud reçoit une nouvelle clé, enregistrée ici et renvoyée une seule fois ; l'ancienne est refusée. 502 avec la raison si le nœud a refusé (il garde son ancienne clé). | ✓ |
 | `/api/auth/api-key/rotate`, `.../confirm` | POST | Côté nœud d'une rotation : une clé en attente (10 min) / l'adopter, en s'authentifiant avec cette clé (écrite dans `[daemon] api_key`). | ✓ |
 | `/api/nodes/enrol`, `/api/nodes/register` | POST | Jeton à usage unique + commande d'installation ; appelé par la nouvelle machine avec le jeton. | ✓ |
-| `/api/nodes/:name/{handoff,fetch,move-engine}` | POST | Pousser / rapatrier / déplacer entre les moteurs de ce nœud (corps : [[Nœuds & plusieurs machines|Nodes-and-Multiple-Machines-FR]]). | ✓ |
+| `/api/nodes/:name/{handoff,fetch,move-engine}` | POST | Pousser / rapatrier / déplacer entre les moteurs de ce nœud (corps : [Nœuds & plusieurs machines](Nodes-and-Multiple-Machines-FR)). | ✓ |
 | `/node/:name/open` | GET | Redirige vers l'interface du nœud avec sa clé. | ✓ |
 | `/install.sh` | GET | Script d'enrôlement (public). | ✓ |
 
@@ -321,7 +321,7 @@ Corps : [`docs/API.md`](https://github.com/Kheopsian/Hydranos/blob/v4.4.0/docs/A
 | `/api/auth/password` | POST | `{"password"}` (8 caractères ou plus) : enregistré haché dans `[auth] password_hash`. | ✓ |
 | `/api/settings` | GET, POST | Toute la configuration en JSON, **secrets compris** / `{"changes":[{"section","key","value"}]}` ne modifie que des clés existantes, sauf les clés de moteur à chaud de `[race]`/`[hoard]` (débits, choker, file d'attente, limites de partage ; `enable_lsd` au prochain démarrage), créées si elles manquent. Répond `applied_live`, `restart_required`. | ✓ |
 | `/api/settings/reset` | POST | Remet les valeurs par défaut (garde l'identifiant de connexion, la clé, le dossier de données). | ✓ |
-| `/api/settings/restart`, `/api/restart` | POST | Répond, puis s'arrête proprement (comme sur SIGTERM : `stopped` envoyé aux trackers, état de reprise écrit) et quitte avec le code **75** pour que le superviseur redémarre ([[Exploiter Hydranos|Operating-Hydranos-FR]]). | ✓ |
+| `/api/settings/restart`, `/api/restart` | POST | Répond, puis s'arrête proprement (comme sur SIGTERM : `stopped` envoyé aux trackers, état de reprise écrit) et quitte avec le code **75** pour que le superviseur redémarre ([Exploiter Hydranos](Operating-Hydranos-FR)). | ✓ |
 | `/api/fs/browse?path=` | GET | Liste les dossiers sur l'hôte Hydranos. | ✓ |
 | `/api/update-check` | GET | Nouvelle version disponible. | ✓ |
 
@@ -332,7 +332,7 @@ Mot de passe oublié : `hydranos reset-password` sur l'hôte ([[Sécurité & acc
 | Route | Méthode | Rôle | Statut |
 |---|---|---|---|
 | `/health` | GET | Public. `status` `healthy` (200), `degraded` (200 : un moteur sans listener, retenu par `start_paused` ou bloqué par le kill switch), `unhealthy` (**503** : le store ne répond pas, ou aucun moteur en ligne n'écoute), `starting` (200) ; plus `checks` et `problems`. | ✓ |
-| `/metrics` | GET | Public, Prometheus, par moteur (séries : [[Métriques Prometheus|Prometheus-Metrics-FR]]). | ✓ |
+| `/metrics` | GET | Public, Prometheus, par moteur (séries : [Métriques Prometheus](Prometheus-Metrics-FR)). | ✓ |
 | `/api/startup` | GET | Public. `{"ready","phase","total","restored","engines","uptime"}` (*Pendant le démarrage d'Hydranos*). | ✓ |
 | `/api/status` | GET | Chiffres de l'en-tête et de la Vue d'ensemble. | ✓ |
 | `/api/events` | GET | Flux SSE d'instantanés de statut. Se termine de lui-même quand le démon s'arrête. | ✓ |
@@ -353,7 +353,7 @@ Ces routes répondent mais ne font pas ce que leur nom indique :
 
 | Route | Ce qu'elle répond | À utiliser à la place |
 |---|---|---|
-| `GET /api/hoard/download-slots` | `active_downloads` configuré et des zéros. | `active_downloads` dans la configuration, lu à chaud ([[File d'attente, limites de partage et de débit|Queue-Share-and-Speed-Limits-FR]]). |
+| `GET /api/hoard/download-slots` | `active_downloads` configuré et des zéros. | `active_downloads` dans la configuration, lu à chaud ([File d'attente, limites de partage et de débit](Queue-Share-and-Speed-Limits-FR)). |
 | `GET /api/arr-cleanup/scan` | Un scan vide (`"candidates":null,"count":0`). | — |
 
 **Routes retirées en 4.4.** C'étaient des bouchons jusqu'à la 4.3 (une réponse en forme de succès qui ne faisait rien) et aucun écran ne les appelait. Un chemin retiré répond `404` ; une méthode retirée sur un chemin qui garde son `GET` répond `405` ; les routes 3.x répondent `410` avec un corps qui nomme la remplaçante.

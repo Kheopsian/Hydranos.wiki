@@ -35,21 +35,21 @@ Your qBittorrent settings, one by one. Engine-level keys are set under **Config*
 
 | qBittorrent setting | Hydranos 4.4 | Details |
 |---|---|---|
-| Categories | ✓, but each category also has a **mode** (`race` or `hoard`, which picks the engine) and needs a save path. | [[Categories and Routing|Categories-and-Routing]] |
+| Categories | ✓, but each category also has a **mode** (`race` or `hoard`, which picks the engine) and needs a save path. | [Categories and Routing](Categories-and-Routing) |
 | Tags | ✓ | |
-| Queueing: maximum active downloads | ✓ `active_downloads` per engine (the shipped `[hoard]` has `10`, `[race]` none; 0 or -1 = no limit). The downloads whose swarm has the most seeders run first; the others show **queued** (`queuedDL` to your tools) and keep their progress. No queue positions and no forced start past the limit (both refused with 409). | [[Download queue|Queue-Share-and-Speed-Limits#the-download-queue]] |
-| Maximum active uploads, maximum active torrents | ✓ only with `queueing = true`: `active_seeds`, `active_limit` (downloads + seeds). The oldest seeds keep running; the queue stops the others and restarts them when there is room. Off in the shipped file. | [[Download queue|Queue-Share-and-Speed-Limits#the-download-queue]] |
-| Do not count slow torrents | ✓ `dont_count_slow_torrents = true`, with `slow_torrent_dl_rate_threshold` and `slow_torrent_ul_rate_threshold` (KiB/s, default 2) and `slow_torrent_inactive_timer` (seconds, default 60). | [[Slow torrents|Queue-Share-and-Speed-Limits#slow-torrents]] |
-| Ratio, seeding-time and inactive-seeding-time limits | ✓ per engine: `max_ratio`, `max_seeding_time`, `max_inactive_seeding_time` (minutes, -1 = off), `share_limit_action` = `stop`, `remove` or `remove_with_files`. Per torrent: right-click › **Share limits…**, or the limits Sonarr, Radarr or autobrr send. They never act before the tracker's **Minimum seed** is served, and never on a tracker with no Minimum seed declared. | [[Share limits|Queue-Share-and-Speed-Limits#share-limits]] |
-| Speed limits | ✓ per engine (`upload_rate_limit`, `download_rate_limit`, bytes/s, 0 = none), per torrent (right-click › **Limit rate…**, KiB/s), and a global cap that only the qBittorrent API sets (`transfer/setUploadLimit`, `setDownloadLimit`). ✗ alternative and scheduled limits. | [[Speed limits|Queue-Share-and-Speed-Limits#speed-limits]] |
-| RSS downloader | ✓ feeds and download rules in the **RSS** tab and over `/api/v2/rss/*`; `rss/setRule` takes qBittorrent's rule JSON. | [[RSS and Automatic Downloads|RSS-and-Automatic-Downloads]] |
+| Queueing: maximum active downloads | ✓ `active_downloads` per engine (the shipped `[hoard]` has `10`, `[race]` none; 0 or -1 = no limit). The downloads whose swarm has the most seeders run first; the others show **queued** (`queuedDL` to your tools) and keep their progress. No queue positions and no forced start past the limit (both refused with 409). | [Download queue](Queue-Share-and-Speed-Limits#the-download-queue) |
+| Maximum active uploads, maximum active torrents | ✓ only with `queueing = true`: `active_seeds`, `active_limit` (downloads + seeds). The oldest seeds keep running; the queue stops the others and restarts them when there is room. Off in the shipped file. | [Download queue](Queue-Share-and-Speed-Limits#the-download-queue) |
+| Do not count slow torrents | ✓ `dont_count_slow_torrents = true`, with `slow_torrent_dl_rate_threshold` and `slow_torrent_ul_rate_threshold` (KiB/s, default 2) and `slow_torrent_inactive_timer` (seconds, default 60). | [Slow torrents](Queue-Share-and-Speed-Limits#slow-torrents) |
+| Ratio, seeding-time and inactive-seeding-time limits | ✓ per engine: `max_ratio`, `max_seeding_time`, `max_inactive_seeding_time` (minutes, -1 = off), `share_limit_action` = `stop`, `remove` or `remove_with_files`. Per torrent: right-click › **Share limits…**, or the limits Sonarr, Radarr or autobrr send. They never act before the tracker's **Minimum seed** is served, and never on a tracker with no Minimum seed declared. | [Share limits](Queue-Share-and-Speed-Limits#share-limits) |
+| Speed limits | ✓ per engine (`upload_rate_limit`, `download_rate_limit`, bytes/s, 0 = none), per torrent (right-click › **Limit rate…**, KiB/s), and a global cap that only the qBittorrent API sets (`transfer/setUploadLimit`, `setDownloadLimit`). ✗ alternative and scheduled limits. | [Speed limits](Queue-Share-and-Speed-Limits#speed-limits) |
+| RSS downloader | ✓ feeds and download rules in the **RSS** tab and over `/api/v2/rss/*`; `rss/setRule` takes qBittorrent's rule JSON. | [RSS and Automatic Downloads](RSS-and-Automatic-Downloads) |
 | Search plugins | ✗ Keep Prowlarr. | |
-| File priorities | Normal, High and Maximum ✓: they set the **order** files download in (detail panel › **Content** › **Priority**). ✗ "Do not download" (priority 0 is refused with 409): every file is always downloaded. | [[Adding Torrents and Existing Data|Adding-Torrents-and-Existing-Data#download-order]] |
+| File priorities | Normal, High and Maximum ✓: they set the **order** files download in (detail panel › **Content** › **Priority**). ✗ "Do not download" (priority 0 is refused with 409): every file is always downloaded. | [Adding Torrents and Existing Data](Adding-Torrents-and-Existing-Data#download-order) |
 | Sequential download, first and last piece first | ✓ right-click › **Sequential download**, **First/last piece first**, or the add options of your tools. | same |
-| Move data to another folder | ✓ in the web UI (**Set location…**, **Change category + move files ›**), over the native REST API, and over the qBittorrent API (`setLocation`, one move job per copy on the **Jobs** tab). | [[Jobs, Bulk Actions and Moving Data|Jobs-and-Moving-Data]] |
+| Move data to another folder | ✓ in the web UI (**Set location…**, **Change category + move files ›**), over the native REST API, and over the qBittorrent API (`setLocation`, one move job per copy on the **Jobs** tab). | [Jobs, Bulk Actions and Moving Data](Jobs-and-Moving-Data) |
 | Users | One admin account, plus the API key. | |
-| Watched folders, magnets | ✓ | [[Adding Torrents and Existing Data|Adding-Torrents-and-Existing-Data]] |
-| Ratio and uploaded reported to Sonarr/Radarr/autobrr/cross-seed | The real lifetime figures, continued from qBittorrent's totals. | [[qBittorrent Shim and Automation|qBittorrent-Shim-and-Automation]] |
+| Watched folders, magnets | ✓ | [Adding Torrents and Existing Data](Adding-Torrents-and-Existing-Data) |
+| Ratio and uploaded reported to Sonarr/Radarr/autobrr/cross-seed | The real lifetime figures, continued from qBittorrent's totals. | [qBittorrent Shim and Automation](qBittorrent-Shim-and-Automation) |
 
 Absent in 4.4: search, selective download (file priority 0), alternative speed limits, multiple users. A client calling a missing endpoint gets a 404; the calls Hydranos has but cannot honour (priority 0, queue positions, `rename`) answer 409 with the reason.
 
@@ -207,7 +207,7 @@ In Sonarr (and the same in Radarr): Settings › Download Clients. Add a new **q
 | Category | The Hydranos category from Step 2, e.g. `tv` |
 | Post-Import Category | Empty, or a category created in Step 2: it only relabels the torrent (no move), and a name Hydranos does not have becomes an orphaned label |
 | Initial State | Start (or a stopped state). Not Force Start: in an engine with a download limit (`active_downloads`, 10 in the shipped `[hoard]`) `setForceStart` is refused with 409; elsewhere it is a plain start |
-| Sequential Order, First and Last First | Applied, as in qBittorrent (see [[Download order|Adding-Torrents-and-Existing-Data#download-order]]) |
+| Sequential Order, First and Last First | Applied, as in qBittorrent (see [Download order](Adding-Torrents-and-Existing-Data#download-order)) |
 | Content Layout | Applied; at Default, `[daemon] create_torrent_folder` decides |
 | Recent / Older Priority | Leave at the default, Last: the queue-position calls answer 409 (`Torrent queueing is not enabled`), as qBittorrent does with queueing off |
 

@@ -79,7 +79,7 @@ A stop takes at most about 5 s (drain) + 5 s (departures) + `HYDRANOS_STOP_TIMEO
 | Supervisor | Setting | Shipped value | Set it to |
 |---|---|---|---|
 | Docker Compose | `stop_grace_period` | `150s` in the repository's compose file | `HYDRANOS_STOP_TIMEOUT` + 10 s or more |
-| `docker run` / Unraid | `--stop-timeout` | Docker default 10 s (`install.sh` node install: `150`) | same; [[Docker|Docker-Install]] uses `150` |
+| `docker run` / Unraid | `--stop-timeout` | Docker default 10 s (`install.sh` node install: `150`) | same; [Docker](Docker-Install) uses `150` |
 | systemd | `TimeoutStopSec` | `150` in `packaging/hydranos.service` | same |
 | Windows | `HYDRANOS_STOP_TIMEOUT` itself (default 120 s) | — | quit from the tray before shutting Windows down (on sign-out or shutdown Windows allows only a few seconds); never **End task** |
 
@@ -159,7 +159,7 @@ Hydranos has no backup feature in 4.4 (no button, endpoint or scheduled copy; ba
 | `<data dir>/hydra.db` (+ `hydra.db-wal`, `hydra.db-shm`) | the **store**: every `.torrent`, categories, tags, stop intent, workflows, RSS feeds and rules, nodes, jobs, lifetime counters of removed torrents | **critical** | **no**: it is the only copy of the metainfo, and Hydranos cannot rebuild it from the payload on disk (an install upgraded from 3.x may also keep `.torrent` copies in `<data dir>/uploads/`, re-imported at boot: back it up too) |
 | `<config dir>/<engine id>/state.db` (+ `-wal`, `-shm`), one per engine | the engine's **resume state**: which torrents the engine holds, save paths, verified pieces, counters, edited tracker lists, seed time | **critical** | **no**: an engine loads its torrent list from it; without it the engine starts empty |
 | `<config dir>/<engine id>/resume/` | old per-torrent resume files, imported once into an empty `state.db` | low | not needed once `state.db` exists |
-| `<data dir>/wireguard/` | provider `.conf` files of [[Managed WireGuard|Managed-WireGuard]] (they hold the tunnel's private key) | high if you use it | from your VPN provider |
+| `<data dir>/wireguard/` | provider `.conf` files of [Managed WireGuard](Managed-WireGuard) (they hold the tunnel's private key) | high if you use it | from your VPN provider |
 | `<data dir>/bench.db` | Benchmark tab history | low | recreated empty |
 | `hydranos.log` (+ `.1` to `.4`) | the log, rotated at 128 MiB | none | — |
 
@@ -170,7 +170,7 @@ Hydranos has no backup feature in 4.4 (no button, endpoint or scheduled copy; ba
 | Platform | Config dir (config, engine folders, log) | Data dir (`hydra.db`, `bench.db`) |
 |---|---|---|
 | Docker | `/config` (your host folder mounted there) | `/config` |
-| Linux, `packaging/install.sh` or the steps on [[Linux (bare metal)|Bare-Metal-Install]] | `/etc/hydranos` (so `/etc/hydranos/race/state.db`, `/etc/hydranos/hoard/state.db`) | `/var/lib/hydranos` |
+| Linux, `packaging/install.sh` or the steps on [Linux (bare metal)](Bare-Metal-Install) | `/etc/hydranos` (so `/etc/hydranos/race/state.db`, `/etc/hydranos/hoard/state.db`) | `/var/lib/hydranos` |
 | Linux, binary started with a `--config` file that did not exist yet | the folder of that file | `<that folder>/data` |
 | Windows, started with `--config C:\Hydranos\default.toml` that did not exist yet | `C:\Hydranos` | `C:\Hydranos\data` |
 | Windows, `default.toml` placed there by you from the shipped template | `C:\Hydranos` | `\config` on the current drive (the template says `data_dir = "/config"`) |

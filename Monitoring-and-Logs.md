@@ -187,11 +187,11 @@ Docker: add `RUST_LOG: "info,typhon_engine::peer=warn"` under `environment:`. sy
 | `seed time synced` | INFO | daily copy of seeding time into the store |
 | `health scan found something` (`anomalies=`) | INFO | the 5-minute anomaly pass found something; see *Anomaly report* below |
 | `speedtest` (`ul=`, `dl=`, `device=`) / `periodic speedtest: …` | INFO / WARN | a line test finished / a periodic one failed |
-| `the store could not be opened: … -- starting in rescue mode` | ERROR | see rescue mode on [[Operating Hydranos|Operating-Hydranos]] |
+| `the store could not be opened: … -- starting in rescue mode` | ERROR | see rescue mode on [Operating Hydranos](Operating-Hydranos) |
 | `SIGTERM received, draining the API and flushing resume data` (or `SIGINT`, `tray quit`, `restart request`) | WARN | a clean stop has begun (Linux). On Windows: `<which>: draining the API and flushing resume data` with `Ctrl+C`, `Ctrl+Break`, `console closed`, `sign-out`, `system shutdown`, `tray quit` or `restart request` |
 | `stop requested during startup; flushing and leaving` | WARN | a stop arrived while the catalogue was loading |
 | `connections still open 5 s into the drain (event stream, log tail); flushing without them` | WARN | the HTTP drain is capped at 5 s |
-| `resume data saved` (`engine=`, `took_ms=`), then `shutdown flush complete` | INFO | the resume flush finished; details on [[Operating Hydranos|Operating-Hydranos]] |
+| `resume data saved` (`engine=`, `took_ms=`), then `shutdown flush complete` | INFO | the resume flush finished; details on [Operating Hydranos](Operating-Hydranos) |
 | `shutdown flush hit HYDRANOS_STOP_TIMEOUT; leaving with what is saved` | WARN | the flush was cut at `HYDRANOS_STOP_TIMEOUT` (default 120 s): raise it, and your supervisor's stop timeout with it |
 | `restart requested via API: …` / `restart requested from settings: …`, then `restart: exiting with code 75 for the supervisor` | INFO | a restart from the UI or the API: full clean stop, then exit code 75 |
 
@@ -211,7 +211,7 @@ The **Logs** tab shows the ring buffer: the **last 2000 lines** since the proces
 | **Live** | appends new matching lines as they are logged (the period filter does not apply to them); the browser keeps at most 5000 lines |
 | **Copy** | copies the displayed lines to the clipboard |
 | **Export** | downloads the displayed lines as `hydra-logs.txt` |
-| **Report issue** | opens a new issue form on `github.com/Kheopsian/Hydranos` (see [[Operating Hydranos|Operating-Hydranos]]) |
+| **Report issue** | opens a new issue form on `github.com/Kheopsian/Hydranos` (see [Operating Hydranos](Operating-Hydranos)) |
 
 2000 lines can cover only minutes on a busy instance: for older lines read `hydranos.log` (and its rotated files) or the console.
 

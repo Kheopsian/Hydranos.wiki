@@ -65,7 +65,7 @@ Each engine has a **role**, `race` or `hoard`. The role is a behaviour, not a na
 
 | | Role `race` | Role `hoard` |
 |---|---|---|
-| Purpose | churn: torrents that arrive, race in a young swarm, then leave (deleted or graduated), often on a fast, small disk | torrents that stay: a library seeded for months: built for very large catalogues (published measurement: ~293,000 torrents on 4.2, see [[Deployment Topologies|Deployment-Topologies#sizing]]) |
+| Purpose | churn: torrents that arrive, race in a young swarm, then leave (deleted or graduated), often on a fast, small disk | torrents that stay: a library seeded for months: built for very large catalogues (published measurement: ~293,000 torrents on 4.2, see [Deployment Topologies](Deployment-Topologies#sizing)) |
 | Trackers per announce pass | **every tracker of every tier**: the torrent stays in every swarm | stops at the **first tier that answers** (BEP 12 style) |
 | Re-announce | the tracker's `interval`, or its `min interval` when larger; 30 minutes without one; a wait under 60 s is raised to 60 s | the same |
 | "Unregistered torrent" retry | every 5 s for `registration_retry_minutes` (6 by default), while no tracker has accepted the torrent yet and it is still downloading | never |
@@ -109,10 +109,10 @@ An **extra engine** is any engine other than `race` and `hoard`. Typical reason:
 
 | Field | Meaning |
 |---|---|
-| **Id** | engine id: letters, digits, `-` and `_` only (e.g. `vpn1`); up to 12 characters keeps a managed WireGuard device named `wg-<id>`, a longer id gets a shortened name ([[Managed WireGuard|Managed-WireGuard#what-it-does]]) |
+| **Id** | engine id: letters, digits, `-` and `_` only (e.g. `vpn1`); up to 12 characters keeps a managed WireGuard device named `wg-<id>`, a longer id gets a shortened name ([Managed WireGuard](Managed-WireGuard#what-it-does)) |
 | **Role** (*how it behaves*) | `hoard` (default) or `race` |
 | **Listen port** | its own port, 1–65535. The form refuses a port held by a **running** engine only: an engine added but not yet started by a restart is not checked. If two engines end up with the same port, the later one is given the next free port at boot (warning `listen_port missing or taken: using a free one`), so pick distinct ports yourself |
-| **Interface** (*its tunnel, optional*) | network interface to pin every socket of the engine to (e.g. `wg1`), **Linux only**: elsewhere the field is greyed out (`Linux only`). The form accepts it only if `/sys/class/net/<name>/operstate` reads exactly `up`; some tunnel interfaces (WireGuard often does) report `unknown` and are refused: write the block by hand instead (below). For a tunnel that Hydranos brings up itself, see [[Managed WireGuard|Managed-WireGuard]] |
+| **Interface** (*its tunnel, optional*) | network interface to pin every socket of the engine to (e.g. `wg1`), **Linux only**: elsewhere the field is greyed out (`Linux only`). The form accepts it only if `/sys/class/net/<name>/operstate` reads exactly `up`; some tunnel interfaces (WireGuard often does) report `unknown` and are refused: write the block by hand instead (below). For a tunnel that Hydranos brings up itself, see [Managed WireGuard](Managed-WireGuard) |
 
 **Add** writes an `engine` block into `default.toml` and shows *The config changed. Engines are built at boot, so this takes a restart.* with **Restart now**. Nothing starts before the restart. The table under **This node** then shows the engine with its **Socket** state: **listening** or **not listening** (for example when the interface is down).
 
@@ -230,9 +230,9 @@ Default trap: when `max_connections` is missing, there is no cap (the shipped `d
 | **Encryption** (MSE/PE) | always on, no setting. Incoming: plaintext and encrypted both accepted. Outgoing: plaintext first, encrypted as fallback. `TYPHON_NO_MSE=1` disables the encrypted fallback. |
 | **Webseeds** (BEP 19) | per engine, `enable_webseed` (on when the key is missing). Fetched through the engine's interface, or its proxy. |
 | **BitTorrent v2** | v2-only `.torrent` files are supported (SHA-256 piece verification). Hybrid torrents are handled as v1 and announced under their v1 hash. A magnet carrying only a v2 hash is refused: add the `.torrent`. |
-| **UDP trackers** (BEP 15) | per engine, `enable_udp_trackers` (on when the key is missing); not announced behind a SOCKS5 proxy. See [[Trackers and Announces|Trackers-and-Announces]]. |
+| **UDP trackers** (BEP 15) | per engine, `enable_udp_trackers` (on when the key is missing); not announced behind a SOCKS5 proxy. See [Trackers and Announces](Trackers-and-Announces). |
 | **Local peer discovery** (LSD, BEP 14) | per engine, `enable_lsd`: on for race and off for hoard when the key is missing (the template says the same). Multicast `239.192.152.143:6771` and `[ff15::efc0:988f]:6771` on the engine's interface, about once a minute, each torrent at most every 5 minutes; only torrents that are downloading or have peers, never a private torrent. Off behind a SOCKS5 proxy. Read at the engine's start. |
-| **Scrape** (BEP 48, BEP 15) | only for torrents no tracker has answered for yet; other swarm counts come from announce answers. See [[Trackers and Announces|Trackers-and-Announces]]. |
+| **Scrape** (BEP 48, BEP 15) | only for torrents no tracker has answered for yet; other swarm counts come from announce answers. See [Trackers and Announces](Trackers-and-Announces). |
 
 Environment variables: [[Configuration: Environment Variables, CLI and Signals|Configuration-Environment-and-CLI]].
 

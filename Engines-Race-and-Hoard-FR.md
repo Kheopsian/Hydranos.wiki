@@ -65,7 +65,7 @@ Chaque moteur a un **rôle**, `race` ou `hoard`. Le rôle est un comportement, p
 
 | | Rôle `race` | Rôle `hoard` |
 |---|---|---|
-| Usage | le roulement : des torrents qui arrivent, font la course dans un essaim jeune, puis repartent (supprimés ou gradués), souvent sur un disque rapide et petit | les torrents qui restent : une bibliothèque seedée des mois : conçu pour de très gros catalogues (mesure publiée : ~293 000 torrents en 4.2, voir [[Topologies de déploiement|Deployment-Topologies-FR#dimensionnement]]) |
+| Usage | le roulement : des torrents qui arrivent, font la course dans un essaim jeune, puis repartent (supprimés ou gradués), souvent sur un disque rapide et petit | les torrents qui restent : une bibliothèque seedée des mois : conçu pour de très gros catalogues (mesure publiée : ~293 000 torrents en 4.2, voir [Topologies de déploiement](Deployment-Topologies-FR#dimensionnement)) |
 | Trackers par passe d'annonce | **tous les trackers de tous les paliers** : le torrent reste dans tous les essaims | s'arrête au **premier palier qui répond** (à la manière de BEP 12) |
 | Ré-annonce | l'`interval` du tracker, ou son `min interval` s'il est plus grand ; 30 minutes sans l'un ni l'autre ; une attente inférieure à 60 s est relevée à 60 s | pareil |
 | Nouvel essai sur « Unregistered torrent » | toutes les 5 s pendant `registration_retry_minutes` (6 par défaut), tant qu'aucun tracker n'a encore accepté le torrent et qu'il est encore en téléchargement | jamais |
@@ -109,10 +109,10 @@ Un **moteur supplémentaire** est tout moteur autre que `race` et `hoard`. Raiso
 
 | Champ | Signification |
 |---|---|
-| **Id** | identifiant de moteur : lettres, chiffres, `-` et `_` uniquement (p. ex. `vpn1`) ; jusqu'à 12 caractères, un périphérique WireGuard géré garde le nom `wg-<id>`, un identifiant plus long reçoit un nom raccourci ([[WireGuard géré|Managed-WireGuard-FR#ce-que-ça-fait]]) |
+| **Id** | identifiant de moteur : lettres, chiffres, `-` et `_` uniquement (p. ex. `vpn1`) ; jusqu'à 12 caractères, un périphérique WireGuard géré garde le nom `wg-<id>`, un identifiant plus long reçoit un nom raccourci ([WireGuard géré](Managed-WireGuard-FR#ce-que-ça-fait)) |
 | **Rôle** (*Role* ; *how it behaves*) | `hoard` (par défaut) ou `race` |
 | **Listen port** | son propre port, 1–65535. Le formulaire ne refuse qu'un port tenu par un moteur **en cours d'exécution** : un moteur ajouté mais pas encore démarré par un redémarrage n'est pas vérifié. Si deux moteurs se retrouvent avec le même port, le second reçoit le port libre suivant au démarrage (avertissement `listen_port missing or taken: using a free one`), choisissez donc vous-même des ports distincts |
-| **Interface** (*its tunnel, optional*) | interface réseau sur laquelle épingler toutes les sockets du moteur (p. ex. `wg1`), **Linux seulement** : ailleurs, le champ est grisé (**Linux seulement** (*Linux only*)). Le formulaire ne l'accepte que si `/sys/class/net/<name>/operstate` vaut exactement `up` ; certaines interfaces de tunnel (WireGuard souvent) indiquent `unknown` et sont refusées : écrivez alors le bloc à la main (plus bas). Pour un tunnel qu'Hydranos monte lui-même, voir [[WireGuard géré|Managed-WireGuard-FR]] |
+| **Interface** (*its tunnel, optional*) | interface réseau sur laquelle épingler toutes les sockets du moteur (p. ex. `wg1`), **Linux seulement** : ailleurs, le champ est grisé (**Linux seulement** (*Linux only*)). Le formulaire ne l'accepte que si `/sys/class/net/<name>/operstate` vaut exactement `up` ; certaines interfaces de tunnel (WireGuard souvent) indiquent `unknown` et sont refusées : écrivez alors le bloc à la main (plus bas). Pour un tunnel qu'Hydranos monte lui-même, voir [WireGuard géré](Managed-WireGuard-FR) |
 
 **Ajouter** (*Add*) écrit un bloc `engine` dans `default.toml` et affiche *The config changed. Engines are built at boot, so this takes a restart.* avec **Redémarrer maintenant** (*Restart now*). Rien ne démarre avant le redémarrage. Le tableau sous **This node** montre ensuite le moteur avec l'état de son **Socket** : **listening** ou **n'écoute pas** (*not listening*) (par exemple quand l'interface est tombée).
 
@@ -230,9 +230,9 @@ Piège des valeurs par défaut : quand `max_connections` manque, il n'y a pas de
 | **Chiffrement** (MSE/PE) | toujours actif, aucun réglage. En entrée : clair et chiffré acceptés tous les deux. En sortie : clair d'abord, chiffré en repli. `TYPHON_NO_MSE=1` désactive le repli chiffré. |
 | **Webseeds** (BEP 19) | par moteur, `enable_webseed` (actif quand la clé manque). Récupérés par l'interface du moteur, ou par son proxy. |
 | **BitTorrent v2** | les fichiers `.torrent` v2 seuls sont pris en charge (vérification des pièces en SHA-256). Les torrents hybrides sont traités comme v1 et annoncés sous leur hash v1. Un magnet ne portant qu'un hash v2 est refusé : ajoutez le `.torrent`. |
-| **Trackers UDP** (BEP 15) | par moteur, `enable_udp_trackers` (actif quand la clé manque) ; pas d'annonce derrière un proxy SOCKS5. Voir [[Trackers & annonces|Trackers-and-Announces-FR]]. |
+| **Trackers UDP** (BEP 15) | par moteur, `enable_udp_trackers` (actif quand la clé manque) ; pas d'annonce derrière un proxy SOCKS5. Voir [Trackers & annonces](Trackers-and-Announces-FR). |
 | **Découverte de pairs locaux** (LSD, BEP 14) | par moteur, `enable_lsd` : actif pour race et désactivé pour hoard quand la clé manque (le modèle dit la même chose). Multicast `239.192.152.143:6771` et `[ff15::efc0:988f]:6771` sur l'interface du moteur, environ une fois par minute, chaque torrent au plus toutes les 5 minutes ; seulement les torrents en téléchargement ou qui ont des pairs, jamais un torrent privé. Désactivé derrière un proxy SOCKS5. Lu au démarrage du moteur. |
-| **Scrape** (BEP 48, BEP 15) | seulement pour les torrents pour lesquels aucun tracker n'a encore répondu ; les autres compteurs d'essaim viennent des réponses d'annonce. Voir [[Trackers & annonces|Trackers-and-Announces-FR]]. |
+| **Scrape** (BEP 48, BEP 15) | seulement pour les torrents pour lesquels aucun tracker n'a encore répondu ; les autres compteurs d'essaim viennent des réponses d'annonce. Voir [Trackers & annonces](Trackers-and-Announces-FR). |
 
 Variables d'environnement : [[Config : environnement, CLI & signaux|Configuration-Environment-and-CLI-FR]].
 

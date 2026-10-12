@@ -167,7 +167,7 @@ Other ways to change a category:
 |---|---|
 | qBit `POST /api/v2/torrents/setCategory` | Label only, on **every copy** of each hash. No data move, no engine change, no check that the category exists. An empty `category` clears it. |
 | Workflow action **set category (files stay)** | Label only, on the matched copy. See [[Workflows]]. |
-| MCP `set_category` / `move_to_category` | Label only / with move. Both refuse an unknown category. See [[MCP Server|MCP-Server]]. |
+| MCP `set_category` / `move_to_category` | Label only / with move. Both refuse an unknown category. See [MCP Server](MCP-Server). |
 
 On rows coming from another node, both category entries are sent to the node that holds the torrent, which applies its own category of that name (its own mode and save path): see [[Nodes and Multiple Machines|Nodes-and-Multiple-Machines]].
 

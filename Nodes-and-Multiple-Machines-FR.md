@@ -23,7 +23,7 @@ Il existe deux façons d'ajouter un nœud :
 |---|---|---|
 | À utiliser pour | une machine Linux neuve sans rien d'installé | une instance qui tourne déjà (tout OS, Windows compris) |
 | Ce que vous tapez | une commande `curl … \| sh`, sur la nouvelle machine | nom, URL et clé API du nœud, sur le contrôleur |
-| Qui installe Hydranos | le script (Docker, un binaire avec une unité système, ou un binaire dans le home d'un utilisateur) | vous, au préalable ([[Docker|Docker-Install-FR]], [[Linux|Bare-Metal-Install-FR]], [[Windows|Windows-Install-FR]]) |
+| Qui installe Hydranos | le script (Docker, un binaire avec une unité système, ou un binaire dans le home d'un utilisateur) | vous, au préalable ([Docker](Docker-Install-FR), [Linux](Bare-Metal-Install-FR), [Windows](Windows-Install-FR)) |
 | Le contrôleur teste-t-il d'abord le nœud | non | oui, il refuse un nœud qui ne répond pas |
 
 ## Enrôler une nouvelle machine

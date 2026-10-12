@@ -277,7 +277,7 @@ On the Network tab (Config › **Advanced settings (default.toml)** › **Networ
 | Card | On Windows |
 |---|---|
 | **Direct** | The one to use with a system-wide VPN. There are no interface fields: **Interface per engine** shows `Pinning an engine to an interface is Linux-only: on this platform its peer connections would leave by the default route. Run your VPN client system-wide instead.` |
-| **WireGuard, managed by Hydranos** | Greyed out and not selectable, with `Managed WireGuard needs Linux. On this system, bring the tunnel up yourself and pick its interface in Direct mode.` The API refuses it with 409. The second half of that message does not apply on Windows (there is no interface to pick): run the WireGuard client system-wide instead. See [[Managed WireGuard|Managed-WireGuard]]. |
+| **WireGuard, managed by Hydranos** | Greyed out and not selectable, with `Managed WireGuard needs Linux. On this system, bring the tunnel up yourself and pick its interface in Direct mode.` The API refuses it with 409. The second half of that message does not apply on Windows (there is no interface to pick): run the WireGuard client system-wide instead. See [Managed WireGuard](Managed-WireGuard). |
 | **Gluetun** | Not refused, but do not pick it. It is meant for Hydranos running inside gluetun's network (Docker on Linux). A native `hydranos.exe` still leaves by the default route, while the kill switch reports every engine as covered (`inside gluetun's network: gluetun's firewall is the kill switch`). |
 | **SOCKS5 proxy**, **SOCKS5 + PROXY-v2 relay** | Nothing in them depends on the platform (not tested by the maintainer on Windows). |
 

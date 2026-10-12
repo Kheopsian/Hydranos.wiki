@@ -44,7 +44,7 @@ Ces chemins répondent **sans aucun identifiant** :
 | Chemin | Ce qu'il révèle ou fait |
 |---|---|
 | `GET /health` | statut, version, durée de fonctionnement, et par moteur : identifiant, nombre de torrents, s'il écoute, s'il est retenu par `start_paused` ou bloqué par le kill switch (avec la raison) |
-| `GET /metrics` | toutes les séries de [[Métriques Prometheus|Prometheus-Metrics-FR]] : identifiants de moteur, nombres de torrents, débits, mémoire, la version (`hydra_build_info`), et **le nom d'hôte de chaque tracker auquel vous annoncez** (`hydra_tracker_announces_total{engine,tracker,result}`, `hydra_tracker_errors_last_hour{engine,tracker,class}`) |
+| `GET /metrics` | toutes les séries de [Métriques Prometheus](Prometheus-Metrics-FR) : identifiants de moteur, nombres de torrents, débits, mémoire, la version (`hydra_build_info`), et **le nom d'hôte de chaque tracker auquel vous annoncez** (`hydra_tracker_announces_total{engine,tracker,result}`, `hydra_tracker_errors_last_hour{engine,tracker,class}`) |
 | `GET /api/startup` | totaux de torrents, par moteur pendant leur chargement |
 | `GET /api/setup`, `POST /api/setup` | état du premier démarrage et création du compte (protégée, voir la section suivante) |
 | `POST /api/login`, `POST /api/v2/auth/login`, `POST /api/v2/auth/logout` | connexion, et déconnexion du shim |

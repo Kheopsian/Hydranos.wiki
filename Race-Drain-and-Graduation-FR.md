@@ -167,7 +167,7 @@ Ce que fait un job `graduate` :
 |---|---|
 | `rolled back, the torrent is in race as before` | de retour sur race, fichiers remis en place |
 | `back in race, but these files did not move back: …` | de retour sur race ; les fichiers listés sont encore à la destination |
-| `ROLLBACK FAILED, re-add it by hand at <path>: …` | le moteur race a refusé de le reprendre : le torrent n'est dans aucun moteur, ses données sont sur le disque. Récupération : [[Jobs, actions groupées & déplacement|Jobs-and-Moving-Data-FR]] |
+| `ROLLBACK FAILED, re-add it by hand at <path>: …` | le moteur race a refusé de le reprendre : le torrent n'est dans aucun moteur, ses données sont sur le disque. Récupération : [Jobs, actions groupées & déplacement](Jobs-and-Moving-Data-FR) |
 
 (`race` désigne l'identifiant du moteur source.) Le drain ne casse jamais de hardlinks : un fichier lié ailleurs par hardlink (par exemple par un import *arr) qui doit être copié vers un autre système de fichiers fait échouer le job, qui revient alors en arrière. Le torrent reste sur race, et la passe suivante le choisit de nouveau.
 

@@ -32,7 +32,7 @@ Per-engine families have one sample per local engine, **extra engines included**
 | `hydra_seed_size_bytes` | gauge | `engine` | Size of the seeding torrents as trackers credit it (a cross-seed counts once per tracker). Absent until the first tracker pass (every 30 s). |
 | `hydra_announces_total` | counter | `engine`, `result` (`ok`, `failed`) | Announces since the process started. |
 | `hydra_tracker_announces_total` | counter | `engine`, `tracker`, `result` (`ok`, `failed`) | Announces per tracker host since the process started. |
-| `hydra_tracker_errors_last_hour` | gauge | `engine`, `tracker`, `class` | Failed announces per tracker host and error class over the last 60 minutes. Absent when there is none. `class` is one of 9 values: `rate_limited`, `timeout`, `invalid_passkey`, `unknown_torrent`, `dns`, `connect`, `http_error`, `udp_proxied`, `other` (see [[Trackers and Announces|Trackers-and-Announces#error-details-and-error-classes]]). |
+| `hydra_tracker_errors_last_hour` | gauge | `engine`, `tracker`, `class` | Failed announces per tracker host and error class over the last 60 minutes. Absent when there is none. `class` is one of 9 values: `rate_limited`, `timeout`, `invalid_passkey`, `unknown_torrent`, `dns`, `connect`, `http_error`, `udp_proxied`, `other` (see [Trackers and Announces](Trackers-and-Announces#error-details-and-error-classes)). |
 | `hydra_announce_in_flight` | gauge | `engine` | Announces out now. |
 | `hydra_announce_slots` | gauge | `engine` | Announces allowed out at once (the scheduler's concurrency). |
 | `hydra_announce_late` | gauge | `engine` | Torrents whose announce deadline passed more than 5 s ago. |

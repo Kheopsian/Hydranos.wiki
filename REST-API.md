@@ -131,7 +131,7 @@ Status: ✓ works · ◐ works with a caveat. Stub routes appear only in *Stubs 
 | `/api/torrents` | POST JSON | Add from exactly one of `torrent_path` (a file **on the Hydranos host**), `torrent_url` (fetched by Hydranos, through the daemon's way out) or `magnet_uri`; plus `category`, `save_path`, `tags`, `engine` or `mode`, `stopped`, `seed_mode` (or `skip_recheck`), `create_subfolder` (default `[daemon] create_torrent_folder`). Magnet → `202 {"info_hash","status":"resolving"}`, with `seed_mode` and `stopped` applied once resolved. Status codes: *Errors* above. | ◐ some refusals are 500 |
 | `/api/torrents/:info_hash` | DELETE | Remove. `?delete_files=true` deletes data; `?engine=` removes one copy, otherwise all. Files another torrent still reads are kept. | ✓ |
 | `/api/torrents/:info_hash/{files,torrent}` | GET | File list (`index`, `path`, `size`, `done`, `progress`, `priority`, plus `sequential`, `first_last_piece`, `complete`); the `.torrent` bytes from the store. | ✓ |
-| `/api/torrents/:info_hash/download-order` | GET, POST | New in 4.4. File priorities (`1`, `6`, `7`; `0` → 409), `sequential`, `first_last_piece` ([[Download order|Adding-Torrents-and-Existing-Data#download-order]]). | ✓ |
+| `/api/torrents/:info_hash/download-order` | GET, POST | New in 4.4. File priorities (`1`, `6`, `7`; `0` → 409), `sequential`, `first_last_piece` ([Download order](Adding-Torrents-and-Existing-Data#download-order)). | ✓ |
 | `/api/torrents/:info_hash/limits` | GET, POST | New in 4.4. Own speed caps `{"up_kib","down_kib"}` (0 = none), live and saved. | ✓ |
 | `/api/torrents/:info_hash/share-limits` | GET, POST | New in 4.4. Own `ratio_limit`, `seeding_time_limit`, `inactive_seeding_time_limit` (-2 = engine's, -1 = none). | ✓ |
 | `/api/torrents/:info_hash/trackers` | GET, POST | Read / edit. POST `{"op":"add"\|"remove","urls":[...]}`, `{"op":"replace","from","to"}` or `{"op":"set","tiers":[ ["u1"], ["u2"] ]}`. `.../add-tracker` takes `{"url"}`. | ✓ |
@@ -149,7 +149,7 @@ Status: ✓ works · ◐ works with a caveat. Stub routes appear only in *Stubs 
 | `/api/{hoard,race}/torrents/:info_hash/tags` | POST | `{"tags":[...]}` replaces the whole set. | ✓ |
 | `/api/{hoard,race}/torrents/:info_hash/{pause,resume}` | POST | Stop / start one torrent. | ✓ |
 | `/api/hoard/torrents/:info_hash/{pin,unpin}` | POST | Force download / stop forcing. | ✓ |
-| `/api/hoard/torrents/:info_hash/verify` | POST | Recheck (`?engine=` picks the copy), guarded ([[shared files|Adding-Torrents-and-Existing-Data#files-another-torrent-already-holds]]). | ✓ |
+| `/api/hoard/torrents/:info_hash/verify` | POST | Recheck (`?engine=` picks the copy), guarded ([shared files](Adding-Torrents-and-Existing-Data#files-another-torrent-already-holds)). | ✓ |
 | `/api/race/torrents/:info_hash/purge` | POST | Remove the copy in engine `race` **with its files** (files another torrent reads are kept); other copies untouched. `404 torrent not in race`. Extra race engines: `DELETE /api/torrents/:info_hash?engine=<id>`. | ✓ |
 | `/api/race/timeline/:info_hash`, `/api/trackers` | GET | Race timeline; Trackers tab table. | ✓ |
 
@@ -261,7 +261,7 @@ See [[Race Drain, Graduation and Seed Obligations|Race-Drain-and-Graduation]].
 | `/api/nodes/:name/rotate-key` | POST | New in 4.4 (node on 4.4). The node gets a new key, stored here and returned once; the old one is refused. 502 with the reason if the node refused (it keeps its old key). | ✓ |
 | `/api/auth/api-key/rotate`, `.../confirm` | POST | Node side of a rotation: a pending key (10 min) / adopt it, authenticated by that key (written to `[daemon] api_key`). | ✓ |
 | `/api/nodes/enrol`, `/api/nodes/register` | POST | One-time token + install command; called by the new machine with the token. | ✓ |
-| `/api/nodes/:name/{handoff,fetch,move-engine}` | POST | Push / pull / move between that node's engines (bodies: [[Nodes and Multiple Machines|Nodes-and-Multiple-Machines]]). | ✓ |
+| `/api/nodes/:name/{handoff,fetch,move-engine}` | POST | Push / pull / move between that node's engines (bodies: [Nodes and Multiple Machines](Nodes-and-Multiple-Machines)). | ✓ |
 | `/node/:name/open` | GET | Redirect to the node's UI with its key. | ✓ |
 | `/install.sh` | GET | Enrolment script (public). | ✓ |
 
@@ -321,7 +321,7 @@ Bodies: [`docs/API.md`](https://github.com/Kheopsian/Hydranos/blob/v4.4.0/docs/A
 | `/api/auth/password` | POST | `{"password"}` (8+ chars): stored hashed in `[auth] password_hash`. | ✓ |
 | `/api/settings` | GET, POST | Whole config as JSON, **secrets included** / `{"changes":[{"section","key","value"}]}` edits existing keys only, except the live engine keys of `[race]`/`[hoard]` (rates, choker, queue, share limits; `enable_lsd` at next start), created when absent. Answers `applied_live`, `restart_required`. | ✓ |
 | `/api/settings/reset` | POST | Reset to defaults (keeps login, key, data dir). | ✓ |
-| `/api/settings/restart`, `/api/restart` | POST | Answer, then stop cleanly (as on SIGTERM: `stopped` to trackers, resume data flushed) and exit with code **75** for the supervisor to restart ([[Operating Hydranos|Operating-Hydranos]]). | ✓ |
+| `/api/settings/restart`, `/api/restart` | POST | Answer, then stop cleanly (as on SIGTERM: `stopped` to trackers, resume data flushed) and exit with code **75** for the supervisor to restart ([Operating Hydranos](Operating-Hydranos)). | ✓ |
 | `/api/fs/browse?path=` | GET | List folders on the Hydranos host. | ✓ |
 | `/api/update-check` | GET | New release available. | ✓ |
 
@@ -332,7 +332,7 @@ A forgotten password: `hydranos reset-password` on the host ([[Security and Acce
 | Route | Method | Purpose | Status |
 |---|---|---|---|
 | `/health` | GET | Public. `status` `healthy` (200), `degraded` (200: an engine without a listener, held by `start_paused` or blocked by the kill switch), `unhealthy` (**503**: the store does not answer, or no online engine listens), `starting` (200); plus `checks` and `problems`. | ✓ |
-| `/metrics` | GET | Public, Prometheus, per engine (series: [[Prometheus Metrics|Prometheus-Metrics]]). | ✓ |
+| `/metrics` | GET | Public, Prometheus, per engine (series: [Prometheus Metrics](Prometheus-Metrics)). | ✓ |
 | `/api/startup` | GET | Public. `{"ready","phase","total","restored","engines","uptime"}` (*While Hydranos starts*). | ✓ |
 | `/api/status` | GET | Header and Overview figures. | ✓ |
 | `/api/events` | GET | SSE stream of status snapshots. Ends itself when the daemon stops. | ✓ |
@@ -353,7 +353,7 @@ These routes answer but do not do what their name says:
 
 | Route | What it answers | Use instead |
 |---|---|---|
-| `GET /api/hoard/download-slots` | The configured `active_downloads` and zeros. | `active_downloads` in the config, read live ([[Queue, Share and Speed Limits|Queue-Share-and-Speed-Limits]]). |
+| `GET /api/hoard/download-slots` | The configured `active_downloads` and zeros. | `active_downloads` in the config, read live ([Queue, Share and Speed Limits](Queue-Share-and-Speed-Limits)). |
 | `GET /api/arr-cleanup/scan` | An empty scan (`"candidates":null,"count":0`). | — |
 
 **Routes removed in 4.4.** They were stubs up to 4.3 (a success-shaped answer that did nothing) and no screen called them. A removed path answers `404`; a removed method on a path that keeps its `GET` answers `405`; the 3.x routes answer `410` with a body naming the replacement.

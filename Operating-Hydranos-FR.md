@@ -79,7 +79,7 @@ Un arrêt prend au plus environ 5 s (vidange) + 5 s (départs) + `HYDRANOS_STOP_
 | Superviseur | Réglage | Valeur livrée | À régler sur |
 |---|---|---|---|
 | Docker Compose | `stop_grace_period` | `150s` dans le fichier compose du dépôt | `HYDRANOS_STOP_TIMEOUT` + 10 s ou plus |
-| `docker run` / Unraid | `--stop-timeout` | 10 s par défaut dans Docker (installation de nœud par `install.sh` : `150`) | idem ; [[Docker|Docker-Install-FR]] utilise `150` |
+| `docker run` / Unraid | `--stop-timeout` | 10 s par défaut dans Docker (installation de nœud par `install.sh` : `150`) | idem ; [Docker](Docker-Install-FR) utilise `150` |
 | systemd | `TimeoutStopSec` | `150` dans `packaging/hydranos.service` | idem |
 | Windows | `HYDRANOS_STOP_TIMEOUT` lui-même (120 s par défaut) | — | quittez depuis la zone de notification avant d'éteindre Windows (à la déconnexion ou à l'arrêt, Windows n'accorde que quelques secondes) ; jamais avec **Fin de tâche** (End task) |
 
@@ -158,7 +158,7 @@ Hydranos n'a pas de fonction de sauvegarde en 4.4 (ni bouton, ni endpoint, ni co
 | `default.toml` (le fichier de configuration) | moteurs, ports, réglages par tracker, mode réseau, kill switch, `api_key`, `password_hash` de l'admin, `data_dir` | haute | à la main seulement |
 | `<data dir>/hydra.db` (+ `hydra.db-wal`, `hydra.db-shm`) | le **store** : chaque `.torrent`, les catégories, les tags, l'intention d'arrêt, les workflows, les flux et règles RSS, les nœuds, les jobs, les compteurs cumulés des torrents retirés | **critique** | **non** : c'est la seule copie des métadonnées, et Hydranos ne peut pas la reconstruire à partir des données sur disque (une installation mise à jour depuis la 3.x peut aussi garder des copies des `.torrent` dans `<data dir>/uploads/`, réimportées au démarrage : sauvegardez-le aussi) |
 | `<config dir>/<engine id>/state.db` (+ `-wal`, `-shm`), un par moteur | l'**état de reprise** du moteur : quels torrents le moteur détient, chemins de sauvegarde, pièces vérifiées, compteurs, listes de trackers modifiées, temps de seed | **critique** | **non** : un moteur charge sa liste de torrents depuis ce fichier ; sans lui, le moteur démarre vide |
-| `<data dir>/wireguard/` | fichiers `.conf` du fournisseur pour [[WireGuard géré|Managed-WireGuard-FR]] (ils contiennent la clé privée du tunnel) | haute si vous l'utilisez | auprès de votre fournisseur VPN |
+| `<data dir>/wireguard/` | fichiers `.conf` du fournisseur pour [WireGuard géré](Managed-WireGuard-FR) (ils contiennent la clé privée du tunnel) | haute si vous l'utilisez | auprès de votre fournisseur VPN |
 | `<config dir>/<engine id>/resume/` | anciens fichiers de reprise par torrent, importés une seule fois dans un `state.db` vide | faible | inutile une fois que `state.db` existe |
 | `<data dir>/bench.db` | historique de l'onglet **Performances** (**Benchmark**) | faible | recréé vide |
 | `hydranos.log` (+ `.1` à `.4`) | le journal, avec rotation à 128 Mio | aucune | — |
@@ -170,7 +170,7 @@ Hydranos n'a pas de fonction de sauvegarde en 4.4 (ni bouton, ni endpoint, ni co
 | Plateforme | Dossier de configuration (config, dossiers des moteurs, journal) | Dossier de données (`hydra.db`, `bench.db`) |
 |---|---|---|
 | Docker | `/config` (votre dossier hôte monté à cet endroit) | `/config` |
-| Linux, `packaging/install.sh` ou les étapes de [[Linux (bare metal)|Bare-Metal-Install-FR]] | `/etc/hydranos` (donc `/etc/hydranos/race/state.db`, `/etc/hydranos/hoard/state.db`) | `/var/lib/hydranos` |
+| Linux, `packaging/install.sh` ou les étapes de [Linux (bare metal)](Bare-Metal-Install-FR) | `/etc/hydranos` (donc `/etc/hydranos/race/state.db`, `/etc/hydranos/hoard/state.db`) | `/var/lib/hydranos` |
 | Linux, binaire lancé avec un fichier `--config` qui n'existait pas encore | le dossier de ce fichier | `<that folder>/data` |
 | Windows, lancé avec `--config C:\Hydranos\default.toml` qui n'existait pas encore | `C:\Hydranos` | `C:\Hydranos\data` |
 | Windows, `default.toml` placé là par vous à partir du modèle livré | `C:\Hydranos` | `\config` sur le lecteur courant (le modèle indique `data_dir = "/config"`) |

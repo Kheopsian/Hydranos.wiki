@@ -82,20 +82,20 @@ Hydranos reads `default.toml` **once, at startup**. After that, the file is re-r
 | What you change | Takes effect |
 |---|---|
 | Anything, by editing the file by hand | **At the next restart**, or as soon as Hydranos itself writes the file (any of the saves listed above reloads the whole file, your edit included, except **Reset to defaults**, which replaces the file with the template and keeps your version only in its `.bak-reset-` backup). Edit, save, then restart Hydranos. |
-| `[race]`/`[hoard]` `upload_rate_limit`, `download_rate_limit`, `choking`, `max_uploads_per_torrent`, `peer_timeout`, `active_downloads`, `queueing`, `active_seeds`, `active_limit`, the slow-torrent keys and the share limits (web editor) | **Immediately**, on the running engines. The UI says "Applied live, no restart needed": [[Queue, Share and Speed Limits|Queue-Share-and-Speed-Limits]]. |
+| `[race]`/`[hoard]` `upload_rate_limit`, `download_rate_limit`, `choking`, `max_uploads_per_torrent`, `peer_timeout`, `active_downloads`, `queueing`, `active_seeds`, `active_limit`, the slow-torrent keys and the share limits (web editor) | **Immediately**, on the running engines. The UI says "Applied live, no restart needed": [Queue, Share and Speed Limits](Queue-Share-and-Speed-Limits). |
 | Other `[race]` and `[hoard]` keys (web editor) | At the next restart. The UI says "Settings changed, restart the engines to apply."; restarting the engines means restarting Hydranos. |
-| Network mode and engine network keys (**Network** sub-tab) | Only when the answer says a restart is needed (a running engine was started with other network keys, or the kill switch now blocks other engines): [[Networking|Networking-Modes]]. |
-| `[daemon] egress`, `bind_interface`, `kill_switch`, `[proxy]`, `allow_direct` (Network sub-tab, daemon card) | For the daemon's own requests, at the next request it sends. For the engines (`kill_switch`, `allow_direct`), only after a restart when the answer says one is needed: [[VPN and Egress|VPN-and-Egress]]. |
-| Adding or removing an engine (**Nodes** › **This node**) | At the next restart. A removal is refused while the engine still holds torrents; an empty engine that was removed keeps its listener until then: [[Engines: Race and Hoard|Engines-Race-and-Hoard]]. |
+| Network mode and engine network keys (**Network** sub-tab) | Only when the answer says a restart is needed (a running engine was started with other network keys, or the kill switch now blocks other engines): [Networking](Networking-Modes). |
+| `[daemon] egress`, `bind_interface`, `kill_switch`, `[proxy]`, `allow_direct` (Network sub-tab, daemon card) | For the daemon's own requests, at the next request it sends. For the engines (`kill_switch`, `allow_direct`), only after a restart when the answer says one is needed: [VPN and Egress](VPN-and-Egress). |
+| Adding or removing an engine (**Nodes** › **This node**) | At the next restart. A removal is refused while the engine still holds torrents; an empty engine that was removed keeps its listener until then: [Engines: Race and Hoard](Engines-Race-and-Hoard). |
 | `[daemon] api_host`, `api_port`, `data_dir` | At the next restart. |
-| `[daemon] api_key` | **Immediately** when saved from the web UI, although the UI asks for a full restart. Every client still using the old key loses access at once: [[Security and Access|Security-and-Access]]. |
+| `[daemon] api_key` | **Immediately** when saved from the web UI, although the UI asks for a full restart. Every client still using the old key loses access at once: [Security and Access](Security-and-Access). |
 | `[daemon] update_check_disabled`, `[auth]`, `[mcp] allow_destructive`, `[dedup] enabled` | Immediately when written through the web UI or API. The **Duplicate data** card restarts Hydranos anyway. |
 | `[race_drain]` `enabled`, `high_watermark_pct`, `low_watermark_pct` | At the next drain pass (no restart needed, although the UI asks for one). |
 | `[race_drain]` `add_block_enabled`, `reserve_free_gb` | At the next torrent added. |
 | `[race_drain] check_interval_seconds` | At the next restart. |
 | `[vpn_speedtest]` | At the next wake of the periodic test (read live, although the UI asks for a restart). |
 | Tracker host tables, from the **Trackers** tab | Immediately. Passkeys and announce IP family are pushed to the running announcers; minimum seed hours apply at the next drain pass. |
-| A live listen-port change (`POST /api/race/listen-port`, `/api/hoard/listen-port`, `/api/engines/:id/listen-port`) | Moves the TCP listener and the uTP socket at once, and is **saved** in the engine's section: [[Networking|Networking-Modes]]. |
+| A live listen-port change (`POST /api/race/listen-port`, `/api/hoard/listen-port`, `/api/engines/:id/listen-port`) | Moves the TCP listener and the uTP socket at once, and is **saved** in the engine's section: [Networking](Networking-Modes). |
 
 **Apply & restart** (and the restart after **Reset to defaults** or the **Duplicate data** card) stops Hydranos the same clean way as `SIGTERM` (departures sent to the trackers, resume state saved), then exits with code **75** so that the supervisor starts it again: a Docker container with `restart: unless-stopped`, the shipped `hydranos.service` (`Restart=on-failure`) and the node enrolment unit (`Restart=always`) all do. On Windows, Hydranos starts its successor itself before leaving. A binary started by hand in a shell stays stopped. Details: [[Operating Hydranos|Operating-Hydranos]] and [[Configuration: Environment Variables, CLI and Signals|Configuration-Environment-and-CLI]].
 
@@ -105,14 +105,14 @@ Hydranos reads `default.toml` **once, at startup**. After that, the file is re-r
 
 | Sub-tab | Sections shown |
 |---|---|
-| **Network** | Not a key list: a form that writes `[network] mode` and that mode's keys (`listen_port`, `bind_interface`, `enable_ipv6`, the SOCKS5, PROXY-v2 and gluetun keys) to `[race]` and `[hoard]`, only `listen_port` and `bind_interface` to each extra engine (which inherits the rest), and removes the keys of the other modes everywhere; its WireGuard part writes each engine's `wireguard_*` keys, extra engines included; its daemon card writes `[daemon] egress`, `bind_interface`, `kill_switch`, `[proxy]` and `allow_direct`: [[Networking|Networking-Modes]], [[VPN and Egress|VPN-and-Egress]]. |
+| **Network** | Not a key list: a form that writes `[network] mode` and that mode's keys (`listen_port`, `bind_interface`, `enable_ipv6`, the SOCKS5, PROXY-v2 and gluetun keys) to `[race]` and `[hoard]`, only `listen_port` and `bind_interface` to each extra engine (which inherits the rest), and removes the keys of the other modes everywhere; its WireGuard part writes each engine's `wireguard_*` keys, extra engines included; its daemon card writes `[daemon] egress`, `bind_interface`, `kill_switch`, `[proxy]` and `allow_direct`: [Networking](Networking-Modes), [VPN and Egress](VPN-and-Egress). |
 | **General** | `[daemon]` |
 | **Session Race** | `[race]`, `[race_drain]` |
 | **Session Hoard** | `[hoard]` |
 | **Trackers & Network** | `[announce_passkeys]`, `[announce_ip_modes]` |
 | **Maintenance** | `[vpn_speedtest]` (`enabled`, `iperf3_server` only, see below) |
 | **Other** | every other section present in the file: `[auth]`, and `[dedup]`, `[mcp]`, `[network]`, `[proxy]`, `[rss]`, `[announce_min_seed_hours]`, `[announce_muted]`, `[announce_hidden]` when they exist |
-| **Import** | the **Import from another client** wizard: [[Migrating from qBittorrent|Migrating-from-qBittorrent]] |
+| **Import** | the **Import from another client** wizard: [Migrating from qBittorrent](Migrating-from-qBittorrent) |
 
 Apart from **Network** and **Import**, a sub-tab appears only if one of its sections exists in the file. `listen_port`, `bind_interface`, `enable_ipv6`, `allow_direct` and the proxy and announce keys of `[race]`/`[hoard]` are hidden from **Session Race** and **Session Hoard**: the **Network** sub-tab owns them. The `gluetun_*` and `wireguard_*` keys are not hidden: the Network sub-tab writes them, but they still show (and can be edited) in both sub-tabs. That hiding applies to `[race]`/`[hoard]` only: `[daemon] egress`, `bind_interface`, `kill_switch` show under **General**, and `[proxy]` under **Other** (with a description left from 3.x, "used by the orchestrator (public IP + speedtest)"; the section is the daemon's own proxy). Every key and section of the startup warning list below is hidden. Top-level keys (`auto_port_forward`) and engine blocks are never shown; engine blocks are managed from **Nodes** › **This node** › **+ Add an engine**.
 
@@ -153,22 +153,22 @@ Status: **read** = every key does something (exceptions named); **ignored** = no
 
 | Section | What it is | Status | Reference page |
 |---|---|---|---|
-| top-level `auto_port_forward` | NAT-PMP/UPnP mapping of the listen ports | read | [[Global|Configuration-Global]] |
-| `[daemon]` | web/API address and port, API key, data dir, the daemon's own way out (`egress`, `bind_interface`, `kill_switch`) | read (`agent_token` named at startup) | [[Global|Configuration-Global]], [[VPN and Egress|VPN-and-Egress]] |
-| `[auth]` | admin account | read | [[Global|Configuration-Global]] |
-| `[network]` | `mode`: the mode the **Network** sub-tab saved (`direct`, `wireguard`, `gluetun`, `socks5`, `proxy_v2`) | read | [[Networking|Networking-Modes]] |
-| `[proxy]` | SOCKS5 proxy for the daemon's own requests (`egress = "proxy"`) | read | [[VPN and Egress|VPN-and-Egress]] |
-| `[mcp]` | MCP server permissions | read | [[Global|Configuration-Global]] |
-| `[dedup]` | link duplicate payload on add; `path_collision` | read | [[Global|Configuration-Global]] |
-| `[rss]` | RSS worker switch and feed defaults; not in the template | read | [[RSS and Automatic Downloads|RSS-and-Automatic-Downloads]] |
-| `[announce_passkeys]`, `[announce_ip_modes]`, `[announce_min_seed_hours]`, `[announce_muted]`, `[announce_hidden]` | per-tracker host tables | read | [[Global|Configuration-Global]] |
-| `[vpn_speedtest]` | iperf3 speed test, on demand or periodic | read | [[Global|Configuration-Global]] |
-| `[bench]` | benchmark recording | ignored, named at startup | [[Global|Configuration-Global]] |
-| `[metrics]`, `[peer_intel]`, `[arr_cleanup]`, `[notify]` | 3.x sections, not in the template | ignored, named at startup, hidden from the editor | [[Global|Configuration-Global]] |
-| `[race]`, `[hoard]` | the two built-in engines, their queue, share limits, speed caps and network keys | read, except `inactivity_timeout` and `announce_rate_limit` | [[Engines|Configuration-Engines]], [[Queue, Share and Speed Limits|Queue-Share-and-Speed-Limits]] |
-| engine blocks (and the legacy `agent` blocks) | extra engines | read (`token`, `tls_ca`, an `engine` sub-block and a non-empty `addr` are named at startup; a block with `addr` is skipped) | [[Engines|Configuration-Engines]] |
-| `[race_drain]` | automatic freeing of race volumes | read (`min_age_minutes` named at startup) | [[Engines|Configuration-Engines]] |
-| `[race.custom_choking]`, `[hoard.disk_slots]` | 3.x choking strategy, per-disk seed slots; no longer in the template | ignored, named at startup | [[Engines|Configuration-Engines]] |
+| top-level `auto_port_forward` | NAT-PMP/UPnP mapping of the listen ports | read | [Global](Configuration-Global) |
+| `[daemon]` | web/API address and port, API key, data dir, the daemon's own way out (`egress`, `bind_interface`, `kill_switch`) | read (`agent_token` named at startup) | [Global](Configuration-Global), [VPN and Egress](VPN-and-Egress) |
+| `[auth]` | admin account | read | [Global](Configuration-Global) |
+| `[network]` | `mode`: the mode the **Network** sub-tab saved (`direct`, `wireguard`, `gluetun`, `socks5`, `proxy_v2`) | read | [Networking](Networking-Modes) |
+| `[proxy]` | SOCKS5 proxy for the daemon's own requests (`egress = "proxy"`) | read | [VPN and Egress](VPN-and-Egress) |
+| `[mcp]` | MCP server permissions | read | [Global](Configuration-Global) |
+| `[dedup]` | link duplicate payload on add; `path_collision` | read | [Global](Configuration-Global) |
+| `[rss]` | RSS worker switch and feed defaults; not in the template | read | [RSS and Automatic Downloads](RSS-and-Automatic-Downloads) |
+| `[announce_passkeys]`, `[announce_ip_modes]`, `[announce_min_seed_hours]`, `[announce_muted]`, `[announce_hidden]` | per-tracker host tables | read | [Global](Configuration-Global) |
+| `[vpn_speedtest]` | iperf3 speed test, on demand or periodic | read | [Global](Configuration-Global) |
+| `[bench]` | benchmark recording | ignored, named at startup | [Global](Configuration-Global) |
+| `[metrics]`, `[peer_intel]`, `[arr_cleanup]`, `[notify]` | 3.x sections, not in the template | ignored, named at startup, hidden from the editor | [Global](Configuration-Global) |
+| `[race]`, `[hoard]` | the two built-in engines, their queue, share limits, speed caps and network keys | read, except `inactivity_timeout` and `announce_rate_limit` | [Engines](Configuration-Engines), [Queue, Share and Speed Limits](Queue-Share-and-Speed-Limits) |
+| engine blocks (and the legacy `agent` blocks) | extra engines | read (`token`, `tls_ca`, an `engine` sub-block and a non-empty `addr` are named at startup; a block with `addr` is skipped) | [Engines](Configuration-Engines) |
+| `[race_drain]` | automatic freeing of race volumes | read (`min_age_minutes` named at startup) | [Engines](Configuration-Engines) |
+| `[race.custom_choking]`, `[hoard.disk_slots]` | 3.x choking strategy, per-disk seed slots; no longer in the template | ignored, named at startup | [Engines](Configuration-Engines) |
 
 ## Defaults that change when a key is missing
 
@@ -197,8 +197,8 @@ Several keys have one value in the shipped template and a different one in the c
 | `[race_drain] high_watermark_pct`, `low_watermark_pct` | `95`, `85` | `0`, `0` (never leave them out with the drain on) |
 | `[race_drain] add_block_enabled` | not in the template | `false` |
 | `[dedup] enabled` | not in the template | **`true`**: an incoming torrent is linked onto identical data already held |
-| `[dedup] path_collision` | not in the template | `isolate` ([[Adding Torrents|Adding-Torrents-and-Existing-Data#files-another-torrent-already-holds]]) |
-| `[daemon] egress`, `kill_switch` | commented out | `auto`; kill switch armed in every network mode but Direct ([[VPN and Egress|VPN-and-Egress]]) |
+| `[dedup] path_collision` | not in the template | `isolate` ([Adding Torrents](Adding-Torrents-and-Existing-Data#files-another-torrent-already-holds)) |
+| `[daemon] egress`, `kill_switch` | commented out | `auto`; kill switch armed in every network mode but Direct ([VPN and Egress](VPN-and-Egress)) |
 | `[network] mode` | not in the template | deduced from the engine keys, as before 4.4 |
 | `[rss] enabled`, `refresh_minutes`, `max_articles` | not in the template | `true`, `30`, `200` |
 | `[vpn_speedtest] enabled` | `true` | **`false`** |
@@ -225,20 +225,20 @@ The warning is never fatal and the key stays in the file (a rollback to 3.x stil
 
 | Key (location as the warning writes it) | Use instead |
 |---|---|
-| `daemon.agent_token` | nothing; nodes use API keys, enrol with `install.sh --register-to <url> --token <token>`: [[Nodes and Multiple Machines|Nodes-and-Multiple-Machines]] |
-| an `agent` or `engine` block's non-empty `addr` (the block is skipped), `token`, `tls_ca` (the warning names the block by its TOML header, then its name or position, then the key: second example above) | the same enrolment; history: [[Upgrading from 3.x|Upgrading-from-3x]] |
-| an `agent.engine` sub-block (3.x per-agent override) | the `session` sub-table of the block: [[Configuration: Engines and Race Drain|Configuration-Engines]] |
-| `race.listen_interfaces`, `hoard.listen_interfaces` (and in a block's `session`) | `bind_interface = "<interface name>"`: [[VPN and Egress|VPN-and-Egress]] |
+| `daemon.agent_token` | nothing; nodes use API keys, enrol with `install.sh --register-to <url> --token <token>`: [Nodes and Multiple Machines](Nodes-and-Multiple-Machines) |
+| an `agent` or `engine` block's non-empty `addr` (the block is skipped), `token`, `tls_ca` (the warning names the block by its TOML header, then its name or position, then the key: second example above) | the same enrolment; history: [Upgrading from 3.x](Upgrading-from-3x) |
+| an `agent.engine` sub-block (3.x per-agent override) | the `session` sub-table of the block: [Configuration: Engines and Race Drain](Configuration-Engines) |
+| `race.listen_interfaces`, `hoard.listen_interfaces` (and in a block's `session`) | `bind_interface = "<interface name>"`: [VPN and Egress](VPN-and-Egress) |
 | `file_pool_size` (same places) | `aio_threads` |
-| `race.custom_choking` / `hoard.custom_choking` | `choking = true` and `max_uploads_per_torrent`: [[Queue, Share and Speed Limits|Queue-Share-and-Speed-Limits]] |
+| `race.custom_choking` / `hoard.custom_choking` | `choking = true` and `max_uploads_per_torrent`: [Queue, Share and Speed Limits](Queue-Share-and-Speed-Limits) |
 | `hoard.disk_slots` / `race.disk_slots` | nothing; stop torrents yourself if a disk must rest |
-| `[bench]` | nothing; recording and its retention are built in: [[Monitoring and Logs|Monitoring-and-Logs]] |
-| `[metrics]` | nothing; `/metrics` is always served: [[Prometheus Metrics|Prometheus-Metrics]] |
+| `[bench]` | nothing; recording and its retention are built in: [Monitoring and Logs](Monitoring-and-Logs) |
+| `[metrics]` | nothing; `/metrics` is always served: [Prometheus Metrics](Prometheus-Metrics) |
 | `[peer_intel]` | nothing |
 | `[arr_cleanup]` | the *arr's own completed-download handling |
-| `[notify]` | a workflow with a webhook action: [[Workflows|Workflows]] |
-| `race_drain.min_age_minutes` | the tracker's **Minimum seed** on the **Trackers** tab: [[Race Drain|Race-Drain-and-Graduation]] |
-| category fields `placement`, `agents`, `strategy`, `min_free_bytes` (in the store, not the file; one line per field, naming the categories, e.g. ``config: category field `strategy` (in films, series) is ignored: …``) | `engine=` when adding, or **Move to engine** afterwards: [[Categories and Routing|Categories-and-Routing]] |
+| `[notify]` | a workflow with a webhook action: [Workflows](Workflows) |
+| `race_drain.min_age_minutes` | the tracker's **Minimum seed** on the **Trackers** tab: [Race Drain](Race-Drain-and-Graduation) |
+| category fields `placement`, `agents`, `strategy`, `min_free_bytes` (in the store, not the file; one line per field, naming the categories, e.g. ``config: category field `strategy` (in films, series) is ignored: …``) | `engine=` when adding, or **Move to engine** afterwards: [Categories and Routing](Categories-and-Routing) |
 
 Two keys get **no** warning, because a later version may read them:
 

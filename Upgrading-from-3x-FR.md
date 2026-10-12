@@ -38,18 +38,18 @@ flowchart LR
 
 | 3.x | 4.4 |
 |---|---|
-| Démon Go (le « front ») + processus moteur Rust via un socket unix | Un seul processus Rust `hydranos` ; les moteurs tournent à l'intérieur. Voir [[Architecture|Architecture-FR]]. |
-| Agents gRPC, `--agent-only`, `--front-only`, `--agent-addr`, `--agent-token`, TLS des agents | **Nœuds** : des instances Hydranos complètes ajoutées par URL + clé API, ou enrôlées avec un jeton à usage unique. Voir [[Nœuds & plusieurs machines|Nodes-and-Multiple-Machines-FR]]. |
+| Démon Go (le « front ») + processus moteur Rust via un socket unix | Un seul processus Rust `hydranos` ; les moteurs tournent à l'intérieur. Voir [Architecture](Architecture-FR). |
+| Agents gRPC, `--agent-only`, `--front-only`, `--agent-addr`, `--agent-token`, TLS des agents | **Nœuds** : des instances Hydranos complètes ajoutées par URL + clé API, ou enrôlées avec un jeton à usage unique. Voir [Nœuds & plusieurs machines](Nodes-and-Multiple-Machines-FR). |
 | Un processus moteur Typhon séparé par moteur | Moteurs intégrés au processus (`[race]`, `[hoard]`, plus les moteurs supplémentaires). |
 | Usurpation de client (`[announce_clients]`, peer id / user agent par tracker) | Supprimée. Hydranos annonce toujours sous sa propre identité. Une migration unique arrête les torrents concernés (voir plus bas). |
-| WireGuard géré | Réimplémenté en 4.4, Linux uniquement : mode réseau **WireGuard, managed by Hydranos**, un tunnel par moteur à partir du `.conf` de votre fournisseur. Voir [[WireGuard géré|Managed-WireGuard-FR]]. |
+| WireGuard géré | Réimplémenté en 4.4, Linux uniquement : mode réseau **WireGuard, managed by Hydranos**, un tunnel par moteur à partir du `.conf` de votre fournisseur. Voir [WireGuard géré](Managed-WireGuard-FR). |
 | Sous-commande `hydra set-listen-port` | `POST /api/race/listen-port`, `POST /api/hoard/listen-port` ou `POST /api/engines/:id/listen-port` (rebind à chaud, enregistré dans la config). |
-| `hydra hash-password` / `hydra reset-password` | `hydranos hash-password <password>` et `hydranos reset-password <password> [path/to/default.toml]` (depuis la 4.4). Voir [[Sécurité & accès|Security-and-Access-FR]]. |
+| `hydra hash-password` / `hydra reset-password` | `hydranos hash-password <password>` et `hydranos reset-password <password> [path/to/default.toml]` (depuis la 4.4). Voir [Sécurité & accès](Security-and-Access-FR). |
 | `hoard_pinned.json` | Déjà remplacé en 3.x par la colonne `pinned` du store ; le fichier n'est pas lu. |
 | Fichiers `.torrent` dans `<data_dir>/uploads/` | Les octets des `.torrent` sont dans le store (`hydra.db`). À chaque démarrage, `uploads/` est consulté pour tout torrent dont la metainfo manque encore dans le store ; une fois que tout est dans le store, plus rien n'y est lu. |
 | Avant 3.94.0 uniquement : JSON de reprise par torrent dans `<engine>/resume/` | Un `state.db` SQLite par moteur (la 3.94.0 et les suivantes l'utilisent déjà) ; le JSON est importé une fois puis n'est plus écrit (sauf si `TYPHON_RESUME_JSON=1` le garde en miroir, ou si `TYPHON_STATE_DB=0` garde le moteur sur le JSON seul). |
 | Trackers UDP : annoncés depuis la 3.56.0 ; cassés de la 4.0 à la 4.2 (confiés au client HTTP, en échec à chaque passage) | Rétablis en 4.3.0, activés par défaut (`enable_udp_trackers = true` par `[race]`/`[hoard]`). |
-| `placement`, `agents`, `strategy`, `min_free_bytes` de catégorie | Conservés dans la catégorie enregistrée pour faire l'aller-retour, lus par rien, et cités dans un avertissement à chaque démarrage. Une catégorie ne route que sur son **Mode**. Voir [[Catégories & routage|Categories-and-Routing-FR]]. |
+| `placement`, `agents`, `strategy`, `min_free_bytes` de catégorie | Conservés dans la catégorie enregistrée pour faire l'aller-retour, lus par rien, et cités dans un avertissement à chaque démarrage. Une catégorie ne route que sur son **Mode**. Voir [Catégories & routage](Categories-and-Routing-FR). |
 | Nom `hydra` : binaire, image `ghcr.io/kheopsian/hydra`, `/opt/hydra`, unité `hydra`, variables d'environnement `HYDRA_*` | Renommés en 4.1.0 : `hydranos`, `ghcr.io/kheopsian/hydranos`, `/opt/hydranos`, unité `hydranos`, `HYDRANOS_*`. **Les anciens noms `HYDRA_*` ne sont pas lus.** Les variables d'environnement `TYPHON_*` ont gardé leur nom. |
 | Deux binaires dans l'image Docker (`hydra` + `hydra-engine`) | Un seul binaire de démon, `hydranos`, dans l'image et dans les archives (les archives y ajoutent l'outil de mise à jour `hydranos-update`) ; plus de `hydranos-engine` en 4.4. |
 

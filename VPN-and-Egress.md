@@ -19,7 +19,7 @@ For anyone who wants Hydranos traffic to go through a VPN or a proxy: what each 
 | Mode (card) | What carries an engine's traffic | Kill switch by default | Incoming port |
 |---|---|---|---|
 | **Direct** | Its `bind_interface` (Linux), or the host's default route when empty | Off | `listen_port`; home router via NAT-PMP/UPnP (`auto_port_forward`) |
-| **WireGuard, managed by Hydranos** | A tunnel `wg-<engine>` that Hydranos brings up from a provider `.conf` (Linux, `NET_ADMIN`). Details: [[Managed WireGuard|Managed-WireGuard]] | On | NAT-PMP through the tunnel, or a port typed by hand, depending on the provider |
+| **WireGuard, managed by Hydranos** | A tunnel `wg-<engine>` that Hydranos brings up from a provider `.conf` (Linux, `NET_ADMIN`). Details: [Managed WireGuard](Managed-WireGuard) | On | NAT-PMP through the tunnel, or a port typed by hand, depending on the provider |
 | **Gluetun** | Gluetun's network namespace (the container's default route is the tunnel) | On | Read from gluetun's control server and followed |
 | **SOCKS5 proxy** | The proxy: peer dials, HTTP announces, magnets and webseeds (`socks5h://`, names resolved by the proxy). DHT, LSD, UDP trackers and outgoing uTP are off | On | None through the proxy: incoming peers reach the host's own listen port, if it is reachable |
 | **SOCKS5 + PROXY-v2 relay** | As SOCKS5, plus a listener for a relay that forwards incoming peers with a PROXY-v2 header | On | The relay's port |
@@ -45,7 +45,7 @@ Saving a mode removes the keys of the other modes from `[race]`, `[hoard]` and e
 | NAT-PMP/UPnP to the home router | ✗ not mapped | No home mapping for an engine pinned to another interface than the default route's, nor for a tunnelled, proxied or gluetun engine. A managed tunnel asks its own gateway instead. |
 | Exit-IP probe (header **Network** panel) | ✓ | Every 180 s, `api.ipify.org` / `api6.ipify.org` through the engine's interface. |
 | Tracker and IP-filter lists, update check, webhooks, `.torrent` URLs | — | The daemon's route (`[daemon] egress`, below). |
-| RSS feeds | — | The way out of the engine the feed's first enabled rule adds to (see [[RSS and Automatic Downloads|RSS-and-Automatic-Downloads]]). |
+| RSS feeds | — | The way out of the engine the feed's first enabled rule adds to (see [RSS and Automatic Downloads](RSS-and-Automatic-Downloads)). |
 | Calls to declared nodes, qBittorrent import, gluetun control server | ✗ local | Never through a tunnel or proxy. |
 
 ## One network identity per engine

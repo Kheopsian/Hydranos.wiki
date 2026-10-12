@@ -114,10 +114,10 @@ Tout est servi par le processus unique sur le **port 8199** (`[daemon] api_port`
 
 | Interface | Chemin | Pour | Page |
 |---|---|---|---|
-| Interface web | `/` | vous, dans un navigateur ; connectez-vous avec le compte admin | [[Visite de l'interface web|Web-UI-Tour-FR]] |
-| API REST native | `/api/*` | les scripts ; en-tête `X-Api-Key: YOUR_API_KEY` | [[API REST|REST-API-FR]] |
-| Shim qBittorrent | `/api/v2/*` | Sonarr, Radarr, autobrr, cross-seed configurés comme « qBittorrent » | [[Shim qBittorrent & automatisation|qBittorrent-Shim-and-Automation-FR]] |
-| Serveur MCP | `POST /mcp` | les clients IA qui parlent le Model Context Protocol | [[Serveur MCP|MCP-Server-FR]] |
+| Interface web | `/` | vous, dans un navigateur ; connectez-vous avec le compte admin | [Visite de l'interface web](Web-UI-Tour-FR) |
+| API REST native | `/api/*` | les scripts ; en-tête `X-Api-Key: YOUR_API_KEY` | [API REST](REST-API-FR) |
+| Shim qBittorrent | `/api/v2/*` | Sonarr, Radarr, autobrr, cross-seed configurés comme « qBittorrent » | [Shim qBittorrent & automatisation](qBittorrent-Shim-and-Automation-FR) |
+| Serveur MCP | `POST /mcp` | les clients IA qui parlent le Model Context Protocol | [Serveur MCP](MCP-Server-FR) |
 
 ```bash
 curl -s -H 'X-Api-Key: YOUR_API_KEY' http://127.0.0.1:8199/api/categories
@@ -167,7 +167,7 @@ Un nom par concept ; chaque page de ce wiki emploie la colonne **Terme**. « Lib
 | zone de transit | indicateur d'une catégorie hoard : quand une autre catégorie fait graduer vers elle, le **balayage de transit** supprime ses torrents et leurs données une fois leur obligation de seed remplie | **Transit area** | `transit` |
 | drain race | libération automatique des volumes race | cartes de volume de l'onglet Race (**Auto drain**, **Vidanger maintenant** (*Drain now*), **Historique** (*History*)), badge rouge sur l'onglet **Race** | `[race_drain]`, `/api/drain/*` |
 | volume | un système de fichiers qui contient des données race ; le drain travaille volume par volume, éventuellement par rapport à un quota déclaré | carte de volume de l'onglet Race | `/api/drain/policy` |
-| quota (volume) | une taille déclarée pour un volume race (un emplacement de seedbox partagé) : les pourcentages du drain portent sur le quota, pas sur le disque ([[Drain race & graduation|Race-Drain-and-Graduation-FR]]) | carte de volume **Quota** | `quota_gb` |
+| quota (volume) | une taille déclarée pour un volume race (un emplacement de seedbox partagé) : les pourcentages du drain portent sur le quota, pas sur le disque ([Drain race & graduation](Race-Drain-and-Graduation-FR)) | carte de volume **Quota** | `quota_gb` |
 | TRIM après drain | Linux : indiquer au SSD quels blocs un passage du drain a libérés | carte de volume **TRIM après drain** (*TRIM after drain*) | `trim_after_drain` |
 | torrent bloqué | torrent race que le drain ne peut ni supprimer ni faire graduer | badge rouge sur l'onglet **Race** | — |
 | obligation de seed | heures exigées par un tracker avant suppression | Trackers › **Minimum seed** | `[announce_min_seed_hours]` |
@@ -175,14 +175,14 @@ Un nom par concept ; chaque page de ce wiki emploie la colonne **Terme**. « Lib
 | famille IP d'annonce | v4, v6 ou auto par hôte de tracker | Trackers › **Announce** (`auto` / `v4 only` / `v6 only`) | `[announce_ip_modes]` |
 | rendre muet (mute) / masquer (hide) (tracker) | faire taire les erreurs d'un tracker / le masquer de la liste | **Mute** / **Masquer** (*Hide*) | `[announce_muted]` / `[announce_hidden]` |
 | annonce | une requête envoyée à un tracker | **Re-annoncer** (*Reannounce*) (menu contextuel) | `/api/torrents/:info_hash/reannounce` |
-| scrape | nombres de seeders et de leechers demandés à un tracker pour les torrents pas encore annoncés ; ne démarre ni n'arrête rien ([[Trackers & annonces|Trackers-and-Announces-FR]]) | colonne **Scrape** | BEP 48 (HTTP), BEP 15 (UDP) |
+| scrape | nombres de seeders et de leechers demandés à un tracker pour les torrents pas encore annoncés ; ne démarre ni n'arrête rien ([Trackers & annonces](Trackers-and-Announces-FR)) | colonne **Scrape** | BEP 48 (HTTP), BEP 15 (UDP) |
 | palier (tier) | groupe d'URL de trackers essayées ensemble ; une ligne vide sépare les paliers dans l'éditeur | **Edit trackers** | announce-list |
 | peer id | l'identifiant de 20 octets envoyé aux trackers et aux pairs (`-HY`, la version, `-`, puis 12 caractères aléatoires), un par moteur, tiré à chaque démarrage ; les annonces et les handshakes portent celui du moteur | **Announced as**, **Next announce** (panneau de détail) | — |
 | revérification (recheck) | vérification par hachage des données sur le disque | **Vérifier à nouveau** (*Recheck*) | routes `verify`, qBit `recheck` |
 | mode seed | ajout qui fait confiance aux données sur le disque sans les hacher | **Skip the hash check, the data is already on disk** (onglet d'ajout) ; l'assistant d'import l'applique aux torrents complets | `seed_mode`, `skip_checking` |
 | arrêter / démarrer | votre intention d'arrêt, conservée d'un redémarrage à l'autre | **Arrêter** (*Stop*) / **Démarrer** (*Start*) | qBit `stop`/`pause`, `start`/`resume` |
 | forcer le téléchargement | épinglage : marque un torrent hoard incomplet comme forcé (pastille de filtre **Forced**) ; la file ne le lit pas en 4.4 | **Forcer le téléchargement** (*Force download*) / **Ne plus forcer** (*Stop forcing*) | `pin` / `unpin`, `pinned` |
-| emplacements de téléchargement / file | nombre maximal de téléchargements simultanés par moteur, appliqué toutes les 30 s par le gestionnaire de file ([[File, limites de partage & de débit|Queue-Share-and-Speed-Limits-FR]]) | Config › **Paramètres avancés (default.toml)** › **Session Race** / **Session Hoard** | `active_downloads` |
+| emplacements de téléchargement / file | nombre maximal de téléchargements simultanés par moteur, appliqué toutes les 30 s par le gestionnaire de file ([File, limites de partage & de débit](Queue-Share-and-Speed-Limits-FR)) | Config › **Paramètres avancés (default.toml)** › **Session Race** / **Session Hoard** | `active_downloads` |
 | en file | un torrent que la file a arrêté jusqu'à ce qu'un emplacement se libère | état **en file** (*queued*) (infobulle *En attente d'un créneau* (*Waiting for a slot*)) | — |
 | file de seed | l'interrupteur de qBittorrent qui plafonne aussi les seeds actifs et le total | — | `queueing`, `active_seeds`, `active_limit` |
 | limites de partage | arrêter ou supprimer un seed au-delà d'un ratio, d'un temps de seed ou d'un temps d'inactivité, par moteur ou par torrent | **Limites de partage…** (*Share limits…*) (menu contextuel) | `max_ratio`, `max_seeding_time`, `max_inactive_seeding_time`, `share_limit_action` ; `…/share-limits`, qBit `setShareLimits` |
@@ -191,9 +191,9 @@ Un nom par concept ; chaque page de ce wiki emploie la colonne **Terme**. « Lib
 | pause au démarrage | un moteur retenu au démarrage : ni connexion sortante ni annonce jusqu'à ce qu'il soit libéré | bandeau, **Démarrer maintenant** (*Start now*) | `start_paused`, `/api/startup-pause` |
 | magnet | lien magnet, résolu en métadonnées par BEP 9 | **Lien magnet** (*Magnet link*) | `magnet_uri`, `/api/magnets` |
 | dossier surveillé | dossier interrogé régulièrement à la recherche de fichiers `.torrent` et `.magnet` | **Dossiers surveillés** (*Watched folders*) | `/api/watch` |
-| flux RSS / règle RSS | un flux récupéré à son propre intervalle / une règle de téléchargement automatique qui ajoute les articles correspondants ([[Flux RSS & téléchargements automatiques|RSS-and-Automatic-Downloads-FR]]) | onglet **RSS** : **Flux RSS** (*RSS feeds*), **Règles de téléchargement automatique** (*Automatic download rules*) | `/api/rss/*`, qBit `/api/v2/rss/*` |
+| flux RSS / règle RSS | un flux récupéré à son propre intervalle / une règle de téléchargement automatique qui ajoute les articles correspondants ([Flux RSS & téléchargements automatiques](RSS-and-Automatic-Downloads-FR)) | onglet **RSS** : **Flux RSS** (*RSS feeds*), **Règles de téléchargement automatique** (*Automatic download rules*) | `/api/rss/*`, qBit `/api/v2/rss/*` |
 | données en double (dédup) | à l'ajout, créer un lien physique vers un contenu identique déjà détenu | **Duplicate data** | `[dedup] enabled` |
-| revendication de chemin / collision de chemin | la vérification à l'ajout qui empêche un torrent d'écrire dans des fichiers qu'un autre torrent détient avec d'autres octets ([[Ajouter des torrents & données existantes|Adding-Torrents-and-Existing-Data-FR]]) | — | `[dedup] path_collision` (`isolate`, `refuse`, `legacy`) |
+| revendication de chemin / collision de chemin | la vérification à l'ajout qui empêche un torrent d'écrire dans des fichiers qu'un autre torrent détient avec d'autres octets ([Ajouter des torrents & données existantes](Adding-Torrents-and-Existing-Data-FR)) | — | `[dedup] path_collision` (`isolate`, `refuse`, `legacy`) |
 | import | import ponctuel depuis qBittorrent ou Transmission | **Importer depuis un autre client** (*Import from another client*), **Importer…** (*Import…*) | `/api/import/*` |
 | facette | une liste de filtres de l'onglet Hoard (**Trackers**, **Catégories**, **Tags**, **Erreurs de tracker** (*Tracker errors*)) : cliquez sur une pastille pour inclure, clic droit pour exclure | pastilles de l'onglet Hoard | — |
 | tag | étiquette libre sur un torrent, sans effet sur le placement | **Modifier les tags ›** (*Edit tags ›*), facette Hoard **Tags** | `tags`, qBit `addTags` |
@@ -220,10 +220,10 @@ Un nom par concept ; chaque page de ce wiki emploie la colonne **Terme**. « Lib
 | serveur MCP | point d'accès pour les clients IA | — (pas d'interface) | `/mcp`, `[mcp]` |
 | onglet d'ajout | l'onglet qui sert à ajouter des torrents | **+ Ajouter un torrent** (titre **Ajouter un torrent** (*Add Torrent*)) | — |
 | port d'écoute | le port TCP et uTP d'un moteur | **Listen port** | `listen_port` |
-| mode réseau | comment les moteurs atteignent le réseau : Direct, WireGuard géré, Gluetun, proxy SOCKS5, SOCKS5 + relais PROXY-v2 ([[Réseau|Networking-Modes-FR]]) | Config › Advanced settings › **Réseau** (*Network*), cartes de mode | `[network] mode`, `/api/network/mode` |
+| mode réseau | comment les moteurs atteignent le réseau : Direct, WireGuard géré, Gluetun, proxy SOCKS5, SOCKS5 + relais PROXY-v2 ([Réseau](Networking-Modes-FR)) | Config › Advanced settings › **Réseau** (*Network*), cartes de mode | `[network] mode`, `/api/network/mode` |
 | épinglage d'interface | attacher toutes les sockets d'un moteur (pairs, annonces, DHT, LSD, webseeds, scrapes) à une interface réseau, Linux uniquement | **Interface** / **Race engine interface** | `bind_interface` |
-| tunnel WireGuard géré | un tunnel `wg-<engine>` qu'Hydranos monte lui-même à partir d'un `.conf` du fournisseur, un par moteur ([[WireGuard géré|Managed-WireGuard-FR]]) | mode **WireGuard, managed by Hydranos**, **Sortie** (*Way out*) | `wg-<engine>`, `<data_dir>/wireguard` |
-| kill switch | garde hors du réseau un moteur sans sortie propre au lieu de le laisser utiliser la route par défaut ; armé par défaut dans tous les modes sauf Direct ([[VPN & sortie réseau|VPN-and-Egress-FR]]) | carte **Kill switch et requêtes du démon** (*Kill switch and the daemon's own requests*) | `[daemon] kill_switch`, `allow_direct` |
+| tunnel WireGuard géré | un tunnel `wg-<engine>` qu'Hydranos monte lui-même à partir d'un `.conf` du fournisseur, un par moteur ([WireGuard géré](Managed-WireGuard-FR)) | mode **WireGuard, managed by Hydranos**, **Sortie** (*Way out*) | `wg-<engine>`, `<data_dir>/wireguard` |
+| kill switch | garde hors du réseau un moteur sans sortie propre au lieu de le laisser utiliser la route par défaut ; armé par défaut dans tous les modes sauf Direct ([VPN & sortie réseau](VPN-and-Egress-FR)) | carte **Kill switch et requêtes du démon** (*Kill switch and the daemon's own requests*) | `[daemon] kill_switch`, `allow_direct` |
 | sortie (démon) | la route des requêtes propres du démon (listes, vérification de mise à jour, webhooks, URL de `.torrent`) | **Requêtes externes du démon** (*External requests of the daemon*) | `[daemon] egress`, `/api/network/egress` |
 | file de connexions | la file qui ouvre les connexions sortantes d'un moteur vers les pairs ; une par moteur, avec sa propre attache et son propre peer id | — | — |
 | LSD | découverte de pairs locale (BEP 14) sur le réseau du moteur | — | `enable_lsd` |

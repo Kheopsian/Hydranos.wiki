@@ -10,25 +10,25 @@ Hydranos is a BitTorrent client built to keep a very large library seeding. One 
 
 | I am… / I want to… | Go to |
 |---|---|
-| On Docker or a NAS (Synology and similar) | [[Install with Docker|Docker-Install]], then *First run* on [[Installation and First Run|Installation-and-First-Run]] |
-| On Unraid, maybe behind gluetun | [[Install with Docker|Docker-Install]] (sections *Unraid* and *Unraid behind gluetun*), then [[VPN and Egress|VPN-and-Egress]] |
-| On Linux without Docker (systemd) | [[Install on Linux (bare metal)|Bare-Metal-Install]] |
-| On a Windows PC (zip, tray icon) | [[Install on Windows|Windows-Install]] |
-| Replacing qBittorrent behind Sonarr/Radarr | [[Migrating from qBittorrent|Migrating-from-qBittorrent]], then [[qBittorrent Shim and Automation|qBittorrent-Shim-and-Automation]] |
-| Running Hydranos 3.x today | [[Upgrading from 3.x|Upgrading-from-3x]] |
-| Running Hydranos 4.3 today | [[Upgrading from 4.3 to 4.4|Upgrading-from-3x#upgrading-from-43-to-44]] |
-| Seeding data I already have on disk | [[Adding Torrents and Existing Data|Adding-Torrents-and-Existing-Data]] |
-| Grabbing new episodes from a tracker's RSS feed | [[RSS and Automatic Downloads|RSS-and-Automatic-Downloads]] |
-| Capping active torrents, stopping seeds after a ratio or a time, limiting speed | [[Queue, Share and Speed Limits|Queue-Share-and-Speed-Limits]] |
-| Putting a VPN in front | [[VPN and Egress|VPN-and-Egress]] (read it before you rely on a tunnel) |
-| One WireGuard tunnel per engine, built by Hydranos from a provider `.conf` | [[Managed WireGuard|Managed-WireGuard]] |
-| Opening ports, port forwarding | [[Networking: Ports and Port Forwarding|Networking-Modes]] |
-| Planning a large library or several machines | [[Deployment Topologies|Deployment-Topologies]], then [[Nodes and Multiple Machines|Nodes-and-Multiple-Machines]] |
-| Watching it (health, logs) | [[Monitoring and Logs|Monitoring-and-Logs]] |
-| Scraping it with Prometheus, alert rules | [[Prometheus Metrics|Prometheus-Metrics]] |
+| On Docker or a NAS (Synology and similar) | [Install with Docker](Docker-Install), then *First run* on [Installation and First Run](Installation-and-First-Run) |
+| On Unraid, maybe behind gluetun | [Install with Docker](Docker-Install) (sections *Unraid* and *Unraid behind gluetun*), then [VPN and Egress](VPN-and-Egress) |
+| On Linux without Docker (systemd) | [Install on Linux (bare metal)](Bare-Metal-Install) |
+| On a Windows PC (zip, tray icon) | [Install on Windows](Windows-Install) |
+| Replacing qBittorrent behind Sonarr/Radarr | [Migrating from qBittorrent](Migrating-from-qBittorrent), then [qBittorrent Shim and Automation](qBittorrent-Shim-and-Automation) |
+| Running Hydranos 3.x today | [Upgrading from 3.x](Upgrading-from-3x) |
+| Running Hydranos 4.3 today | [Upgrading from 4.3 to 4.4](Upgrading-from-3x#upgrading-from-43-to-44) |
+| Seeding data I already have on disk | [Adding Torrents and Existing Data](Adding-Torrents-and-Existing-Data) |
+| Grabbing new episodes from a tracker's RSS feed | [RSS and Automatic Downloads](RSS-and-Automatic-Downloads) |
+| Capping active torrents, stopping seeds after a ratio or a time, limiting speed | [Queue, Share and Speed Limits](Queue-Share-and-Speed-Limits) |
+| Putting a VPN in front | [VPN and Egress](VPN-and-Egress) (read it before you rely on a tunnel) |
+| One WireGuard tunnel per engine, built by Hydranos from a provider `.conf` | [Managed WireGuard](Managed-WireGuard) |
+| Opening ports, port forwarding | [Networking: Ports and Port Forwarding](Networking-Modes) |
+| Planning a large library or several machines | [Deployment Topologies](Deployment-Topologies), then [Nodes and Multiple Machines](Nodes-and-Multiple-Machines) |
+| Watching it (health, logs) | [Monitoring and Logs](Monitoring-and-Logs) |
+| Scraping it with Prometheus, alert rules | [Prometheus Metrics](Prometheus-Metrics) |
 | Automating seeding rules | [[Workflows]] |
-| Scripting it, or plugging in an AI client | [[REST API|REST-API]] · [[MCP Server|MCP-Server]] |
-| Fixing a problem | [[Troubleshooting]], then [[Known Limitations in 4.4|Known-Limitations]] |
+| Scripting it, or plugging in an AI client | [REST API](REST-API) · [MCP Server](MCP-Server) |
+| Fixing a problem | [[Troubleshooting]], then [Known Limitations in 4.4](Known-Limitations) |
 
 New install, step by step:
 

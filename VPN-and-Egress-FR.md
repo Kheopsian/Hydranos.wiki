@@ -19,7 +19,7 @@ Pour vous si vous voulez faire passer le trafic d'Hydranos par un VPN ou un prox
 | Mode (carte) | Ce qui transporte le trafic d'un moteur | Kill switch par défaut | Port entrant |
 |---|---|---|---|
 | **Direct** | Son `bind_interface` (Linux), ou la route par défaut de l'hôte s'il est vide | Désarmé | `listen_port` ; routeur domestique via NAT-PMP/UPnP (`auto_port_forward`) |
-| **WireGuard, managed by Hydranos** | Un tunnel `wg-<engine>` qu'Hydranos monte à partir d'un `.conf` du fournisseur (Linux, `NET_ADMIN`). Détails : [[WireGuard géré|Managed-WireGuard-FR]] | Armé | NAT-PMP à travers le tunnel, ou un port saisi à la main, selon le fournisseur |
+| **WireGuard, managed by Hydranos** | Un tunnel `wg-<engine>` qu'Hydranos monte à partir d'un `.conf` du fournisseur (Linux, `NET_ADMIN`). Détails : [WireGuard géré](Managed-WireGuard-FR) | Armé | NAT-PMP à travers le tunnel, ou un port saisi à la main, selon le fournisseur |
 | **Gluetun** | L'espace de noms réseau de gluetun (la route par défaut du conteneur est le tunnel) | Armé | Lu sur le serveur de contrôle de gluetun et suivi |
 | **Proxy SOCKS5** | Le proxy : connexions sortantes vers les pairs, annonces HTTP, magnets et webseeds (`socks5h://`, noms résolus par le proxy). DHT, LSD, trackers UDP et uTP sortant désactivés | Armé | Aucun via le proxy : les pairs entrants atteignent le port d'écoute de l'hôte lui-même, s'il est joignable |
 | **Proxy SOCKS5 + relais PROXY-v2** | Comme SOCKS5, plus une écoute pour un relais qui transmet les pairs entrants avec un en-tête PROXY-v2 | Armé | Le port du relais |
@@ -45,7 +45,7 @@ Enregistrer un mode retire les clés des autres modes de `[race]`, `[hoard]` et 
 | NAT-PMP/UPnP vers le routeur domestique | ✗ pas de redirection | Aucune redirection domestique pour un moteur épinglé sur une autre interface que celle de la route par défaut, ni pour un moteur dans un tunnel, derrière un proxy ou derrière gluetun. Un tunnel géré interroge plutôt sa propre passerelle. |
 | Sonde d'IP de sortie (panneau **Réseau** de l'en-tête) | ✓ | Toutes les 180 s, `api.ipify.org` / `api6.ipify.org` via l'interface du moteur. |
 | Listes de trackers et du filtre IP, vérification de mise à jour, webhooks, URL `.torrent` | — | La route du démon (`[daemon] egress`, plus bas). |
-| Flux RSS | — | La sortie du moteur auquel ajoute la première règle activée du flux (voir [[RSS et téléchargements automatiques|RSS-and-Automatic-Downloads-FR]]). |
+| Flux RSS | — | La sortie du moteur auquel ajoute la première règle activée du flux (voir [RSS et téléchargements automatiques](RSS-and-Automatic-Downloads-FR)). |
 | Appels aux nœuds déclarés, import qBittorrent, serveur de contrôle gluetun | ✗ local | Jamais par un tunnel ni un proxy. |
 
 ## Une identité réseau par moteur

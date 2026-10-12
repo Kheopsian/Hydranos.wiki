@@ -82,20 +82,20 @@ Hydranos lit `default.toml` **une seule fois, au démarrage**. Ensuite, le fichi
 | Ce que vous changez | Prise d'effet |
 |---|---|
 | N'importe quoi, en modifiant le fichier à la main | **Au prochain redémarrage**, ou dès que Hydranos écrit lui-même le fichier (chacune des écritures listées ci-dessus recharge tout le fichier, votre modification comprise, sauf **Revenir aux valeurs par défaut**, qui remplace le fichier par le modèle et ne garde votre version que dans sa sauvegarde `.bak-reset-`). Modifiez, enregistrez, puis redémarrez Hydranos. |
-| `[race]`/`[hoard]` `upload_rate_limit`, `download_rate_limit`, `choking`, `max_uploads_per_torrent`, `peer_timeout`, `active_downloads`, `queueing`, `active_seeds`, `active_limit`, les clés des torrents lents et les limites de partage (éditeur web) | **Immédiatement**, sur les moteurs en marche. L'interface affiche « Appliqué à chaud, pas de redémarrage nécessaire » (Applied live, no restart needed) : [[File d'attente, limites de partage et de débit|Queue-Share-and-Speed-Limits-FR]]. |
+| `[race]`/`[hoard]` `upload_rate_limit`, `download_rate_limit`, `choking`, `max_uploads_per_torrent`, `peer_timeout`, `active_downloads`, `queueing`, `active_seeds`, `active_limit`, les clés des torrents lents et les limites de partage (éditeur web) | **Immédiatement**, sur les moteurs en marche. L'interface affiche « Appliqué à chaud, pas de redémarrage nécessaire » (Applied live, no restart needed) : [File d'attente, limites de partage et de débit](Queue-Share-and-Speed-Limits-FR). |
 | Autres clés de `[race]` et `[hoard]` (éditeur web) | Au prochain redémarrage. L'interface affiche « Réglages moteur modifiés, redémarrer les moteurs torrent pour appliquer. » (« Settings changed, restart the engines to apply. ») ; redémarrer les moteurs signifie redémarrer Hydranos. |
-| Mode réseau et clés réseau des moteurs (sous-onglet **Réseau**) | Seulement quand la réponse indique qu'un redémarrage est nécessaire (un moteur en marche a été démarré avec d'autres clés réseau, ou le kill switch bloque désormais d'autres moteurs) : [[Réseau : ports & redirection|Networking-Modes-FR]]. |
-| `[daemon] egress`, `bind_interface`, `kill_switch`, `[proxy]`, `allow_direct` (sous-onglet Réseau, carte du démon) | Pour les requêtes propres du démon, à la prochaine requête qu'il envoie. Pour les moteurs (`kill_switch`, `allow_direct`), seulement après un redémarrage quand la réponse en demande un : [[VPN & sortie réseau|VPN-and-Egress-FR]]. |
-| Ajout ou suppression d'un moteur (**Nodes** › **This node**) | Au prochain redémarrage. Une suppression est refusée tant que le moteur détient des torrents ; un moteur vide supprimé garde son écouteur jusque-là : [[Moteurs : race & hoard|Engines-Race-and-Hoard-FR]]. |
+| Mode réseau et clés réseau des moteurs (sous-onglet **Réseau**) | Seulement quand la réponse indique qu'un redémarrage est nécessaire (un moteur en marche a été démarré avec d'autres clés réseau, ou le kill switch bloque désormais d'autres moteurs) : [Réseau : ports & redirection](Networking-Modes-FR). |
+| `[daemon] egress`, `bind_interface`, `kill_switch`, `[proxy]`, `allow_direct` (sous-onglet Réseau, carte du démon) | Pour les requêtes propres du démon, à la prochaine requête qu'il envoie. Pour les moteurs (`kill_switch`, `allow_direct`), seulement après un redémarrage quand la réponse en demande un : [VPN & sortie réseau](VPN-and-Egress-FR). |
+| Ajout ou suppression d'un moteur (**Nodes** › **This node**) | Au prochain redémarrage. Une suppression est refusée tant que le moteur détient des torrents ; un moteur vide supprimé garde son écouteur jusque-là : [Moteurs : race & hoard](Engines-Race-and-Hoard-FR). |
 | `[daemon] api_host`, `api_port`, `data_dir` | Au prochain redémarrage. |
-| `[daemon] api_key` | **Immédiatement** à l'enregistrement depuis l'interface web, même si l'interface demande un redémarrage complet. Tout client qui utilise encore l'ancienne clé perd l'accès aussitôt : [[Sécurité & accès|Security-and-Access-FR]]. |
+| `[daemon] api_key` | **Immédiatement** à l'enregistrement depuis l'interface web, même si l'interface demande un redémarrage complet. Tout client qui utilise encore l'ancienne clé perd l'accès aussitôt : [Sécurité & accès](Security-and-Access-FR). |
 | `[daemon] update_check_disabled`, `[auth]`, `[mcp] allow_destructive`, `[dedup] enabled` | Immédiatement quand l'écriture passe par l'interface web ou l'API. La carte **Duplicate data** redémarre Hydranos de toute façon. |
 | `[race_drain]` `enabled`, `high_watermark_pct`, `low_watermark_pct` | Au prochain passage du drain (pas de redémarrage nécessaire, même si l'interface en demande un). |
 | `[race_drain]` `add_block_enabled`, `reserve_free_gb` | Au prochain torrent ajouté. |
 | `[race_drain] check_interval_seconds` | Au prochain redémarrage. |
 | `[vpn_speedtest]` | Au prochain réveil du test périodique (lue à chaud, bien que l'interface demande un redémarrage). |
 | Tables par hôte de tracker, depuis l'onglet **Trackers** | Immédiatement. Les passkeys et la famille IP d'annonce sont poussées aux annonceurs en cours ; les heures de seed minimum s'appliquent au prochain passage du drain. |
-| Changement de port d'écoute à chaud (`POST /api/race/listen-port`, `/api/hoard/listen-port`, `/api/engines/:id/listen-port`) | Déplace à la fois l'écouteur TCP et le socket uTP, et **est enregistré** dans la section du moteur : [[Réseau : ports & redirection|Networking-Modes-FR]]. |
+| Changement de port d'écoute à chaud (`POST /api/race/listen-port`, `/api/hoard/listen-port`, `/api/engines/:id/listen-port`) | Déplace à la fois l'écouteur TCP et le socket uTP, et **est enregistré** dans la section du moteur : [Réseau : ports & redirection](Networking-Modes-FR). |
 
 **Appliquer et redémarrer** (Apply & restart) (ainsi que le redémarrage après **Revenir aux valeurs par défaut** (Reset to defaults) ou la carte **Duplicate data**) arrête Hydranos de la même façon propre qu'un `SIGTERM` (départs envoyés aux trackers, état de reprise enregistré), puis quitte avec le code **75** pour que le superviseur le relance : un conteneur Docker avec `restart: unless-stopped`, le `hydranos.service` livré (`Restart=on-failure`) et l'unité d'enrôlement de nœud (`Restart=always`) le font tous. Sous Windows, Hydranos lance lui-même son successeur avant de partir. Un binaire lancé à la main dans un shell reste arrêté. Détails : [[Exploiter Hydranos|Operating-Hydranos-FR]] et [[Config : environnement, CLI & signaux|Configuration-Environment-and-CLI-FR]].
 
@@ -105,14 +105,14 @@ Hydranos lit `default.toml` **une seule fois, au démarrage**. Ensuite, le fichi
 
 | Sous-onglet | Sections affichées |
 |---|---|
-| **Réseau** (Network) | Pas une liste de clés : un formulaire qui écrit `[network] mode` et les clés de ce mode (`listen_port`, `bind_interface`, `enable_ipv6`, les clés SOCKS5, PROXY-v2 et gluetun) dans `[race]` et `[hoard]`, seulement `listen_port` et `bind_interface` dans chaque moteur supplémentaire (qui hérite du reste), et retire partout les clés des autres modes ; sa partie WireGuard écrit les clés `wireguard_*` de chaque moteur, moteurs supplémentaires compris ; sa carte du démon écrit `[daemon] egress`, `bind_interface`, `kill_switch`, `[proxy]` et `allow_direct` : [[Réseau : ports & redirection|Networking-Modes-FR]], [[VPN & sortie réseau|VPN-and-Egress-FR]]. |
+| **Réseau** (Network) | Pas une liste de clés : un formulaire qui écrit `[network] mode` et les clés de ce mode (`listen_port`, `bind_interface`, `enable_ipv6`, les clés SOCKS5, PROXY-v2 et gluetun) dans `[race]` et `[hoard]`, seulement `listen_port` et `bind_interface` dans chaque moteur supplémentaire (qui hérite du reste), et retire partout les clés des autres modes ; sa partie WireGuard écrit les clés `wireguard_*` de chaque moteur, moteurs supplémentaires compris ; sa carte du démon écrit `[daemon] egress`, `bind_interface`, `kill_switch`, `[proxy]` et `allow_direct` : [Réseau : ports & redirection](Networking-Modes-FR), [VPN & sortie réseau](VPN-and-Egress-FR). |
 | **Général** (General) | `[daemon]` |
 | **Session Race** | `[race]`, `[race_drain]` |
 | **Session Hoard** | `[hoard]` |
 | **Trackers et réseau** (Trackers & Network) | `[announce_passkeys]`, `[announce_ip_modes]` |
 | **Maintenance** | `[vpn_speedtest]` (`enabled`, `iperf3_server` seulement, voir ci-dessous) |
 | **Other** | toute autre section présente dans le fichier : `[auth]`, et `[dedup]`, `[mcp]`, `[network]`, `[proxy]`, `[rss]`, `[announce_min_seed_hours]`, `[announce_muted]`, `[announce_hidden]` quand elles existent |
-| **Import** | l'assistant **Importer depuis un autre client** (Import from another client) : [[Migrer depuis qBittorrent|Migrating-from-qBittorrent-FR]] |
+| **Import** | l'assistant **Importer depuis un autre client** (Import from another client) : [Migrer depuis qBittorrent](Migrating-from-qBittorrent-FR) |
 
 À part **Réseau** et **Import**, un sous-onglet n'apparaît que si l'une de ses sections existe dans le fichier. `listen_port`, `bind_interface`, `enable_ipv6`, `allow_direct` et les clés de proxy et d'annonce de `[race]`/`[hoard]` sont masquées dans **Session Race** et **Session Hoard** : c'est le sous-onglet **Réseau** qui les gère. Les clés `gluetun_*` et `wireguard_*` ne sont pas masquées : le sous-onglet Réseau les écrit, mais elles restent affichées (et modifiables) dans les deux sous-onglets. Ce masquage ne vaut que pour `[race]`/`[hoard]` : `[daemon] egress`, `bind_interface`, `kill_switch` apparaissent sous **Général**, et `[proxy]` sous **Other** (avec une description héritée de la 3.x, « utilisé par l'orchestrateur (IP publique et test de débit) » (used by the orchestrator (public IP + speedtest)) ; la section est le proxy propre du démon). Chaque clé et section de la liste d'avertissements de démarrage ci-dessous est masquée. Les clés de premier niveau (`auto_port_forward`) et les blocs de moteur ne sont jamais affichés ; les blocs de moteur se gèrent depuis **Nodes** › **This node** › **+ Add an engine**.
 
@@ -153,22 +153,22 @@ Statut : **lue** = chaque clé fait quelque chose (exceptions nommées) ; **igno
 
 | Section | Rôle | Statut | Page de référence |
 |---|---|---|---|
-| `auto_port_forward` de premier niveau | redirection NAT-PMP/UPnP des ports d'écoute | lue | [[Config : démon, auth & global|Configuration-Global-FR]] |
-| `[daemon]` | adresse et port web/API, clé API, dossier de données, la sortie propre du démon (`egress`, `bind_interface`, `kill_switch`) | lue (`agent_token` nommée au démarrage) | [[Global|Configuration-Global-FR]], [[VPN & sortie réseau|VPN-and-Egress-FR]] |
-| `[auth]` | compte admin | lue | [[Config : démon, auth & global|Configuration-Global-FR]] |
-| `[network]` | `mode` : le mode enregistré par le sous-onglet **Réseau** (`direct`, `wireguard`, `gluetun`, `socks5`, `proxy_v2`) | lue | [[Réseau : ports & redirection|Networking-Modes-FR]] |
-| `[proxy]` | proxy SOCKS5 pour les requêtes propres du démon (`egress = "proxy"`) | lue | [[VPN & sortie réseau|VPN-and-Egress-FR]] |
-| `[mcp]` | permissions du serveur MCP | lue | [[Config : démon, auth & global|Configuration-Global-FR]] |
-| `[dedup]` | lier une charge utile en double à l'ajout ; `path_collision` | lue | [[Global|Configuration-Global-FR]] |
-| `[rss]` | interrupteur du worker RSS et valeurs par défaut des flux ; absente du modèle | lue | [[RSS et téléchargements automatiques|RSS-and-Automatic-Downloads-FR]] |
-| `[announce_passkeys]`, `[announce_ip_modes]`, `[announce_min_seed_hours]`, `[announce_muted]`, `[announce_hidden]` | tables par hôte de tracker | lue | [[Config : démon, auth & global|Configuration-Global-FR]] |
-| `[vpn_speedtest]` | test de débit iperf3, à la demande ou périodique | lue | [[Global|Configuration-Global-FR]] |
-| `[bench]` | enregistrement des mesures | ignorée, nommée au démarrage | [[Global|Configuration-Global-FR]] |
-| `[metrics]`, `[peer_intel]`, `[arr_cleanup]`, `[notify]` | sections 3.x, absentes du modèle | ignorées, nommées au démarrage, masquées dans l'éditeur | [[Global|Configuration-Global-FR]] |
-| `[race]`, `[hoard]` | les deux moteurs intégrés, leur file, leurs limites de partage, plafonds de débit et clés réseau | lue, sauf `inactivity_timeout` et `announce_rate_limit` | [[Moteurs|Configuration-Engines-FR]], [[File d'attente, limites de partage et de débit|Queue-Share-and-Speed-Limits-FR]] |
-| blocs de moteur (et les anciens blocs `agent`) | moteurs supplémentaires | lue (`token`, `tls_ca`, un sous-bloc `engine` et un `addr` non vide sont nommés au démarrage ; un bloc avec `addr` est sauté) | [[Moteurs|Configuration-Engines-FR]] |
-| `[race_drain]` | libération automatique des volumes race | lue (`min_age_minutes` nommée au démarrage) | [[Moteurs|Configuration-Engines-FR]] |
-| `[race.custom_choking]`, `[hoard.disk_slots]` | stratégie de choking 3.x, emplacements de seed par disque ; plus dans le modèle | ignorées, nommées au démarrage | [[Moteurs|Configuration-Engines-FR]] |
+| `auto_port_forward` de premier niveau | redirection NAT-PMP/UPnP des ports d'écoute | lue | [Config : démon, auth & global](Configuration-Global-FR) |
+| `[daemon]` | adresse et port web/API, clé API, dossier de données, la sortie propre du démon (`egress`, `bind_interface`, `kill_switch`) | lue (`agent_token` nommée au démarrage) | [Global](Configuration-Global-FR), [VPN & sortie réseau](VPN-and-Egress-FR) |
+| `[auth]` | compte admin | lue | [Config : démon, auth & global](Configuration-Global-FR) |
+| `[network]` | `mode` : le mode enregistré par le sous-onglet **Réseau** (`direct`, `wireguard`, `gluetun`, `socks5`, `proxy_v2`) | lue | [Réseau : ports & redirection](Networking-Modes-FR) |
+| `[proxy]` | proxy SOCKS5 pour les requêtes propres du démon (`egress = "proxy"`) | lue | [VPN & sortie réseau](VPN-and-Egress-FR) |
+| `[mcp]` | permissions du serveur MCP | lue | [Config : démon, auth & global](Configuration-Global-FR) |
+| `[dedup]` | lier une charge utile en double à l'ajout ; `path_collision` | lue | [Global](Configuration-Global-FR) |
+| `[rss]` | interrupteur du worker RSS et valeurs par défaut des flux ; absente du modèle | lue | [RSS et téléchargements automatiques](RSS-and-Automatic-Downloads-FR) |
+| `[announce_passkeys]`, `[announce_ip_modes]`, `[announce_min_seed_hours]`, `[announce_muted]`, `[announce_hidden]` | tables par hôte de tracker | lue | [Config : démon, auth & global](Configuration-Global-FR) |
+| `[vpn_speedtest]` | test de débit iperf3, à la demande ou périodique | lue | [Global](Configuration-Global-FR) |
+| `[bench]` | enregistrement des mesures | ignorée, nommée au démarrage | [Global](Configuration-Global-FR) |
+| `[metrics]`, `[peer_intel]`, `[arr_cleanup]`, `[notify]` | sections 3.x, absentes du modèle | ignorées, nommées au démarrage, masquées dans l'éditeur | [Global](Configuration-Global-FR) |
+| `[race]`, `[hoard]` | les deux moteurs intégrés, leur file, leurs limites de partage, plafonds de débit et clés réseau | lue, sauf `inactivity_timeout` et `announce_rate_limit` | [Moteurs](Configuration-Engines-FR), [File d'attente, limites de partage et de débit](Queue-Share-and-Speed-Limits-FR) |
+| blocs de moteur (et les anciens blocs `agent`) | moteurs supplémentaires | lue (`token`, `tls_ca`, un sous-bloc `engine` et un `addr` non vide sont nommés au démarrage ; un bloc avec `addr` est sauté) | [Moteurs](Configuration-Engines-FR) |
+| `[race_drain]` | libération automatique des volumes race | lue (`min_age_minutes` nommée au démarrage) | [Moteurs](Configuration-Engines-FR) |
+| `[race.custom_choking]`, `[hoard.disk_slots]` | stratégie de choking 3.x, emplacements de seed par disque ; plus dans le modèle | ignorées, nommées au démarrage | [Moteurs](Configuration-Engines-FR) |
 
 ## Valeurs par défaut qui changent quand une clé est absente
 
@@ -197,8 +197,8 @@ Plusieurs clés ont une valeur dans le modèle livré et une autre dans le code 
 | `[race_drain] high_watermark_pct`, `low_watermark_pct` | `95`, `85` | `0`, `0` (ne les omettez jamais avec le drain activé) |
 | `[race_drain] add_block_enabled` | absente du modèle | `false` |
 | `[dedup] enabled` | absente du modèle | **`true`** : un torrent entrant est lié aux données identiques déjà présentes |
-| `[dedup] path_collision` | absente du modèle | `isolate` ([[Ajouter des torrents|Adding-Torrents-and-Existing-Data-FR#fichiers-quun-autre-torrent-détient-déjà]]) |
-| `[daemon] egress`, `kill_switch` | commentées | `auto` ; kill switch armé dans tous les modes réseau sauf Direct ([[VPN & sortie réseau|VPN-and-Egress-FR]]) |
+| `[dedup] path_collision` | absente du modèle | `isolate` ([Ajouter des torrents](Adding-Torrents-and-Existing-Data-FR#fichiers-quun-autre-torrent-détient-déjà)) |
+| `[daemon] egress`, `kill_switch` | commentées | `auto` ; kill switch armé dans tous les modes réseau sauf Direct ([VPN & sortie réseau](VPN-and-Egress-FR)) |
 | `[network] mode` | absente du modèle | déduit des clés des moteurs, comme avant la 4.4 |
 | `[rss] enabled`, `refresh_minutes`, `max_articles` | absentes du modèle | `true`, `30`, `200` |
 | `[vpn_speedtest] enabled` | `true` | **`false`** |
@@ -225,20 +225,20 @@ L'avertissement n'est jamais fatal et la clé reste dans le fichier (un retour �
 
 | Clé (emplacement tel que l'avertissement l'écrit) | À utiliser à la place |
 |---|---|
-| `daemon.agent_token` | rien ; les nœuds utilisent des clés API, enrôlez avec `install.sh --register-to <url> --token <token>` : [[Nœuds & plusieurs machines|Nodes-and-Multiple-Machines-FR]] |
-| `addr` non vide d'un bloc `agent` ou `engine` (le bloc est sauté), `token`, `tls_ca` (l'avertissement nomme le bloc par son en-tête TOML, puis son nom ou sa position, puis la clé : second exemple ci-dessus) | le même enrôlement ; historique : [[Mettre à jour depuis la 3.x|Upgrading-from-3x-FR]] |
-| un sous-bloc `agent.engine` (surcharge par agent de la 3.x) | la sous-table `session` du bloc : [[Config : moteurs & drain race|Configuration-Engines-FR]] |
-| `race.listen_interfaces`, `hoard.listen_interfaces` (et dans la `session` d'un bloc) | `bind_interface = "<interface name>"` : [[VPN & sortie réseau|VPN-and-Egress-FR]] |
+| `daemon.agent_token` | rien ; les nœuds utilisent des clés API, enrôlez avec `install.sh --register-to <url> --token <token>` : [Nœuds & plusieurs machines](Nodes-and-Multiple-Machines-FR) |
+| `addr` non vide d'un bloc `agent` ou `engine` (le bloc est sauté), `token`, `tls_ca` (l'avertissement nomme le bloc par son en-tête TOML, puis son nom ou sa position, puis la clé : second exemple ci-dessus) | le même enrôlement ; historique : [Mettre à jour depuis la 3.x](Upgrading-from-3x-FR) |
+| un sous-bloc `agent.engine` (surcharge par agent de la 3.x) | la sous-table `session` du bloc : [Config : moteurs & drain race](Configuration-Engines-FR) |
+| `race.listen_interfaces`, `hoard.listen_interfaces` (et dans la `session` d'un bloc) | `bind_interface = "<interface name>"` : [VPN & sortie réseau](VPN-and-Egress-FR) |
 | `file_pool_size` (mêmes emplacements) | `aio_threads` |
-| `race.custom_choking` / `hoard.custom_choking` | `choking = true` et `max_uploads_per_torrent` : [[File d'attente, limites de partage et de débit|Queue-Share-and-Speed-Limits-FR]] |
+| `race.custom_choking` / `hoard.custom_choking` | `choking = true` et `max_uploads_per_torrent` : [File d'attente, limites de partage et de débit](Queue-Share-and-Speed-Limits-FR) |
 | `hoard.disk_slots` / `race.disk_slots` | rien ; arrêtez vous-même les torrents si un disque doit se reposer |
-| `[bench]` | rien ; l'enregistrement et sa rétention sont intégrés : [[Supervision & journaux|Monitoring-and-Logs-FR]] |
-| `[metrics]` | rien ; `/metrics` est toujours servi : [[Métriques Prometheus|Prometheus-Metrics-FR]] |
+| `[bench]` | rien ; l'enregistrement et sa rétention sont intégrés : [Supervision & journaux](Monitoring-and-Logs-FR) |
+| `[metrics]` | rien ; `/metrics` est toujours servi : [Métriques Prometheus](Prometheus-Metrics-FR) |
 | `[peer_intel]` | rien |
 | `[arr_cleanup]` | la gestion des téléchargements terminés propre aux *arr |
-| `[notify]` | un workflow avec une action webhook : [[Workflows|Workflows-FR]] |
-| `race_drain.min_age_minutes` | le **Minimum seed** du tracker dans l'onglet **Trackers** : [[Drain race & graduation|Race-Drain-and-Graduation-FR]] |
-| champs de catégorie `placement`, `agents`, `strategy`, `min_free_bytes` (dans le store, pas dans le fichier ; une ligne par champ, qui nomme les catégories, ex. ``config: category field `strategy` (in films, series) is ignored: …``) | `engine=` à l'ajout, ou **Move to engine** ensuite : [[Catégories & routage|Categories-and-Routing-FR]] |
+| `[notify]` | un workflow avec une action webhook : [Workflows](Workflows-FR) |
+| `race_drain.min_age_minutes` | le **Minimum seed** du tracker dans l'onglet **Trackers** : [Drain race & graduation](Race-Drain-and-Graduation-FR) |
+| champs de catégorie `placement`, `agents`, `strategy`, `min_free_bytes` (dans le store, pas dans le fichier ; une ligne par champ, qui nomme les catégories, ex. ``config: category field `strategy` (in films, series) is ignored: …``) | `engine=` à l'ajout, ou **Move to engine** ensuite : [Catégories & routage](Categories-and-Routing-FR) |
 
 Deux clés ne reçoivent **aucun** avertissement, car une version ultérieure pourrait les lire :
 

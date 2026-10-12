@@ -231,6 +231,6 @@ Managed WireGuard is Linux-only. On Windows and macOS the card is greyed with `M
 | An engine is BLOCKED | **Way out** left on **Not assigned (blocked by the kill switch)** | Give it a file or **Direct (default interface)**, save, restart |
 | **tracker names resolved by the host's DNS (name leak)** | The `.conf` has no `DNS =` line | Add the provider's DNS server to the file and upload it again |
 | **IPv4 only** | IPv6 disabled on new interfaces (Docker) | Add the `net.ipv6.conf.default.disable_ipv6: 0` sysctl |
-| The daemon's requests are refused | `egress = auto`, kill switch armed, and no engine has a tunnel to lend | Assign a tunnel to race, or set `[daemon] egress` (see [[VPN and Egress|VPN-and-Egress]]) |
+| The daemon's requests are refused | `egress = auto`, kill switch armed, and no engine has a tunnel to lend | Assign a tunnel to race, or set `[daemon] egress` (see [VPN and Egress](VPN-and-Egress)) |
 
 More network symptoms: [[Troubleshooting]].

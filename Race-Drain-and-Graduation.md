@@ -167,7 +167,7 @@ What a `graduate` job does:
 |---|---|
 | `rolled back, the torrent is in race as before` | back on race, files back in place |
 | `back in race, but these files did not move back: …` | back on race; the listed files are still at the destination |
-| `ROLLBACK FAILED, re-add it by hand at <path>: …` | the race engine refused it back: the torrent is in no engine, its data is on disk. Recovery: [[Jobs, Bulk Actions and Moving Data|Jobs-and-Moving-Data]] |
+| `ROLLBACK FAILED, re-add it by hand at <path>: …` | the race engine refused it back: the torrent is in no engine, its data is on disk. Recovery: [Jobs, Bulk Actions and Moving Data](Jobs-and-Moving-Data) |
 
 (`race` stands for the source engine's id.) The drain never breaks hardlinks: a file hardlinked elsewhere (for example by an *arr import) that has to be copied to another filesystem makes the job fail, and then roll back. The torrent stays on race, and the next pass picks it again.
 

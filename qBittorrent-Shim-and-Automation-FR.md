@@ -93,7 +93,7 @@ curl -H 'X-Api-Key: YOUR_API_KEY' http://hydranos.example.org:8199/api/v2/app/ve
 | `torrents/deleteTags` | POST | full | Retire les tags de la liste et de chaque torrent. |
 | `torrents/addTags`, `torrents/removeTags` | POST | full | `hashes`, `tags` (séparés par des virgules). Appliqué à chaque copie. |
 | `torrents/addTrackers`, `torrents/removeTrackers` | POST | partial | Champ de formulaire `hash` (**singulier**, hash complet) et `urls` (séparées par des retours à la ligne ou `\|`). Chaque URL ajoutée devient son propre palier, à la fin, et les copies l'annoncent aussitôt. 400 si un champ est vide ou si le torrent a été ajouté il y a quelques secondes et que son `.torrent` n'est pas encore stocké (réessayez peu après) ; 404 pour un torrent inconnu. |
-| `rss/*` (13 routes) | POST ; `items`, `rules`, `matchingArticles` tous | full | L'API RSS de qBittorrent : `addFolder`, `addFeed`, `setFeedURL`, `removeItem`, `moveItem`, `refreshItem`, `markAsRead`, `items`, `setRule`, `renameRule`, `removeRule`, `rules`, `matchingArticles`. 400 `Missing parameter: X` ou valeur mal formée, 409 pour un refus. Voir [[RSS et téléchargements automatiques|RSS-and-Automatic-Downloads-FR]]. |
+| `rss/*` (13 routes) | POST ; `items`, `rules`, `matchingArticles` tous | full | L'API RSS de qBittorrent : `addFolder`, `addFeed`, `setFeedURL`, `removeItem`, `moveItem`, `refreshItem`, `markAsRead`, `items`, `setRule`, `renameRule`, `removeRule`, `rules`, `matchingArticles`. 400 `Missing parameter: X` ou valeur mal formée, 409 pour un refus. Voir [RSS et téléchargements automatiques](RSS-and-Automatic-Downloads-FR). |
 
 Remarques :
 
@@ -184,7 +184,7 @@ Jamais renvoyés : `pausedUP`/`pausedDL`, `forcedUP`/`forcedDL`, `metaDL`, `miss
 | `ratioLimit`, `seedingTimeLimit`, `inactiveSeedingTimeLimit` | oui | Les limites de partage propres au torrent, comme `setShareLimits` (minutes ; -2 suivre le moteur, -1 aucune). Voir *Limites*. |
 | `contentLayout` | oui | `Original`, `Subfolder` (un fichier seul reçoit un dossier) ou `NoSubfolder` ; l'emporte sur `root_folder`. `NoSubfolder` sur un torrent **multi-fichiers** est refusé : le moteur l'écrit toujours sous son dossier. |
 | `root_folder` | oui | Forme ancienne : `true` = `Subfolder`, `false` = `NoSubfolder`. Sans aucun des deux champs, `[daemon] create_torrent_folder` décide. |
-| `sequentialDownload`, `firstLastPiecePrio` | oui | Ordre de téléchargement ([[Ajouter des torrents & données existantes|Adding-Torrents-and-Existing-Data-FR#ordre-de-téléchargement]]). |
+| `sequentialDownload`, `firstLastPiecePrio` | oui | Ordre de téléchargement ([Ajouter des torrents & données existantes](Adding-Torrents-and-Existing-Data-FR#ordre-de-téléchargement)). |
 | tout autre champ | **non** | Ignoré (encadré ci-dessous). |
 
 > **Accepté mais ignoré en 4.4 :** les champs d'ajout `rename` et `cookie` (et tout autre champ inconnu) ressemblent à des options par torrent — Hydranos les ignore et journalise `qbit add: these fields have no effect in Hydranos` — le torrent garde le nom de son `.torrent` ; une URL `.torrent` qui exige un cookie doit être récupérée par l'outil et envoyée comme fichier.

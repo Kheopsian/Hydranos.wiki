@@ -39,17 +39,17 @@ flowchart LR
 | 3.x | 4.4 |
 |---|---|
 | Go daemon (the "front") + Rust engine process over a unix socket | One Rust process `hydranos`; engines run inside it. See [[Architecture]]. |
-| gRPC agents, `--agent-only`, `--front-only`, `--agent-addr`, `--agent-token`, agent TLS | **Nodes**: whole Hydranos instances added by URL + API key, or enrolled with a one-time token. See [[Nodes and Multiple Machines|Nodes-and-Multiple-Machines]]. |
+| gRPC agents, `--agent-only`, `--front-only`, `--agent-addr`, `--agent-token`, agent TLS | **Nodes**: whole Hydranos instances added by URL + API key, or enrolled with a one-time token. See [Nodes and Multiple Machines](Nodes-and-Multiple-Machines). |
 | Separate Typhon engine process per engine | In-process engines (`[race]`, `[hoard]`, plus extra engines). |
 | Client spoofing (`[announce_clients]`, per-tracker peer id / user agent) | Removed. Hydranos always announces as itself. A one-time migration stops the affected torrents (below). |
-| Managed WireGuard | Reimplemented in 4.4, Linux only: network mode **WireGuard, managed by Hydranos**, one tunnel per engine from your provider's `.conf`. See [[Managed WireGuard|Managed-WireGuard]]. |
+| Managed WireGuard | Reimplemented in 4.4, Linux only: network mode **WireGuard, managed by Hydranos**, one tunnel per engine from your provider's `.conf`. See [Managed WireGuard](Managed-WireGuard). |
 | `hydra set-listen-port` subcommand | `POST /api/race/listen-port`, `POST /api/hoard/listen-port` or `POST /api/engines/:id/listen-port` (live rebind, saved to the config). |
-| `hydra hash-password` / `hydra reset-password` | `hydranos hash-password <password>` and `hydranos reset-password <password> [path/to/default.toml]` (since 4.4). See [[Security and Access|Security-and-Access]]. |
+| `hydra hash-password` / `hydra reset-password` | `hydranos hash-password <password>` and `hydranos reset-password <password> [path/to/default.toml]` (since 4.4). See [Security and Access](Security-and-Access). |
 | `hoard_pinned.json` | Already replaced in 3.x by the `pinned` column of the store; the file is not read. |
 | `.torrent` files in `<data_dir>/uploads/` | `.torrent` bytes live in the store (`hydra.db`). At every start, `uploads/` is checked for any torrent whose metainfo is still missing from the store; once everything is in the store, nothing more is read from it. |
 | Before 3.94.0 only: per-torrent resume JSON in `<engine>/resume/` | One SQLite `state.db` per engine (3.94.0 and later already use it); the JSON is imported once and no longer written (unless `TYPHON_RESUME_JSON=1` keeps it mirrored, or `TYPHON_STATE_DB=0` keeps the engine on JSON only). |
 | UDP trackers: announced since 3.56.0; broken from 4.0 to 4.2 (handed to the HTTP client, failing on every pass) | Restored in 4.3.0, on by default (`enable_udp_trackers = true` per `[race]`/`[hoard]`). |
-| Category `placement`, `agents`, `strategy`, `min_free_bytes` | Kept in the stored category so it round-trips, read by nothing, and named in a warning at every start. A category routes on its **Mode** only. See [[Categories and Routing|Categories-and-Routing]]. |
+| Category `placement`, `agents`, `strategy`, `min_free_bytes` | Kept in the stored category so it round-trips, read by nothing, and named in a warning at every start. A category routes on its **Mode** only. See [Categories and Routing](Categories-and-Routing). |
 | Name `hydra`: binary, image `ghcr.io/kheopsian/hydra`, `/opt/hydra`, `hydra` unit, `HYDRA_*` env vars | Renamed in 4.1.0: `hydranos`, `ghcr.io/kheopsian/hydranos`, `/opt/hydranos`, `hydranos` unit, `HYDRANOS_*`. **The old `HYDRA_*` names are not read.** `TYPHON_*` env vars kept their names. |
 | Two binaries in the Docker image (`hydra` + `hydra-engine`) | One daemon binary, `hydranos`, in the image and in the archives (the archives add the updater `hydranos-update`); no `hydranos-engine` in 4.4. |
 

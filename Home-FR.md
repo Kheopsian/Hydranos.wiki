@@ -10,25 +10,25 @@ Hydranos est un client BitTorrent conçu pour garder en seed une très grande bi
 
 | Je suis… / Je veux… | Aller à |
 |---|---|
-| Sur Docker ou un NAS (Synology et similaires) | [[Docker|Docker-Install-FR]], puis *Premier démarrage* dans [[Installation & premier démarrage|Installation-and-First-Run-FR]] |
-| Sur Unraid, éventuellement derrière gluetun | [[Docker|Docker-Install-FR]] (sections *Unraid* et *Unraid derrière gluetun*), puis [[VPN & sortie réseau|VPN-and-Egress-FR]] |
-| Sur Linux sans Docker (systemd) | [[Linux (bare metal)|Bare-Metal-Install-FR]] |
-| Sur un PC Windows (zip, icône de la zone de notification) | [[Windows|Windows-Install-FR]] |
-| En train de remplacer qBittorrent derrière Sonarr/Radarr | [[Migrer depuis qBittorrent|Migrating-from-qBittorrent-FR]], puis [[Shim qBittorrent & automatisation|qBittorrent-Shim-and-Automation-FR]] |
-| Sur Hydranos 3.x aujourd'hui | [[Mettre à jour depuis la 3.x|Upgrading-from-3x-FR]] |
-| Sur Hydranos 4.3 aujourd'hui | [[Mettre à jour de la 4.3 vers la 4.4|Upgrading-from-3x-FR#passer-de-la-43-à-la-44]] |
-| En train de seeder des données déjà présentes sur le disque | [[Ajouter des torrents & données existantes|Adding-Torrents-and-Existing-Data-FR]] |
-| En train de récupérer les nouveaux épisodes depuis le flux RSS d'un tracker | [[RSS et téléchargements automatiques|RSS-and-Automatic-Downloads-FR]] |
-| En train de plafonner les torrents actifs, d'arrêter le seed après un ratio ou une durée, de limiter le débit | [[File d'attente, limites de partage et de débit|Queue-Share-and-Speed-Limits-FR]] |
-| En train de mettre un VPN devant | [[VPN & sortie réseau|VPN-and-Egress-FR]] (lisez-la avant de compter sur un tunnel) |
-| En train de vouloir un tunnel WireGuard par moteur, monté par Hydranos à partir du `.conf` d'un fournisseur | [[WireGuard géré|Managed-WireGuard-FR]] |
-| En train d'ouvrir des ports, de faire de la redirection de port | [[Réseau : ports & redirection|Networking-Modes-FR]] |
-| En train de prévoir une grande bibliothèque ou plusieurs machines | [[Topologies de déploiement|Deployment-Topologies-FR]], puis [[Nœuds & plusieurs machines|Nodes-and-Multiple-Machines-FR]] |
-| En train de le surveiller (santé, journaux) | [[Supervision & journaux|Monitoring-and-Logs-FR]] |
-| En train de le collecter avec Prometheus, règles d'alerte | [[Métriques Prometheus|Prometheus-Metrics-FR]] |
-| En train d'automatiser des règles de seed | [[Workflows|Workflows-FR]] |
-| En train de le scripter, ou d'y brancher un client IA | [[API REST|REST-API-FR]] · [[Serveur MCP|MCP-Server-FR]] |
-| En train de régler un problème | [[Dépannage|Troubleshooting-FR]], puis [[Limites connues de la 4.4|Known-Limitations-FR]] |
+| Sur Docker ou un NAS (Synology et similaires) | [Docker](Docker-Install-FR), puis *Premier démarrage* dans [Installation & premier démarrage](Installation-and-First-Run-FR) |
+| Sur Unraid, éventuellement derrière gluetun | [Docker](Docker-Install-FR) (sections *Unraid* et *Unraid derrière gluetun*), puis [VPN & sortie réseau](VPN-and-Egress-FR) |
+| Sur Linux sans Docker (systemd) | [Linux (bare metal)](Bare-Metal-Install-FR) |
+| Sur un PC Windows (zip, icône de la zone de notification) | [Windows](Windows-Install-FR) |
+| En train de remplacer qBittorrent derrière Sonarr/Radarr | [Migrer depuis qBittorrent](Migrating-from-qBittorrent-FR), puis [Shim qBittorrent & automatisation](qBittorrent-Shim-and-Automation-FR) |
+| Sur Hydranos 3.x aujourd'hui | [Mettre à jour depuis la 3.x](Upgrading-from-3x-FR) |
+| Sur Hydranos 4.3 aujourd'hui | [Mettre à jour de la 4.3 vers la 4.4](Upgrading-from-3x-FR#passer-de-la-43-à-la-44) |
+| En train de seeder des données déjà présentes sur le disque | [Ajouter des torrents & données existantes](Adding-Torrents-and-Existing-Data-FR) |
+| En train de récupérer les nouveaux épisodes depuis le flux RSS d'un tracker | [RSS et téléchargements automatiques](RSS-and-Automatic-Downloads-FR) |
+| En train de plafonner les torrents actifs, d'arrêter le seed après un ratio ou une durée, de limiter le débit | [File d'attente, limites de partage et de débit](Queue-Share-and-Speed-Limits-FR) |
+| En train de mettre un VPN devant | [VPN & sortie réseau](VPN-and-Egress-FR) (lisez-la avant de compter sur un tunnel) |
+| En train de vouloir un tunnel WireGuard par moteur, monté par Hydranos à partir du `.conf` d'un fournisseur | [WireGuard géré](Managed-WireGuard-FR) |
+| En train d'ouvrir des ports, de faire de la redirection de port | [Réseau : ports & redirection](Networking-Modes-FR) |
+| En train de prévoir une grande bibliothèque ou plusieurs machines | [Topologies de déploiement](Deployment-Topologies-FR), puis [Nœuds & plusieurs machines](Nodes-and-Multiple-Machines-FR) |
+| En train de le surveiller (santé, journaux) | [Supervision & journaux](Monitoring-and-Logs-FR) |
+| En train de le collecter avec Prometheus, règles d'alerte | [Métriques Prometheus](Prometheus-Metrics-FR) |
+| En train d'automatiser des règles de seed | [Workflows](Workflows-FR) |
+| En train de le scripter, ou d'y brancher un client IA | [API REST](REST-API-FR) · [Serveur MCP](MCP-Server-FR) |
+| En train de régler un problème | [Dépannage](Troubleshooting-FR), puis [Limites connues de la 4.4](Known-Limitations-FR) |
 
 Nouvelle installation, étape par étape :
 

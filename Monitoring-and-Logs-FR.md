@@ -187,11 +187,11 @@ Docker : ajoutez `RUST_LOG: "info,typhon_engine::peer=warn"` sous `environment:`
 | `seed time synced` | INFO | copie quotidienne du temps de seed dans le store |
 | `health scan found something` (`anomalies=`) | INFO | la passe d'anomalies de 5 minutes a trouvé quelque chose ; voir *Rapport d'anomalies* ci-dessous |
 | `speedtest` (`ul=`, `dl=`, `device=`) / `periodic speedtest: …` | INFO / WARN | un test de ligne s'est terminé / un test périodique a échoué |
-| `the store could not be opened: … -- starting in rescue mode` | ERROR | voir le mode de secours sur [[Exploiter Hydranos|Operating-Hydranos-FR]] |
+| `the store could not be opened: … -- starting in rescue mode` | ERROR | voir le mode de secours sur [Exploiter Hydranos](Operating-Hydranos-FR) |
 | `SIGTERM received, draining the API and flushing resume data` (ou `SIGINT`, `tray quit`, `restart request`) | WARN | un arrêt propre a commencé (Linux). Sous Windows : `<which>: draining the API and flushing resume data` avec `Ctrl+C`, `Ctrl+Break`, `console closed`, `sign-out`, `system shutdown`, `tray quit` ou `restart request` |
 | `stop requested during startup; flushing and leaving` | WARN | un arrêt est arrivé pendant le chargement du catalogue |
 | `connections still open 5 s into the drain (event stream, log tail); flushing without them` | WARN | la vidange HTTP est plafonnée à 5 s |
-| `resume data saved` (`engine=`, `took_ms=`), puis `shutdown flush complete` | INFO | l'enregistrement des données de reprise est terminé ; détails sur [[Exploiter Hydranos|Operating-Hydranos-FR]] |
+| `resume data saved` (`engine=`, `took_ms=`), puis `shutdown flush complete` | INFO | l'enregistrement des données de reprise est terminé ; détails sur [Exploiter Hydranos](Operating-Hydranos-FR) |
 | `shutdown flush hit HYDRANOS_STOP_TIMEOUT; leaving with what is saved` | WARN | l'enregistrement a été coupé à `HYDRANOS_STOP_TIMEOUT` (120 s par défaut) : augmentez-le, et le délai d'arrêt de votre superviseur avec |
 | `restart requested via API: …` / `restart requested from settings: …`, puis `restart: exiting with code 75 for the supervisor` | INFO | un redémarrage depuis l'interface ou l'API : arrêt propre complet, puis code de sortie 75 |
 
@@ -211,7 +211,7 @@ L'onglet **Journaux** (Logs) affiche le tampon circulaire : les **2000 dernière
 | **En direct** (Live) | ajoute les nouvelles lignes correspondantes au fil de leur journalisation (le filtre de période ne s'applique pas à elles) ; le navigateur garde au plus 5000 lignes |
 | **Copier** (Copy) | copie les lignes affichées dans le presse-papiers |
 | **Exporter** (Export) | télécharge les lignes affichées sous `hydra-logs.txt` |
-| **Signaler un problème** (Report issue) | ouvre un formulaire de nouvelle issue sur `github.com/Kheopsian/Hydranos` (voir [[Exploiter Hydranos|Operating-Hydranos-FR]]) |
+| **Signaler un problème** (Report issue) | ouvre un formulaire de nouvelle issue sur `github.com/Kheopsian/Hydranos` (voir [Exploiter Hydranos](Operating-Hydranos-FR)) |
 
 2000 lignes peuvent ne couvrir que quelques minutes sur une instance chargée : pour les lignes plus anciennes, lisez `hydranos.log` (et ses fichiers tournés) ou la console.
 

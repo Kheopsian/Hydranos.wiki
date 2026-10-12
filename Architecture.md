@@ -35,20 +35,20 @@ Everything is one process: no child process, no second program to supervise. An 
 
 | Worker | Scope | What it does |
 |---|---|---|
-| Announce scheduler | one per engine | Announces every torrent of that engine; behaviour follows the engine's role (see [[Trackers and Announces|Trackers-and-Announces]]). It also scrapes the torrents no tracker has answered for yet: first pass 90 s after start, then every 300 s, at most 5000 torrents a pass. |
+| Announce scheduler | one per engine | Announces every torrent of that engine; behaviour follows the engine's role (see [Trackers and Announces](Trackers-and-Announces)). It also scrapes the torrents no tracker has answered for yet: first pass 90 s after start, then every 300 s, at most 5000 torrents a pass. |
 | Resume sweep | one per engine | Every 300 s, writes the changed rows of the engine's `state.db`. |
 | Stagger start | one per engine, at boot | Starts the non-stopped torrents in batches of 2000 with 100 ms pauses. |
-| Queue manager | one per engine | First pass 60 s after start, then every 30 s, on the live config: `active_downloads`, and with `queueing = true` `active_seeds` / `active_limit`; slow torrents (see [[Queue, Share and Speed Limits|Queue-Share-and-Speed-Limits]]). |
+| Queue manager | one per engine | First pass 60 s after start, then every 30 s, on the live config: `active_downloads`, and with `queueing = true` `active_seeds` / `active_limit`; slow torrents (see [Queue, Share and Speed Limits](Queue-Share-and-Speed-Limits)). |
 | Share-limit worker | one per engine | First pass 90 s after start, then every 120 s: stops or removes seeds past their ratio or seeding-time limits, at most 500 actions a pass. |
 | Choker | one per engine | Every 10 s; does nothing unless `choking = true`. |
-| LSD | one per engine where `enable_lsd` is on | Local peer discovery (BEP 14), pinned like the engine's other sockets (see [[Networking|Networking-Modes]]). |
+| LSD | one per engine where `enable_lsd` is on | Local peer discovery (BEP 14), pinned like the engine's other sockets (see [Networking](Networking-Modes)). |
 | Port followers | one per engine in a managed WireGuard tunnel with NAT-PMP, or with `gluetun_port_forward` | Keep the port granted by the tunnel's gateway (NAT-PMP) or held by gluetun, and move the port the engine announces when it changes (behind gluetun, its listener too). |
 | Seed-time sync | one per engine | Copies seed time from the engine into the store once a day (first pass one hour after boot). |
-| Race drain | one per engine whose role is `race` | Frees race volumes (see [[Race Drain and Graduation|Race-Drain-and-Graduation]]). |
+| Race drain | one per engine whose role is `race` | Frees race volumes (see [Race Drain and Graduation](Race-Drain-and-Graduation)). |
 | Transit sweep | one per engine | Every 300 s (first pass 90 s after start), deletes, **with their files**, the torrents whose seed obligation is met, in categories that are marked **Transit area** and also named as another category's **Graduate to (hoard category)**. |
 | Jobs runner | process | Runs persistent jobs from the **Jobs** tab, one at a time. A separate watcher checks, every 30 s, moves to a node that wait for the node to hold a full copy. |
 | Workflows runner | process | Timer workflows, plus workflows triggered by completed and added torrents. |
-| RSS | process | Every 30 s (at once when a feed or rule changes), fetches the feeds that are due, 4 at a time, and runs the download rules (see [[RSS and Automatic Downloads|RSS-and-Automatic-Downloads]]). |
+| RSS | process | Every 30 s (at once when a feed or rule changes), fetches the feeds that are due, 4 at a time, and runs the download rules (see [RSS and Automatic Downloads](RSS-and-Automatic-Downloads)). |
 | Magnet resolver | process | Fetches metadata for pending magnets, including those a restart interrupted. |
 | Watched folders | process | Polls folders for `.torrent` / `.magnet` files. |
 | IP filter | process | Keeps block lists and bans up to date. |
@@ -56,7 +56,7 @@ Everything is one process: no child process, no second program to supervise. An 
 | Port mapping | one per engine on the network | NAT-PMP, then UPnP, when `auto_port_forward` is true (the default). Not for an engine that is blocked, in a managed tunnel, behind gluetun or a SOCKS5 proxy, or pinned to another interface than the default route's. |
 | Exit-IP probe | process | Every 180 s, measures the public address of the daemon's own requests (through `[daemon] egress`), and of each engine that has a `bind_interface` and is not blocked. |
 | Store reconcile | process | Every 5 minutes, removes store rows of torrents their engine no longer holds (with safety limits). |
-| Anomaly scan | process | First pass 2 minutes after start, then every 5 minutes; serves `/api/health/anomalies` and the MCP `health` tool (see [[Monitoring and Logs|Monitoring-and-Logs]]). |
+| Anomaly scan | process | First pass 2 minutes after start, then every 5 minutes; serves `/api/health/anomalies` and the MCP `health` tool (see [Monitoring and Logs](Monitoring-and-Logs)). |
 | Link scanner, benchmark sampler, race event recorder | process | Feed hardlink columns, the **Benchmark** tab and race history. |
 | Tray icon | Windows only | **Open Hydranos**, **Check for updates**, **Quit Hydranos**. |
 
@@ -297,7 +297,7 @@ It is written immediately when a torrent is added, completes or changes save pat
 | Docker (stock image) | `/config/default.toml` | `/config` | `/config` |
 | Linux, `packaging/install.sh` + systemd | `/etc/hydranos/default.toml` | `/etc/hydranos` | `/var/lib/hydranos` |
 | Binary started without `--config` (Linux) | `/config/default.toml` | `/config` | `/config/data` |
-| Windows zip, no `--config` | `default.toml` beside `hydranos.exe` (an install 4.3 seeded at `\config\default.toml` keeps using it; see [[Install on Windows|Windows-Install]]) | the folder of `hydranos.exe` | `<exe folder>\data` |
+| Windows zip, no `--config` | `default.toml` beside `hydranos.exe` (an install 4.3 seeded at `\config\default.toml` keeps using it; see [Install on Windows](Windows-Install)) | the folder of `hydranos.exe` | `<exe folder>\data` |
 
 - **Docker**: the image's entrypoint seeds `/config/default.toml` with `data_dir = "/config"` (it follows `HYDRANOS_CONFIG_DIR` if you set it), so everything lives in the `/config` volume.
 - **Binary**: when `hydranos` writes a starting config itself, it sets `data_dir` to `<config dir>/data`. Pass `--config` to choose another place; the config dir and `data_dir` follow.

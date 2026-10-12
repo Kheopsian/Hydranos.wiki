@@ -23,7 +23,7 @@ There are two ways to add a node:
 |---|---|---|
 | Use it for | a fresh Linux machine with nothing installed | an instance that is already running (any OS, including Windows) |
 | What you type | one `curl … \| sh` command, on the new machine | name, URL and the node's API key, on the controller |
-| Who installs Hydranos | the script (Docker, a binary with a system unit, or a binary in one user's home) | you, beforehand ([[Docker|Docker-Install]], [[Linux|Bare-Metal-Install]], [[Windows|Windows-Install]]) |
+| Who installs Hydranos | the script (Docker, a binary with a system unit, or a binary in one user's home) | you, beforehand ([Docker](Docker-Install), [Linux](Bare-Metal-Install), [Windows](Windows-Install)) |
 | Does the controller test the node first | no | yes, it refuses a node that does not answer |
 
 ## Enrol a new machine

@@ -231,6 +231,6 @@ Le WireGuard géré est réservé à Linux. Sous Windows et macOS, la carte est 
 | Un moteur est BLOQUÉ | **Sortie** laissée sur **Non affecté (bloqué par le kill switch)** | Donnez-lui un fichier ou **Direct (interface par défaut)**, enregistrez, redémarrez |
 | **noms des trackers résolus par le DNS de l'hôte (fuite des noms)** | Le `.conf` n'a pas de ligne `DNS =` | Ajoutez le serveur DNS du fournisseur au fichier et téléversez-le de nouveau |
 | **IPv4 only** | IPv6 désactivé sur les nouvelles interfaces (Docker) | Ajoutez le sysctl `net.ipv6.conf.default.disable_ipv6: 0` |
-| Les requêtes du démon sont refusées | `egress = auto`, kill switch armé, et aucun moteur n'a de tunnel à prêter | Affectez un tunnel à race, ou définissez `[daemon] egress` (voir [[VPN & sortie réseau|VPN-and-Egress-FR]]) |
+| Les requêtes du démon sont refusées | `egress = auto`, kill switch armé, et aucun moteur n'a de tunnel à prêter | Affectez un tunnel à race, ou définissez `[daemon] egress` (voir [VPN & sortie réseau](VPN-and-Egress-FR)) |
 
 Plus de symptômes réseau : [[Dépannage|Troubleshooting-FR]].

@@ -35,20 +35,20 @@ Tout tient dans un seul processus : aucun processus enfant, aucun second program
 
 | Tâche | Portée | Ce qu'elle fait |
 |---|---|---|
-| Planificateur d'annonces | une par moteur | Annonce chaque torrent de ce moteur ; le comportement suit le rôle du moteur (voir [[Trackers & annonces|Trackers-and-Announces-FR]]). Il fait aussi un scrape des torrents pour lesquels aucun tracker n'a encore répondu : premier passage 90 s après le démarrage, puis toutes les 300 s, 5000 torrents au plus par passage. |
+| Planificateur d'annonces | une par moteur | Annonce chaque torrent de ce moteur ; le comportement suit le rôle du moteur (voir [Trackers & annonces](Trackers-and-Announces-FR)). Il fait aussi un scrape des torrents pour lesquels aucun tracker n'a encore répondu : premier passage 90 s après le démarrage, puis toutes les 300 s, 5000 torrents au plus par passage. |
 | Balayage de reprise | une par moteur | Toutes les 300 s, écrit les lignes modifiées du `state.db` du moteur. |
 | Démarrage échelonné | une par moteur, au démarrage | Démarre les torrents non arrêtés par lots de 2000, avec des pauses de 100 ms. |
-| Gestionnaire de file | une par moteur | Premier passage 60 s après le démarrage, puis toutes les 30 s, sur la configuration en direct : `active_downloads`, et avec `queueing = true`, `active_seeds` / `active_limit` ; torrents lents (voir [[File, limites de partage & de débit|Queue-Share-and-Speed-Limits-FR]]). |
+| Gestionnaire de file | une par moteur | Premier passage 60 s après le démarrage, puis toutes les 30 s, sur la configuration en direct : `active_downloads`, et avec `queueing = true`, `active_seeds` / `active_limit` ; torrents lents (voir [File, limites de partage & de débit](Queue-Share-and-Speed-Limits-FR)). |
 | Limites de partage | une par moteur | Premier passage 90 s après le démarrage, puis toutes les 120 s : arrête ou supprime les seeds qui ont dépassé leur limite de ratio ou de temps de seed, 500 actions au plus par passage. |
 | Choker | une par moteur | Toutes les 10 s ; ne fait rien sauf si `choking = true`. |
-| LSD | une par moteur où `enable_lsd` est actif | Découverte de pairs locale (BEP 14), épinglée comme les autres sockets du moteur (voir [[Réseau : ports & redirection|Networking-Modes-FR]]). |
+| LSD | une par moteur où `enable_lsd` est actif | Découverte de pairs locale (BEP 14), épinglée comme les autres sockets du moteur (voir [Réseau : ports & redirection](Networking-Modes-FR)). |
 | Suiveurs de port | une par moteur dans un tunnel WireGuard géré avec NAT-PMP, ou avec `gluetun_port_forward` | Conservent le port accordé par la passerelle du tunnel (NAT-PMP) ou détenu par gluetun, et déplacent le port que le moteur annonce quand il change (derrière gluetun, son écoute aussi). |
 | Synchronisation du temps de seed | une par moteur | Copie le temps de seed du moteur dans le store une fois par jour (premier passage une heure après le démarrage). |
-| Drain race | une par moteur de rôle `race` | Libère les volumes race (voir [[Drain race & graduation|Race-Drain-and-Graduation-FR]]). |
+| Drain race | une par moteur de rôle `race` | Libère les volumes race (voir [Drain race & graduation](Race-Drain-and-Graduation-FR)). |
 | Balayage de transit | une par moteur | Toutes les 300 s (premier passage 90 s après le démarrage), supprime, **avec leurs fichiers**, les torrents dont l'obligation de seed est remplie, dans les catégories marquées **Transit area** et désignées aussi comme **Passer vers (catégorie Hoard)** (*Graduate to (hoard category)*) d'une autre catégorie. |
 | Exécuteur de jobs | processus | Exécute les jobs persistants de l'onglet **Jobs**, un à la fois. Un surveillant distinct vérifie toutes les 30 s les déplacements vers un nœud qui attendent que le nœud détienne une copie complète. |
 | Exécuteur de workflows | processus | Workflows à minuterie, plus les workflows déclenchés par les torrents terminés et ajoutés. |
-| RSS | processus | Toutes les 30 s (aussitôt quand un flux ou une règle change), récupère les flux arrivés à échéance, 4 à la fois, et applique les règles de téléchargement (voir [[Flux RSS & téléchargements automatiques|RSS-and-Automatic-Downloads-FR]]). |
+| RSS | processus | Toutes les 30 s (aussitôt quand un flux ou une règle change), récupère les flux arrivés à échéance, 4 à la fois, et applique les règles de téléchargement (voir [Flux RSS & téléchargements automatiques](RSS-and-Automatic-Downloads-FR)). |
 | Résolveur de magnets | processus | Récupère les métadonnées des magnets en attente, y compris ceux qu'un redémarrage a interrompus. |
 | Dossiers surveillés | processus | Interroge régulièrement des dossiers à la recherche de fichiers `.torrent` / `.magnet`. |
 | Filtre IP | processus | Tient à jour les listes de blocage et les bannissements. |
@@ -56,7 +56,7 @@ Tout tient dans un seul processus : aucun processus enfant, aucun second program
 | Redirection de port | une par moteur sur le réseau | NAT-PMP, puis UPnP, quand `auto_port_forward` vaut true (valeur par défaut). Pas pour un moteur bloqué, dans un tunnel géré, derrière gluetun ou un proxy SOCKS5, ou épinglé à une autre interface que celle de la route par défaut. |
 | Sonde d'IP de sortie | processus | Toutes les 180 s, mesure l'adresse publique des requêtes propres du démon (via `[daemon] egress`), et de chaque moteur qui a un `bind_interface` et n'est pas bloqué. |
 | Réconciliation du store | processus | Toutes les 5 minutes, retire du store les lignes des torrents que leur moteur ne détient plus (avec des garde-fous). |
-| Détection d'anomalies | processus | Premier passage 2 minutes après le démarrage, puis toutes les 5 minutes ; sert `/api/health/anomalies` et l'outil MCP `health` (voir [[Supervision & journaux|Monitoring-and-Logs-FR]]). |
+| Détection d'anomalies | processus | Premier passage 2 minutes après le démarrage, puis toutes les 5 minutes ; sert `/api/health/anomalies` et l'outil MCP `health` (voir [Supervision & journaux](Monitoring-and-Logs-FR)). |
 | Scanner de liens, échantillonneur de benchmark, enregistreur d'événements race | processus | Alimentent les colonnes de liens physiques, l'onglet **Performances** (*Benchmark*) et l'historique race. |
 | Icône de la zone de notification | Windows uniquement | **Open Hydranos**, **Check for updates**, **Quit Hydranos**. |
 
@@ -297,7 +297,7 @@ Le « dossier de configuration » est le dossier qui contient le fichier de conf
 | Docker (image d'origine) | `/config/default.toml` | `/config` | `/config` |
 | Linux, `packaging/install.sh` + systemd | `/etc/hydranos/default.toml` | `/etc/hydranos` | `/var/lib/hydranos` |
 | Binaire lancé sans `--config` (Linux) | `/config/default.toml` | `/config` | `/config/data` |
-| Zip Windows, sans `--config` | `default.toml` à côté de `hydranos.exe` (une installation que la 4.3 a amorcée à `\config\default.toml` continue de l'utiliser ; voir [[Windows|Windows-Install-FR]]) | le dossier de `hydranos.exe` | `<exe folder>\data` |
+| Zip Windows, sans `--config` | `default.toml` à côté de `hydranos.exe` (une installation que la 4.3 a amorcée à `\config\default.toml` continue de l'utiliser ; voir [Windows](Windows-Install-FR)) | le dossier de `hydranos.exe` | `<exe folder>\data` |
 
 - **Docker** : le point d'entrée de l'image crée `/config/default.toml` avec `data_dir = "/config"` (il suit `HYDRANOS_CONFIG_DIR` si vous le définissez) : tout se trouve donc dans le volume `/config`.
 - **Binaire** : quand `hydranos` écrit lui-même une configuration de départ, il règle `data_dir` sur `<config dir>/data`. Passez `--config` pour choisir un autre emplacement ; le dossier de configuration et `data_dir` suivent.

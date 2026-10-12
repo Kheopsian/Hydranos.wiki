@@ -22,15 +22,15 @@ Above 500 torrents, **Stop**, **Start** and both **Remove** items ask for confir
 | Menu item | What it does | Hoard rows | Race rows |
 |---|---|---|---|
 | **Stop** / **Start** | Writes your stop/start intent in the store (it survives restarts), then stops or starts the copy in its engine | yes | yes |
-| **Force download** / **Stop forcing** | Marks an incomplete torrent as forced (filter **Forced**); the queue does not read the mark in 4.4, see [[Queue, Share and Speed Limits|Queue-Share-and-Speed-Limits]] | yes | skipped |
+| **Force download** / **Stop forcing** | Marks an incomplete torrent as forced (filter **Forced**); the queue does not read the mark in 4.4, see [Queue, Share and Speed Limits](Queue-Share-and-Speed-Limits) | yes | skipped |
 | **Reannounce** | Asks the announce scheduler to announce now; outcomes `ok`, `in_flight`, `cooldown`, `queued` | yes | yes |
-| **Recheck** | Hash-checks the copy the row names, in its own engine; guarded when another torrent names the same files (see [[Files another torrent already holds|Adding-Torrents-and-Existing-Data#files-another-torrent-already-holds]]). Menu item shown when a hoard row is selected, or after Ctrl+A | yes | yes |
+| **Recheck** | Hash-checks the copy the row names, in its own engine; guarded when another torrent names the same files (see [Files another torrent already holds](Adding-Torrents-and-Existing-Data#files-another-torrent-already-holds)). Menu item shown when a hoard row is selected, or after Ctrl+A | yes | yes |
 | **Change category ›** | Label only, **No category** clears it. No file moves, no engine change | yes | yes |
 | **Change category + move files ›** | The data follows the category's save path, as a job; a category of the other mode is a graduation | yes | yes |
 | **Set location…** | Moves the data to a folder you type; the category does not change | yes | yes |
-| **Limit rate…** | The copy's own upload/download cap (see [[Queue, Share and Speed Limits|Queue-Share-and-Speed-Limits]]) | yes | yes |
+| **Limit rate…** | The copy's own upload/download cap (see [Queue, Share and Speed Limits](Queue-Share-and-Speed-Limits)) | yes | yes |
 | **Share limits…** | The torrent's ratio and seeding-time limits (same page) | yes | yes |
-| **Sequential download**, **First/last piece first** | Download order of the copy (see [[Download order|Adding-Torrents-and-Existing-Data#download-order]]) | yes | yes |
+| **Sequential download**, **First/last piece first** | Download order of the copy (see [Download order](Adding-Torrents-and-Existing-Data#download-order)) | yes | yes |
 | **Edit tags ›** | Adds or removes one tag (menu item shown when a hoard row is selected, or after Ctrl+A) | yes | skipped |
 | **Duplicate to engine ›** | Seeds the same files from a second engine (see *Copies in several engines*) | yes | yes |
 | **Move to engine ›** | Hands the torrent to another engine with its state; the files do not move | yes | yes |
@@ -119,8 +119,8 @@ For **Change category + move files ›** the mode test comes first: a category o
 | bad path | 400 | not absolute, or contains `..` | no |
 | `unsafe_path` | 409 | the `.torrent` names a file outside its own folder | no |
 | `shared` | 409 | another loaded torrent, in any engine, reads one of the same file paths (a cross-seed, for example), **this torrent's own copy in another engine included** (after **Duplicate to engine ›**); moving would leave it serving nothing | no |
-| `destination_taken` | 409 | a file already exists at the destination and is not the same file (another torrent's file of the same name, typically): `N file(s) already exist at the destination (…); moving onto them would overwrite them`. See [[Files another torrent already holds|Adding-Torrents-and-Existing-Data#files-another-torrent-already-holds]] | no |
-| `hardlinks` | 409 | a file that must be **copied** (target on another filesystem) has another name on disk, usually in your Sonarr/Radarr library; the copy would break the link and double the space. In Docker the usual cause is two separate bind mounts, which you can fix: see *One parent mount, for hardlinks* on [[Install with Docker|Docker-Install]] | yes: `"allow_breaking_hardlinks": true`. The UI asks once per selection; if you say no, those torrents count as `left in place (hardlinks)` |
+| `destination_taken` | 409 | a file already exists at the destination and is not the same file (another torrent's file of the same name, typically): `N file(s) already exist at the destination (…); moving onto them would overwrite them`. See [Files another torrent already holds](Adding-Torrents-and-Existing-Data#files-another-torrent-already-holds) | no |
+| `hardlinks` | 409 | a file that must be **copied** (target on another filesystem) has another name on disk, usually in your Sonarr/Radarr library; the copy would break the link and double the space. In Docker the usual cause is two separate bind mounts, which you can fix: see *One parent mount, for hardlinks* on [Install with Docker](Docker-Install) | yes: `"allow_breaking_hardlinks": true`. The UI asks once per selection; if you say no, those torrents count as `left in place (hardlinks)` |
 | `space` | 409 | free space at the target is smaller than the bytes to copy (renames cost nothing) | no |
 | already queued | 409 | one pending move per torrent, either kind | wait for the job |
 
