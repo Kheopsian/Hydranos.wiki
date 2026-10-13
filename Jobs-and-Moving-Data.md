@@ -22,7 +22,7 @@ Above 500 torrents, **Stop**, **Start** and both **Remove** items ask for confir
 | Menu item | What it does | Hoard rows | Race rows |
 |---|---|---|---|
 | **Stop** / **Start** | Writes your stop/start intent in the store (it survives restarts), then stops or starts the copy in its engine | yes | yes |
-| **Force download** / **Stop forcing** | Marks an incomplete torrent as forced (filter **Forced**); the queue does not read the mark in 4.4, see [Queue, Share and Speed Limits](Queue-Share-and-Speed-Limits) | yes | skipped |
+| **Force download** / **Stop forcing** | Marks an incomplete torrent as forced (filter **Forced**): the download queue runs it past its ceiling, see [Queue, Share and Speed Limits](Queue-Share-and-Speed-Limits#force-download-start-and-queue-positions) | yes | skipped |
 | **Reannounce** | Asks the announce scheduler to announce now; outcomes `ok`, `in_flight`, `cooldown`, `queued` | yes | yes |
 | **Recheck** | Hash-checks the copy the row names, in its own engine; guarded when another torrent names the same files (see [Files another torrent already holds](Adding-Torrents-and-Existing-Data#files-another-torrent-already-holds)). Menu item shown when a hoard row is selected, or after Ctrl+A | yes | yes |
 | **Change category ›** | Label only, **No category** clears it. No file moves, no engine change | yes | yes |
@@ -140,7 +140,7 @@ A job is a row in the store's `jobs` table. It survives restarts. Two kinds move
 | Engine | stays the same | moves to the other engine |
 | Seeding during the copy | yes, from the originals | no: the torrent leaves the source engine before any file moves |
 | How files move | same filesystem: rename; other filesystem: copy all first, delete originals at the end | per file: rename, or copy then delete the source right away |
-| The torrent afterwards | re-added from its `.torrent` in seed mode (see *After a move*) | adopted with its own resume record, as it was |
+| The torrent afterwards | its own resume record re-imported at the new folder, as it was (see *After a move*) | adopted with its own resume record, as it was |
 | On failure | rolled back | rolled back: files moved back, torrent back in its source engine as it was |
 | **Cancel** while running | refused (409): it finishes | stops after the current file, then rolled back |
 
@@ -175,15 +175,15 @@ sequenceDiagram
         R->>D: delete the copies made so far
         R->>S: job failed, nothing moved
     else copies done
-        R->>E: remove the torrent, data kept
+        R->>E: take its resume record, remove the torrent, data kept
         R->>D: rename same-filesystem files
-        R->>E: re-add at the new folder in seed mode
-        alt rename or re-add fails
+        R->>E: re-import the record at the new folder
+        alt rename or re-import fails
             R->>D: undo renames, delete copies
-            R->>E: re-add at the old folder
+            R->>E: re-import the record at the old folder
             R->>S: job failed, rolled back
-        else re-added
-            R->>S: save path (and category) updated, seeding time carried over
+        else re-imported
+            R->>S: save path (and category) updated
             R->>D: delete the copied originals, prune emptied subfolders
             R->>S: job done
         end
@@ -209,22 +209,15 @@ Any failure after step 1 (a hardlinked file without consent, a full disk, a targ
 
 A cancelled graduation ends as **Cancelled**, a failed one as **Failed**.
 
-> **Known bug in 4.4:** a graduation queued by the race drain looks as checked as one you start yourself — the drain skips the queue-time checks, and the job never tests whether a file already exists at the destination, so a file of the same name there (another torrent's, typically) is replaced. Found by reading the code, not reproduced — give each race category's **Graduate to** a save path no other torrent's files share (see [[Race Drain, Graduation and Seed Obligations|Race-Drain-and-Graduation]]).
+A graduation plans its files like a move first: if a file of the same name already sits at the destination (another torrent's, typically), the job is refused (`… already exist …; nothing was moved`) and the torrent stays where it is. The race drain checks the same before it queues a graduation, and logs the torrents it leaves in place for that reason, by category, as a WARN `not graduated: files of the same name already sit at the destination…`.
 
 ### After a move: what changes
 
-A **graduation** and **Move to engine ›** carry the torrent as it was: its resume record crosses to the target engine. A `move_data` job (**Set location…**, a same-mode **Change category + move files ›**, workflow `set_location`) and **Duplicate to engine ›** do not: they re-add the torrent in **seed mode** from the `.torrent` stored in the store. Read in the code (not measured):
+Every move carries the torrent as it was. A **graduation** and **Move to engine ›** hand its resume record to the target engine; a `move_data` job (**Set location…**, a same-mode **Change category + move files ›**, workflow `set_location`) re-imports the torrent's own record at the new folder. Pieces held, edited trackers, byte counters (so the ratio), seeding time, the stopped state, its own rate caps and download order are kept, with category, tags and share limits; nothing is rechecked, and an unfinished torrent goes on downloading at the new place.
 
-> **Known bug in 4.4:** **Set location…** and a same-mode category move look like they only change the folder — the torrent is re-added as a new torrent in seed mode: (1) it is treated as complete without reading the data, so moving an unfinished torrent, or one with files missing at the source, turns it into a "seeding" torrent with missing pieces; (2) tracker edits made in Hydranos are lost, because the tracker list comes back from the stored `.torrent`; (3) the torrent's own uploaded/downloaded counters restart at 0, so its ratio reads 0; (4) its own rate caps and download order are dropped. Seeding time, the stopped state, category, tags and share limits are kept — move only complete torrents, **Recheck** after moving if in doubt, and re-apply tracker edits and caps after the move.
+**Duplicate to engine ›** adds a second copy in seed mode, on the same files. It is refused (409 `… does not hold all of it yet; duplicate it once it is complete`) while the source is not complete or is being checked.
 
-What the counter reset of a `move_data` job costs, read in the code:
-
-- **Instance and per-tracker totals.** A deletion folds the torrent's bytes into the all-time and per-tracker carry-over counters before dropping it. A `move_data` job does not: the engine lets the torrent go without that fold, so the all-time upload/download and the **Trackers** tab figures drop by that torrent's whole history. The bytes are lost, not moved. A graduation and **Move to engine ›** carry the counters, so nothing is lost.
-- **Workflows.** A `ratio` condition reads the per-torrent counters, so after a `move_data` job it sees 0 until the torrent uploads again. A "delete when ratio ≥ 2" rule waits; a "ratio < 1" rule matches. A graduation keeps the ratio. `seeding_time` survives every kind of move (see [[Workflows]]).
-
-**Your tracker's credit**, for every kind of move: the source engine lets the torrent go without announcing `stopped` (a deletion does announce it), so upload made since its last announce is never reported. After a `move_data` job the re-add starts a new announce session from 0 (see [[Trackers and Announces|Trackers-and-Announces]]). Upload already announced is credited by the tracker and stays.
-
-> **Known bug in 4.4:** a graduation or **Move to engine ›** looks like it continues the torrent's announces where they were — the adopted torrent's next session is not reset to zero, so its first announces from the target engine report the torrent's whole lifetime upload and download as `uploaded`/`downloaded`, where a restart reports 0. Found by reading the code, not reproduced; a tracker that adds up what each session reports can credit those bytes twice — no setting avoids it in 4.4; on a private tracker that audits reported upload, avoid moving its torrents between engines.
+**Your tracker's credit**, for every kind of move: the source engine lets the torrent go without announcing `stopped` (a deletion does announce it), so upload made since its last announce is never reported. The moved torrent then starts a new announce session from 0, as after a restart (see [[Trackers and Announces|Trackers-and-Announces]]). Upload already announced is credited by the tracker and stays.
 
 ## The Jobs tab
 
@@ -268,10 +261,10 @@ One torrent can be held by more than one engine of the same instance. Each copy 
 | Route | `POST /api/torrents/:hash/copy` `{"engine":"vpn1"}` | `POST /api/torrents/:hash/engine?engine=<source>` `{"engine":"vpn1"}` |
 | Copies afterwards | two: the source keeps seeding | one: the source lets go |
 | Which copy is read | the first copy found (`?engine=` ignored) | the one `?engine=` names (the menu sends the row's) |
-| The new copy | added from the stored `.torrent` at the **same** save path, in seed mode, started: complete by assumption, the `.torrent`'s trackers, counters at 0 | adopted with the source's resume record: pieces, trackers, counters, seeding time, stopped state |
+| The new copy | added from the stored `.torrent` at the **same** save path, in seed mode, started: complete because the source is, the `.torrent`'s trackers, counters at 0 | adopted with the source's resume record: pieces, trackers, counters, seeding time, stopped state |
 | Order | add to the target | the target adopts first, then the source lets go; if the target refuses, 500 `the target engine refused it; nothing was changed`; if the source then refuses to let go, the target copy is undone |
 | Files | nothing is copied or moved on disk | nothing is copied or moved on disk |
-| Refused | 409 `<engine> already seeds it` | 400 `already in <engine>`, `no engine named <engine> on this node` |
+| Refused | 409 `<engine> already seeds it`; 409 `… does not hold all of it yet; duplicate it once it is complete` while the source is incomplete or being checked | 400 `already in <engine>`, `no engine named <engine> on this node` |
 
 - Two copies on the same files are linked from then on: **Set location…** or a category move of either is refused with `shared` (moving would leave the other serving nothing), and **Remove + delete files** on one keeps the files the other reads (see *Deleting*).
 - On most per-copy routes, `?engine=<id>` picks which copy you mean (`?agent=local-<id>` is the legacy spelling of the same thing). `/graduate` and `/copy` ignore it and use the first copy found.

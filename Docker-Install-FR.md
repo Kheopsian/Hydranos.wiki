@@ -57,7 +57,7 @@ Voici le fichier compose de référence pour Hydranos 4.4. Il suit le `docker-co
 ```yaml
 services:
   hydranos:
-    image: ghcr.io/kheopsian/hydranos:v4.4.0
+    image: ghcr.io/kheopsian/hydranos:v4.4.1
     container_name: hydranos
     # Les boutons de redémarrage de l'interface web sortent avec le code 75 et comptent sur ceci.
     restart: unless-stopped
@@ -128,7 +128,7 @@ docker run -d --name hydranos --restart unless-stopped \
   -p 16172:16172/tcp -p 16172:16172/udp \
   -e PUID=1000 -e PGID=1000 \
   -v "$PWD/config:/config" -v "$PWD/data:/data" \
-  ghcr.io/kheopsian/hydranos:v4.4.0
+  ghcr.io/kheopsian/hydranos:v4.4.1
 ```
 
 Pour le mode WireGuard géré, ajoutez `--cap-add NET_ADMIN --sysctl net.ipv6.conf.default.disable_ipv6=0` (et `-e HYDRANOS_CAP_NET_ADMIN=1` avec `PUID`/`PGID`) ; les prérequis sont sur [[WireGuard géré|Managed-WireGuard-FR]].
@@ -241,7 +241,7 @@ Le dépôt ne fournit aucun template Unraid. Ajoutez le conteneur à la main : o
 | Champ Unraid | Valeur |
 |---|---|
 | Name | `hydranos` |
-| Repository | `ghcr.io/kheopsian/hydranos:v4.4.0` |
+| Repository | `ghcr.io/kheopsian/hydranos:v4.4.1` |
 | Network Type | `Bridge` (derrière gluetun : voir *Unraid derrière gluetun* plus bas) |
 | WebUI | `http://[IP]:[PORT:8199]/` |
 | Extra Parameters | `--restart=unless-stopped --stop-timeout=150 --ulimit nofile=1048576:1048576` |

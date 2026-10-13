@@ -80,16 +80,14 @@ The sidebar follows the order a newcomer reads in.
 The gaps you are most likely to hit. Each is explained on the page linked; the full list is on [[Known Limitations in 4.4|Known-Limitations]].
 
 - No search, no selective download (every file is always downloaded: priority 0 is refused), no alternative or scheduled speed limits, one user only. See [[Migrating from qBittorrent|Migrating-from-qBittorrent]] and [[Queue, Share and Speed Limits|Queue-Share-and-Speed-Limits]].
-- **Force download** only marks a torrent: the download queue does not read the mark, so a forced torrent waits for a slot like any other, and there are no queue positions. Sonarr's or Radarr's **Force Start** answers 409 on an engine with a download ceiling (hoard, with the template). See [[Queue, Share and Speed Limits|Queue-Share-and-Speed-Limits]].
-- **Set location…**, a same-mode category move and the workflow action **move files to a folder** re-add the torrent in seed mode: an unfinished torrent is then treated as complete, tracker edits are lost and the byte counters restart at 0. Move only complete torrents. See [[Jobs, Bulk Actions and Moving Data|Jobs-and-Moving-Data]].
+- No queue positions: the priority calls answer 409. To run a torrent past the queue, use **Force download** (Sonarr's or Radarr's **Force Start** does the same). See [[Queue, Share and Speed Limits|Queue-Share-and-Speed-Limits]].
 - Saving an RSS rule from the web form erases the tags it got through the API or a qBittorrent client, and the form has no priority or tags field. See [[RSS and Automatic Downloads|RSS-and-Automatic-Downloads]].
 - The web UI never shows whether peers can reach an engine; read `GET /api/port-forward`. See [[Networking: Ports and Port Forwarding|Networking-Modes]].
-- The Network tab's routes return the SOCKS5 passwords and the gluetun API key in clear to anyone holding the API key. See [[Security and Access|Security-and-Access]].
 
 ## Project links
 
 - Repository: [github.com/Kheopsian/Hydranos](https://github.com/Kheopsian/Hydranos)
 - Releases: [github.com/Kheopsian/Hydranos/releases](https://github.com/Kheopsian/Hydranos/releases)
-- Changelog: [CHANGELOG.md](https://github.com/Kheopsian/Hydranos/blob/v4.4.0/CHANGELOG.md)
+- Changelog: [CHANGELOG.md](https://github.com/Kheopsian/Hydranos/blob/v4.4.1/CHANGELOG.md)
 - BitTorrent conformance (what the client sends to trackers, with the tests that check it): [docs/BITTORRENT-CONFORMANCE.md](https://github.com/Kheopsian/Hydranos/blob/v4.4.0/docs/BITTORRENT-CONFORMANCE.md)
 - Licence: GNU Affero General Public License v3.0 (AGPL-3.0)

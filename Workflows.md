@@ -77,7 +77,7 @@ The editor builds its lists from `GET /api/workflows/fields`. These are all the 
 | has several files | `multi_file` | bool | More than one file. |
 | private | `private` | bool | Private flag of the metainfo. Shown as `private`, because it has no label. |
 | progress | `progress` | percent | Share of the payload held: verified pieces, (size − bytes left) ÷ size, 0-100. A torrent reads 100 while it seeds; a torrent whose pieces are not known yet (still checking) reads 0 — and so does a **stopped** torrent with no piece map (see the known bug below). Use `completed_age` to mean complete. |
-| ratio | `ratio` | number | The list's ratio: uploaded ÷ downloaded, or ÷ data held when under 1 % was downloaded (a cross-seed). Restarts at 0 after a `move_data` job (**Set location…**, a same-mode category move, **move files to a folder**) or **Duplicate to engine ›**; kept by a graduation and **Move to engine ›** ([Jobs](Jobs-and-Moving-Data)). |
+| ratio | `ratio` | number | The list's ratio: uploaded ÷ downloaded, or ÷ data held when under 1 % was downloaded (a cross-seed). Kept by every move (**Set location…**, a category move, **move files to a folder**, a graduation, **Move to engine ›**); a copy made by **Duplicate to engine ›** starts at 0 ([Jobs](Jobs-and-Moving-Data)). |
 | size / uploaded / downloaded | `total_size` / `total_uploaded` / `total_downloaded` | size | Engine counters. |
 | upload rate / download rate | `upload_rate` / `download_rate` | size (bytes/s) | Current rates. |
 | connected peers | `num_peers` | number | Peers connected now. |
@@ -270,8 +270,6 @@ The action skips private torrents even without the condition. Always give a port
 The editor cannot reorder workflows (`position` is never sent).
 
 > **Known bug in 4.4:** `progress` looks like it reads 100 for any complete torrent — it reads 0 for a **stopped** torrent with no piece map: a seed-mode add or cross-seed added stopped, or a complete torrent reloaded after a restart and stopped (only a seeding torrent is known to hold everything without one). A rule such as `progress is 100` misses them and `progress < 100` catches them — to mean complete, test `completed_age` (set for a seed-mode add and kept across a restart); `state is seeding` leaves out stopped torrents.
-
-> **Known bug in 4.4:** **move files to a folder** looks like it only changes the folder — it queues ordinary **Set location…** jobs, which re-add the torrent in seed mode from its stored `.torrent`: incomplete data is marked complete, tracker edits are lost and the byte counters (so the ratio) restart at 0 — add `state is seeding` so nothing still downloading moves, and read [[Jobs, Bulk Actions and Moving Data|Jobs-and-Moving-Data]] first.
 
 ## API
 

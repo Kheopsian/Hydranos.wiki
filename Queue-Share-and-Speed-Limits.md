@@ -81,13 +81,10 @@ These four keys are not in the shipped template; the settings editor shows them 
 
 ### Force download, Start and queue positions
 
-- **Force download** / **Stop forcing** (right-click › **State**, shown for incomplete hoard torrents) marks the torrent as forced: it appears under the **Forced** filter chip of the Hoard list.
-
-> **Known bug in 4.4:** **Force download** does not bypass the download slots — the queue never reads the forced mark, so a forced torrent waits and is stopped like any other — raise `active_downloads`, turn on `dont_count_slow_torrents`, or stop other downloads.
-
-- **Start** on a queued torrent starts it, but the next pass (within 30 s) stops it again if it does not rank inside the ceiling. There is no way to jump the queue.
-- Over the shim, `torrents/setForceStart` with `value=true` is a plain start when none of the torrent's engines has a ceiling. If one of them has one (`active_downloads` > 0, or `queueing` with a seed or total ceiling), it answers **409** `{engine} runs a queue (active_downloads / queueing): a forced start past it is not supported; use start` and starts nothing. With the template, hoard has `active_downloads = 10`, so a hoard torrent always gets the 409. `value=false` answers 200 and does nothing. Rows always report `force_start: false`.
-- `torrents/topPrio`, `bottomPrio`, `increasePrio`, `decreasePrio` answer **409**: `Torrent queueing is not enabled` while `[race] queueing` is off, `Hydranos queues torrents by age: queue positions cannot be set` when it is on.
+- **Force download** / **Stop forcing** (right-click › **State**, shown for incomplete hoard torrents) marks the torrent as forced: it appears under the **Forced** filter chip of the Hoard list. The queue runs a forced torrent past the ceiling and does not count it against the slots: a queued forced torrent is started at the next pass (within 30 s) and is never stopped by the queue. A torrent you stopped yourself stays stopped until you **Start** it.
+- **Start** on a queued torrent that is not forced starts it, but the next pass (within 30 s) stops it again if it does not rank inside the ceiling. **Force download** is the way to jump the queue.
+- Over the shim, `torrents/setForceStart` with `value=true` does what **Force download** does, on every copy of the torrent, and starts it, a stopped torrent included: it runs past the ceiling of any engine. `value=false` lifts the mark and leaves the torrent to the queue. Rows always report `force_start: false`.
+- `torrents/topPrio`, `bottomPrio`, `increasePrio`, `decreasePrio` answer **409**: `Torrent queueing is not enabled` when no engine holding the torrents runs a queue, `Hydranos orders its queue itself (most seeders first for downloads, oldest first for seeds): positions cannot be set; force start runs a torrent past it` when one does.
 
 ### Example: keep 5 downloads running
 
@@ -216,9 +213,7 @@ Off by default, and best left off. With `choking = true`, each seeding torrent s
 
 ## Known bugs and limits in 4.4
 
-> **Known bug in 4.4:** **Force download** only marks the torrent (filter **Forced**) — the queue does not read the mark — see [[Force download, Start and queue positions|Queue-Share-and-Speed-Limits#force-download-start-and-queue-positions]].
-
-> **Not implemented in 4.4:** no forced start past a queue and no queue positions — `setForceStart` answers 409 under a ceiling, the priority calls answer 409, and a **Start** over the ceiling is stopped again within 30 s — use a larger `active_downloads` or `dont_count_slow_torrents`.
+> **Not implemented in 4.4:** no queue positions — the priority calls answer 409, and a **Start** over the ceiling is stopped again within 30 s — use **Force download** (`setForceStart` over the shim), a larger `active_downloads` or `dont_count_slow_torrents`.
 
 > **Known bug in 4.4:** the **Advanced settings** editor shows wrong hints for hoard: `max_connections` *default: 8000* (the template has 12000, absent is 0 = no cap), `max_uploads_per_torrent` *default: 20* (the template has -1, absent is 0 = 4 slots) and `inactivity_timeout` *default: 90* (the template has 20, and the key does nothing) — trust the tables on this page.
 

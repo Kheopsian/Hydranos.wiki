@@ -80,16 +80,14 @@ La barre latérale suit l'ordre de lecture d'un nouvel utilisateur.
 Les manques sur lesquels vous risquez le plus de tomber. Chacun est expliqué sur la page liée ; la liste complète est sur [[Limites connues de la 4.4|Known-Limitations-FR]].
 
 - Pas de recherche, pas de téléchargement sélectif (chaque fichier est toujours téléchargé : la priorité 0 est refusée), pas de limites de débit alternatives ni planifiées, un seul utilisateur. Voir [[Migrer depuis qBittorrent|Migrating-from-qBittorrent-FR]] et [[File d'attente, limites de partage et de débit|Queue-Share-and-Speed-Limits-FR]].
-- **Forcer le téléchargement** (*Force download*) ne fait que marquer un torrent : la file de téléchargement ne lit pas cette marque, donc un torrent forcé attend un emplacement comme les autres, et il n'y a pas de positions dans la file. Le **Force Start** de Sonarr ou de Radarr répond 409 sur un moteur qui a un plafond de téléchargements (hoard, avec le modèle). Voir [[File d'attente, limites de partage et de débit|Queue-Share-and-Speed-Limits-FR]].
-- **Déplacer vers un dossier…** (*Set location…*), un changement de catégorie de même mode et l'action de workflow **move files to a folder** réajoutent le torrent en mode seed : un torrent inachevé est alors traité comme complet, les modifications de trackers sont perdues et les compteurs d'octets repartent de 0. Ne déplacez que des torrents complets. Voir [[Jobs, actions groupées & déplacement|Jobs-and-Moving-Data-FR]].
+- Pas de positions dans la file : les appels de priorité répondent 409. Pour faire passer un torrent devant la file, utilisez **Forcer le téléchargement** (*Force download*) (le **Force Start** de Sonarr ou de Radarr fait de même). Voir [[File d'attente, limites de partage et de débit|Queue-Share-and-Speed-Limits-FR]].
 - Enregistrer une règle RSS depuis le formulaire web efface les tags qu'elle avait reçus par l'API ou par un client qBittorrent, et le formulaire n'a pas de champ de priorité ni de tags. Voir [[RSS et téléchargements automatiques|RSS-and-Automatic-Downloads-FR]].
 - L'interface web n'indique jamais si les pairs peuvent joindre un moteur ; lisez `GET /api/port-forward`. Voir [[Réseau : ports & redirection|Networking-Modes-FR]].
-- Les routes de l'onglet Réseau renvoient en clair les mots de passe SOCKS5 et la clé API de gluetun à quiconque détient la clé API. Voir [[Sécurité & accès|Security-and-Access-FR]].
 
 ## Liens du projet
 
 - Dépôt : [github.com/Kheopsian/Hydranos](https://github.com/Kheopsian/Hydranos)
 - Versions publiées : [github.com/Kheopsian/Hydranos/releases](https://github.com/Kheopsian/Hydranos/releases)
-- Journal des modifications : [CHANGELOG.md](https://github.com/Kheopsian/Hydranos/blob/v4.4.0/CHANGELOG.md)
+- Journal des modifications : [CHANGELOG.md](https://github.com/Kheopsian/Hydranos/blob/v4.4.1/CHANGELOG.md)
 - Conformité BitTorrent (ce que le client envoie aux trackers, avec les tests qui le vérifient) : [docs/BITTORRENT-CONFORMANCE.md](https://github.com/Kheopsian/Hydranos/blob/v4.4.0/docs/BITTORRENT-CONFORMANCE.md)
 - Licence : GNU Affero General Public License v3.0 (AGPL-3.0)

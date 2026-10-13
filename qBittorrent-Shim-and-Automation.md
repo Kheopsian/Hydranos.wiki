@@ -76,13 +76,13 @@ curl -H 'X-Api-Key: YOUR_API_KEY' http://hydranos.example.org:8199/api/v2/app/ve
 | `torrents/reannounce` | POST | full | Asks the announce scheduler of every copy for an announce now. Always 200; the counts go to the log. |
 | `torrents/setLocation` | POST | partial | `hashes`, `location`: one move job per copy, as **Set location…** (Jobs tab). 400 without `location`; 409 with the reason when nothing could be queued. |
 | `torrents/setShareLimits` | POST | partial | `ratioLimit` and `seedingTimeLimit` (minutes) required (400 otherwise), `inactiveSeedingTimeLimit` optional; -2 = follow the engine, -1 = no limit. See *Limits*. |
-| `torrents/setForceStart` | POST | partial | `value=true` is a plain start; **refused** if a copy is in an engine with a ceiling (`active_downloads` > 0, or `queueing = true` with `active_seeds` or `active_limit` > 0). `value=false` does nothing (nothing is ever forced). |
+| `torrents/setForceStart` | POST | partial | `value=true` marks every copy forced (as **Force download**) and starts it: the queue runs it past any ceiling without counting it. `value=false` lifts the mark. Rows still report `force_start: false`. |
 | `torrents/uploadLimit`, `torrents/downloadLimit` | any | full | `{hash: bytes/s}`, 0 = none. |
 | `torrents/setUploadLimit`, `torrents/setDownloadLimit` | POST | full | `hashes`, `limit` (bytes/s, 0 or negative = none), on every copy. 400 without `limit`. |
 | `torrents/filePrio` | POST | partial | `hash`, `id` (`\|`-separated), `priority` 1, 6 or 7: the **order** files are fetched in. Priority 0 is **refused**: every file is always downloaded. 400 for a missing or invalid priority, 409 for a file id out of range. |
 | `torrents/toggleSequentialDownload`, `torrents/toggleFirstLastPiecePrio` | POST | full | Flips the flag; every copy takes the new value of the first. |
 | `torrents/rename` | POST | refused | The name is the `.torrent`'s. 404 for an unknown hash. |
-| `torrents/topPrio`, `bottomPrio`, `increasePrio`, `decreasePrio` | POST | refused | `Torrent queueing is not enabled`, or, with `queueing` on, a reason saying the queue orders by age. |
+| `torrents/topPrio`, `bottomPrio`, `increasePrio`, `decreasePrio` | POST | refused | `Torrent queueing is not enabled` when no engine holding the torrents runs a queue; otherwise a reason saying Hydranos orders its queue itself and that force start runs a torrent past it. |
 | `torrents/categories` | any | partial | `{name: {"name", "savePath"}}`. The category's mode is not shown. |
 | `torrents/createCategory` | POST | partial | `category`, `savePath`. Always creates mode **`hoard`**; an existing name answers **409** `Category already exists`. |
 | `torrents/editCategory` | POST | partial | Changes the save path only; creates a `hoard` category if the name is unknown. |
@@ -279,7 +279,7 @@ Each application uses its qBittorrent download-client type; unlisted settings st
 | Category | an existing Hydranos category, e.g. `tv` (Sonarr), `movies` (Radarr), `music` (Lidarr) |
 | Post-Import Category | empty, or an existing category: it only relabels the torrent (no move) |
 | Recent / Older Priority | Leave at the default, Last: the queue-position calls answer 409 (as qBittorrent with queueing off) |
-| Initial State | Start or Stop. **Force Start** is a plain start in an engine without a queue, and is **refused (409)** in one with `active_downloads` > 0, or `queueing` with an `active_seeds`/`active_limit` cap, which includes `hoard` as shipped (`active_downloads = 10`) |
+| Initial State | Start or Stop. **Force Start** starts the torrent and runs it past the engine's queue (`active_downloads`, 10 in `hoard` as shipped) |
 | Sequential Order, First and Last First | Applied (download order) |
 | Content Layout | Applied; `No subfolder` is refused for a multi-file torrent, keep **Original** |
 

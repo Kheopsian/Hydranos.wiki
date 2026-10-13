@@ -157,7 +157,9 @@ socks5_pass = ""
 - **Une interface absente** fait refuser la requête plutôt que d'en utiliser une autre.
 - **API :** `GET /api/network/egress` renvoie le rapport (mode, `armed`, `armed_why`, le verdict de chaque moteur, le `via` du démon, `not_covered`). `POST /api/network/egress` accepte n'importe lesquels de `egress`, `socks5_host`/`socks5_port`/`socks5_user`/`socks5_pass` (un hôte vide retire `[proxy]`), `bind_interface`, `kill_switch` (`true`, `false`, ou `null`/`"auto"` pour suivre le mode) et `allow_direct` (`{"<engine>": true}`). Il répond par le nouveau rapport avec `restart_required`.
 
-> **Bug connu en 4.4 :** les mots de passe SOCKS5 semblent privés — `GET /api/network/mode` (`fields.socks5_pass`) et `GET /api/network/egress` (`daemon.socks5_pass`) les renvoient en clair à quiconque détient la clé API — considérez que la clé API donne accès à ces identifiants.
+Les mots de passe SOCKS5 valent `********` dans `GET /api/network/mode` (`fields.socks5_pass`), `GET /api/network/egress` (`daemon.socks5_pass`) et `GET /api/settings` ; renvoyer le masque garde le mot de passe enregistré.
+
+> **Bug connu en 4.4 :** une URL `announce_proxy` semble aussi privée que les mots de passe — elle n'est pas masquée, donc un `user:pass` qu'elle contient est renvoyé en clair par `GET /api/settings` à quiconque détient la clé API — considérez que la clé API donne accès à cet identifiant ([[Sécurité & accès|Security-and-Access-FR]]).
 
 ## DNS
 
@@ -239,7 +241,7 @@ services:
     restart: unless-stopped
 
   hydranos:
-    image: ghcr.io/kheopsian/hydranos:v4.4.0
+    image: ghcr.io/kheopsian/hydranos:v4.4.1
     container_name: hydranos
     network_mode: "service:gluetun"   # share gluetun's network namespace
     depends_on:

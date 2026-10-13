@@ -81,13 +81,10 @@ Ces quatre clés ne sont pas dans le modèle livré ; l'éditeur de réglages le
 
 ### Forcer le téléchargement, Démarrer et positions dans la file
 
-- **Forcer le téléchargement** (Force download) / **Ne plus forcer** (Stop forcing) (clic droit › **État** (State), affiché pour les torrents hoard incomplets) marque le torrent comme forcé : il apparaît sous la puce de filtre **Forced** de la liste Hoard.
-
-> **Bug connu en 4.4 :** **Forcer le téléchargement** ne contourne pas les emplacements de téléchargement — la file ne lit jamais la marque « forcé », donc un torrent forcé attend et est arrêté comme n'importe quel autre — augmentez `active_downloads`, activez `dont_count_slow_torrents`, ou arrêtez d'autres téléchargements.
-
-- **Démarrer** (Start) sur un torrent en file le démarre, mais le passage suivant (dans les 30 s) l'arrête de nouveau s'il ne se classe pas sous le plafond. Il n'y a aucun moyen de doubler la file.
-- Via le shim, `torrents/setForceStart` avec `value=true` est un simple démarrage quand aucun des moteurs du torrent n'a de plafond. Si l'un d'eux en a un (`active_downloads` > 0, ou `queueing` avec un plafond de seeds ou total), il répond **409** `{engine} runs a queue (active_downloads / queueing): a forced start past it is not supported; use start` et ne démarre rien. Avec le modèle, hoard a `active_downloads = 10`, donc un torrent hoard reçoit toujours le 409. `value=false` répond 200 et ne fait rien. Les lignes indiquent toujours `force_start: false`.
-- `torrents/topPrio`, `bottomPrio`, `increasePrio`, `decreasePrio` répondent **409** : `Torrent queueing is not enabled` tant que `[race] queueing` est désactivé, `Hydranos queues torrents by age: queue positions cannot be set` quand il est activé.
+- **Forcer le téléchargement** (Force download) / **Ne plus forcer** (Stop forcing) (clic droit › **État** (State), affiché pour les torrents hoard incomplets) marque le torrent comme forcé : il apparaît sous la puce de filtre **Forced** de la liste Hoard. La file fait tourner un torrent forcé au-delà du plafond sans le compter dans les emplacements : un torrent forcé en file est démarré au passage suivant (dans les 30 s) et n'est jamais arrêté par la file. Un torrent que vous avez arrêté vous-même reste arrêté jusqu'à ce que vous le **Démarriez** (Start).
+- **Démarrer** (Start) sur un torrent en file non forcé le démarre, mais le passage suivant (dans les 30 s) l'arrête de nouveau s'il ne se classe pas sous le plafond. **Forcer le téléchargement** est le moyen de doubler la file.
+- Via le shim, `torrents/setForceStart` avec `value=true` fait ce que fait **Forcer le téléchargement**, sur chaque copie du torrent, et le démarre, y compris un torrent arrêté : il tourne au-delà du plafond de n'importe quel moteur. `value=false` retire la marque et rend le torrent à la file. Les lignes indiquent toujours `force_start: false`.
+- `torrents/topPrio`, `bottomPrio`, `increasePrio`, `decreasePrio` répondent **409** : `Torrent queueing is not enabled` quand aucun moteur qui détient les torrents n'a de file, `Hydranos orders its queue itself (most seeders first for downloads, oldest first for seeds): positions cannot be set; force start runs a torrent past it` quand l'un d'eux en a une.
 
 ### Exemple : garder 5 téléchargements actifs
 
@@ -216,9 +213,7 @@ Désactivé par défaut, et mieux vaut le laisser ainsi. Avec `choking = true`, 
 
 ## Bugs connus et limites en 4.4
 
-> **Bug connu en 4.4 :** **Forcer le téléchargement** ne fait que marquer le torrent (filtre **Forced**) — la file ne lit pas la marque — voir [[Forcer le téléchargement, Démarrer et positions dans la file|Queue-Share-and-Speed-Limits-FR#forcer-le-téléchargement-démarrer-et-positions-dans-la-file]].
-
-> **Non implémenté en 4.4 :** pas de démarrage forcé au-delà d'une file ni de positions dans la file — `setForceStart` répond 409 sous un plafond, les appels de priorité répondent 409, et un **Démarrer** au-delà du plafond est de nouveau arrêté dans les 30 s — utilisez un `active_downloads` plus grand ou `dont_count_slow_torrents`.
+> **Non implémenté en 4.4 :** pas de positions dans la file — les appels de priorité répondent 409, et un **Démarrer** au-delà du plafond est de nouveau arrêté dans les 30 s — utilisez **Forcer le téléchargement** (`setForceStart` via le shim), un `active_downloads` plus grand ou `dont_count_slow_torrents`.
 
 > **Bug connu en 4.4 :** l'éditeur **Paramètres avancés** affiche de mauvaises indications pour hoard : `max_connections` *default: 8000* (le modèle a 12000, absente vaut 0 = aucun plafond), `max_uploads_per_torrent` *default: 20* (le modèle a -1, absente vaut 0 = 4 emplacements) et `inactivity_timeout` *default: 90* (le modèle a 20, et la clé ne fait rien) — fiez-vous aux tableaux de cette page.
 

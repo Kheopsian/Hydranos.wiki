@@ -90,7 +90,7 @@ Le proxy SOCKS5 des requêtes **propres** du démon, utilisé quand `[daemon] eg
 | `socks5_host` | string | — (section entière commentée) | `""` | Fonctionne | Hôte du proxy. Les requêtes partent en `socks5h://` (noms résolus par le proxy). Vide avec `egress = "proxy"` : chaque requête est refusée. | À chaud via l'onglet Réseau ; redémarrage si modifiée à la main | **Réseau** › **Hôte du proxy** (Proxy host) (un hôte vide supprime la section) |
 | `socks5_port` | integer | — | `0` | Fonctionne | Port du proxy. | idem | **Réseau** › **Port du proxy** (Proxy port) |
 | `socks5_user` | string | — | `""` | Fonctionne | Nom d'utilisateur, si le proxy en demande un. | idem | **Réseau** › **Nom d'utilisateur** (Username) |
-| `socks5_pass` | string | — | `""` | Fonctionne | Mot de passe. Renvoyé en clair par `GET /api/settings`, comme tous les autres secrets du fichier. | idem | **Réseau** › **Mot de passe** (Password) |
+| `socks5_pass` | string | — | `""` | Fonctionne | Mot de passe. Relu sous la forme `********` par `GET /api/settings` et les routes de l'onglet **Réseau** ; enregistrer le masque garde la valeur enregistrée. | idem | **Réseau** › **Mot de passe** (Password) |
 
 Une fois la section créée, les quatre clés apparaissent sous Paramètres avancés › Other, toujours avec leur description 3.x (« used by the orchestrator (public IP + speedtest) »). Changez-les sur l'onglet **Réseau**. Détails : [[VPN & sortie réseau|VPN-and-Egress-FR]].
 

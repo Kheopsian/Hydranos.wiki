@@ -80,15 +80,15 @@ Every stub and known bug of 4.4 is listed on [[Known Limitations in 4.4|Known-Li
 
 *Cause:* Hydranos reports its own (container) paths. *Fix:* mount the same host folder at the same container path in both containers, or set a remote path mapping in the client. *See:* [[Docker Install|Docker-Install]], [[Migrating from qBittorrent|Migrating-from-qBittorrent]].
 
-### A seed goal from the client does not stop the torrent; **Force Start** or queue priorities are refused
+### A seed goal from the client does not stop the torrent; queue priorities are refused
 
-*Cause:* since 4.4 the shim reports the real `ratio`, `uploaded` and `seeding_time` (4.3 sent 0): a client's own seed goal now fires, and can remove torrents. The limits it sends become Hydranos share limits, **held** until the tracker's declared **Minimum seed** is served, forever if it has none (log `share limit reached, held: …`). **Force Start** is refused (409) in an engine with a queue (`hoard` as shipped); queue positions answer 409; file priority 0 is refused. *Fix:* set **Minimum seed** (`0` included) on the **Trackers** tab; instead of Force Start, start it and raise `active_downloads`. *See:* [[Queue, Share and Speed Limits|Queue-Share-and-Speed-Limits]], [[qBittorrent Shim and Automation|qBittorrent-Shim-and-Automation]].
+*Cause:* since 4.4 the shim reports the real `ratio`, `uploaded` and `seeding_time` (4.3 sent 0): a client's own seed goal now fires, and can remove torrents. The limits it sends become Hydranos share limits, **held** until the tracker's declared **Minimum seed** is served, forever if it has none (log `share limit reached, held: …`). Queue positions answer 409 (use **Force Start** to run a torrent past the queue); file priority 0 is refused. *Fix:* set **Minimum seed** (`0` included) on the **Trackers** tab. *See:* [[Queue, Share and Speed Limits|Queue-Share-and-Speed-Limits]], [[qBittorrent Shim and Automation|qBittorrent-Shim-and-Automation]].
 
 ## Adding torrents
 
 ### An add is refused
 
-*Check:* the message (`no save path: …`, `no engine …`, `mode must be race or hoard …`, `<path>: no such file`, `race disk full: …`, `N file(s) of this torrent are already another torrent's with other bytes …`, `torrent already added`, `torrent file did not parse`, `this magnet has only a v2 info hash (btmh) …`). `POST /api/torrents` answers some refusals with HTTP 500: read the `error` text. *Fix:* see *When an add is refused* on [[Adding Torrents and Existing Data|Adding-Torrents-and-Existing-Data]].
+*Check:* the message (`no save path: …`, `no engine …`, `mode must be race or hoard …`, `<path>: no such file`, `race disk full: …`, `N file(s) of this torrent are already another torrent's with other bytes …`, `torrent already added`, `torrent file did not parse`, `this magnet has only a v2 info hash (btmh) …`). *Fix:* see *When an add is refused* on [[Adding Torrents and Existing Data|Adding-Torrents-and-Existing-Data]].
 
 ### A torrent landed in a folder named `<name> [1a2b3c4d]`
 
@@ -118,9 +118,13 @@ Every stub and known bug of 4.4 is listed on [[Known Limitations in 4.4|Known-Li
 
 *Cause:* the add was refused; the reason is in `<name>.invalid.txt` beside it. *Fix:* fix the category or its save path, rename the file back. *See:* *Watched folders* on [[Adding Torrents and Existing Data|Adding-Torrents-and-Existing-Data]].
 
+### A watched folder picks nothing up
+
+*Check:* the folder's **Status** on the Config tab. `not scanned yet` right after a start is normal. `seen 0` while files are in the folder means Hydranos does not see them: in Docker, a network share mounted on the host after the container started leaves the container on the empty mountpoint. An error `no answer from this folder for 60 s …` means the share stopped answering; the other folders are still scanned. *Fix:* mount the share's parent with `rslave` propagation, or restart the container once the share is mounted; for a share that hangs, fix the mount on the host. *See:* *Watched folders* on [[Adding Torrents and Existing Data|Adding-Torrents-and-Existing-Data]].
+
 ### Torrents wait and do not start downloading
 
-*Cause:* with `active_downloads` above 0 (`hoard` ships with 10), an engine downloads at most that many at once; under `queueing = true`, `active_limit` also counts seeds. A torrent you stopped stays stopped. **Force download** does not bypass the slots. *Fix:* **Start** what you stopped; raise `active_downloads` (0 = no ceiling) or set `dont_count_slow_torrents = true`; both apply live. *See:* [[Queue, Share and Speed Limits|Queue-Share-and-Speed-Limits]].
+*Cause:* with `active_downloads` above 0 (`hoard` ships with 10), an engine downloads at most that many at once; under `queueing = true`, `active_limit` also counts seeds. A torrent you stopped stays stopped. *Fix:* **Start** what you stopped; **Force download** a torrent that must not wait; raise `active_downloads` (0 = no ceiling) or set `dont_count_slow_torrents = true`; both apply live. *See:* [[Queue, Share and Speed Limits|Queue-Share-and-Speed-Limits]].
 
 ### Seeds stop by themselves
 
@@ -190,7 +194,7 @@ Every stub and known bug of 4.4 is listed on [[Known Limitations in 4.4|Known-Li
 
 ### A tracker edit is gone
 
-*Cause:* a move that re-adds the torrent from its stored `.torrent`: see *After a move, tracker edits…* below.
+*Cause:* a copy made by **Duplicate to engine ›** (it starts from the stored `.torrent`'s trackers), or a move made under 4.4.0: see *After a move, tracker edits…* below.
 
 ## Moves and jobs
 
@@ -204,7 +208,7 @@ Every stub and known bug of 4.4 is listed on [[Known Limitations in 4.4|Known-Li
 
 ### After a move, tracker edits and the uploaded/downloaded figures are gone
 
-*Cause:* a `move_data` job (**Set location…**, a same-mode category move) and **Duplicate to engine ›** re-add the torrent in seed mode from the stored `.torrent`: tracker edits, counters, caps and download order are lost, an incomplete torrent is marked complete (known bug in 4.4). Graduations and **Move to engine ›** keep everything. *Fix:* move complete torrents only; redo the edits. *See:* [[Jobs, Bulk Actions and Moving Data|Jobs-and-Moving-Data]].
+*Cause:* under 4.4.0, a `move_data` job (**Set location…**, a same-mode category move, workflow **move files to a folder**) re-added the torrent in seed mode from the stored `.torrent`: tracker edits, counters, caps and download order were lost, and an incomplete torrent was marked complete. Since 4.4.1 every move keeps them, but what a 4.4.0 move lost stays lost. A copy made by **Duplicate to engine ›** always starts with the `.torrent`'s trackers and its counters at 0. *Fix:* redo the edits; **Recheck** a torrent that was moved unfinished under 4.4.0. *See:* [[Jobs, Bulk Actions and Moving Data|Jobs-and-Moving-Data]].
 
 ### A graduation failed with `ROLLBACK FAILED, re-add it by hand at <folder>: …`
 

@@ -19,7 +19,7 @@ Releases ship one static (musl) tarball per architecture, each with a SHA-256 fi
 `<tag>` keeps its `v` (`v4.4.0`). Download, check, unpack:
 
 ```sh
-VER=v4.4.0
+VER=v4.4.1
 ARCH=amd64        # arm64 on aarch64
 curl -fLO https://github.com/Kheopsian/Hydranos/releases/download/$VER/hydranos-$VER-linux-$ARCH.tar.gz
 curl -fLO https://github.com/Kheopsian/Hydranos/releases/download/$VER/hydranos-$VER-linux-$ARCH.tar.gz.sha256

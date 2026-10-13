@@ -37,7 +37,7 @@ Your qBittorrent settings, one by one. Engine-level keys are set under **Config*
 |---|---|---|
 | Categories | ✓, but each category also has a **mode** (`race` or `hoard`, which picks the engine) and needs a save path. | [Categories and Routing](Categories-and-Routing) |
 | Tags | ✓ | |
-| Queueing: maximum active downloads | ✓ `active_downloads` per engine (the shipped `[hoard]` has `10`, `[race]` none; 0 or -1 = no limit). The downloads whose swarm has the most seeders run first; the others show **queued** (`queuedDL` to your tools) and keep their progress. No queue positions and no forced start past the limit (both refused with 409). | [Download queue](Queue-Share-and-Speed-Limits#the-download-queue) |
+| Queueing: maximum active downloads | ✓ `active_downloads` per engine (the shipped `[hoard]` has `10`, `[race]` none; 0 or -1 = no limit). The downloads whose swarm has the most seeders run first; the others show **queued** (`queuedDL` to your tools) and keep their progress. Force Start (or **Force download**) runs a torrent past the limit; no queue positions (refused with 409). | [Download queue](Queue-Share-and-Speed-Limits#the-download-queue) |
 | Maximum active uploads, maximum active torrents | ✓ only with `queueing = true`: `active_seeds`, `active_limit` (downloads + seeds). The oldest seeds keep running; the queue stops the others and restarts them when there is room. Off in the shipped file. | [Download queue](Queue-Share-and-Speed-Limits#the-download-queue) |
 | Do not count slow torrents | ✓ `dont_count_slow_torrents = true`, with `slow_torrent_dl_rate_threshold` and `slow_torrent_ul_rate_threshold` (KiB/s, default 2) and `slow_torrent_inactive_timer` (seconds, default 60). | [Slow torrents](Queue-Share-and-Speed-Limits#slow-torrents) |
 | Ratio, seeding-time and inactive-seeding-time limits | ✓ per engine: `max_ratio`, `max_seeding_time`, `max_inactive_seeding_time` (minutes, -1 = off), `share_limit_action` = `stop`, `remove` or `remove_with_files`. Per torrent: right-click › **Share limits…**, or the limits Sonarr, Radarr or autobrr send. They never act before the tracker's **Minimum seed** is served, and never on a tracker with no Minimum seed declared. | [Share limits](Queue-Share-and-Speed-Limits#share-limits) |
@@ -78,7 +78,7 @@ Install with the page for your platform: [[Docker|Docker-Install]], [[Linux (bar
 ```yaml
 services:
   hydranos:
-    image: ghcr.io/kheopsian/hydranos:v4.4.0
+    image: ghcr.io/kheopsian/hydranos:v4.4.1
     volumes:
       - ./hydranos-config:/config
       - /srv/media/downloads:/downloads   # same host folder, same container path as qBittorrent
@@ -206,7 +206,7 @@ In Sonarr (and the same in Radarr): Settings › Download Clients. Add a new **q
 | Username + Password | The Hydranos admin account (default name `admin`) and its password, **or** any username with the **API key** as the password |
 | Category | The Hydranos category from Step 2, e.g. `tv` |
 | Post-Import Category | Empty, or a category created in Step 2: it only relabels the torrent (no move), and a name Hydranos does not have becomes an orphaned label |
-| Initial State | Start (or a stopped state). Not Force Start: in an engine with a download limit (`active_downloads`, 10 in the shipped `[hoard]`) `setForceStart` is refused with 409; elsewhere it is a plain start |
+| Initial State | Start (or a stopped state). Force Start works too: it starts the torrent and runs it past the engine's download limit (`active_downloads`, 10 in the shipped `[hoard]`) |
 | Sequential Order, First and Last First | Applied, as in qBittorrent (see [Download order](Adding-Torrents-and-Existing-Data#download-order)) |
 | Content Layout | Applied; at Default, `[daemon] create_torrent_folder` decides |
 | Recent / Older Priority | Leave at the default, Last: the queue-position calls answer 409 (`Torrent queueing is not enabled`), as qBittorrent does with queueing off |

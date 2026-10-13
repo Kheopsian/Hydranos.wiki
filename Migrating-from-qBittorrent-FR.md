@@ -37,7 +37,7 @@ Vos réglages qBittorrent, un par un. Les clés de niveau moteur se règlent sou
 |---|---|---|
 | Catégories | ✓, mais chaque catégorie a aussi un **mode** (`race` ou `hoard`, qui choisit le moteur) et a besoin d'un chemin de sauvegarde. | [Catégories & routage](Categories-and-Routing-FR) |
 | Tags | ✓ | |
-| File d'attente : nombre maximal de téléchargements actifs | ✓ `active_downloads` par moteur (le `[hoard]` livré a `10`, `[race]` aucun ; 0 ou -1 = pas de limite). Les téléchargements dont l'essaim a le plus de seeders passent en premier ; les autres affichent **en file** (queued) (`queuedDL` pour vos outils) et gardent leur progression. Pas de positions dans la file ni de démarrage forcé au-delà de la limite (tous deux refusés avec 409). | [File de téléchargement](Queue-Share-and-Speed-Limits-FR#la-file-de-téléchargement) |
+| File d'attente : nombre maximal de téléchargements actifs | ✓ `active_downloads` par moteur (le `[hoard]` livré a `10`, `[race]` aucun ; 0 ou -1 = pas de limite). Les téléchargements dont l'essaim a le plus de seeders passent en premier ; les autres affichent **en file** (queued) (`queuedDL` pour vos outils) et gardent leur progression. Force Start (ou **Forcer le téléchargement**) fait tourner un torrent au-delà de la limite ; pas de positions dans la file (refusées avec 409). | [File de téléchargement](Queue-Share-and-Speed-Limits-FR#la-file-de-téléchargement) |
 | Nombre maximal d'envois actifs, de torrents actifs | ✓ seulement avec `queueing = true` : `active_seeds`, `active_limit` (téléchargements + seeds). Les seeds les plus anciens continuent ; la file arrête les autres et les relance quand il y a de la place. Désactivé dans le fichier livré. | [File de téléchargement](Queue-Share-and-Speed-Limits-FR#la-file-de-téléchargement) |
 | Ne pas compter les torrents lents | ✓ `dont_count_slow_torrents = true`, avec `slow_torrent_dl_rate_threshold` et `slow_torrent_ul_rate_threshold` (Kio/s, 2 par défaut) et `slow_torrent_inactive_timer` (secondes, 60 par défaut). | [Torrents lents](Queue-Share-and-Speed-Limits-FR#torrents-lents) |
 | Limites de ratio, de temps de seed et de temps de seed inactif | ✓ par moteur : `max_ratio`, `max_seeding_time`, `max_inactive_seeding_time` (minutes, -1 = désactivé), `share_limit_action` = `stop`, `remove` ou `remove_with_files`. Par torrent : clic droit › **Limites de partage…** (Share limits…), ou les limites qu'envoient Sonarr, Radarr ou autobrr. Elles n'agissent jamais avant que le **Minimum seed** du tracker soit accompli, et jamais sur un tracker sans Minimum seed déclaré. | [Limites de partage](Queue-Share-and-Speed-Limits-FR#limites-de-partage) |
@@ -78,7 +78,7 @@ Installez avec la page de votre plateforme : [[Docker|Docker-Install-FR]], [[Lin
 ```yaml
 services:
   hydranos:
-    image: ghcr.io/kheopsian/hydranos:v4.4.0
+    image: ghcr.io/kheopsian/hydranos:v4.4.1
     volumes:
       - ./hydranos-config:/config
       - /srv/media/downloads:/downloads   # same host folder, same container path as qBittorrent
@@ -206,7 +206,7 @@ Dans Sonarr (et de même dans Radarr) : Settings › Download Clients. Ajoutez u
 | Username + Password (identifiant + mot de passe) | Le compte admin d'Hydranos (nom par défaut `admin`) et son mot de passe, **ou** n'importe quel nom d'utilisateur avec la **clé API** comme mot de passe |
 | Category (catégorie) | La catégorie Hydranos de l'étape 2, par exemple `tv` |
 | Post-Import Category (catégorie après import) | Vide, ou une catégorie créée à l'étape 2 : elle ne fait que réétiqueter le torrent (aucun déplacement), et un nom qu'Hydranos n'a pas devient une étiquette orpheline |
-| Initial State (état initial) | Start (ou un état arrêté). Pas Force Start : dans un moteur avec une limite de téléchargements (`active_downloads`, 10 dans le `[hoard]` livré), `setForceStart` est refusé avec 409 ; ailleurs c'est un simple démarrage |
+| Initial State (état initial) | Start (ou un état arrêté). Force Start fonctionne aussi : il démarre le torrent et le fait tourner au-delà de la limite de téléchargements du moteur (`active_downloads`, 10 dans le `[hoard]` livré) |
 | Sequential Order, First and Last First | Appliqués, comme dans qBittorrent (voir [Ordre de téléchargement](Adding-Torrents-and-Existing-Data-FR#ordre-de-téléchargement)) |
 | Content Layout | Appliqué ; sur Default, `[daemon] create_torrent_folder` décide |
 | Recent / Older Priority | Laissez la valeur par défaut, Last : les appels de position dans la file répondent 409 (`Torrent queueing is not enabled`), comme qBittorrent avec la file désactivée |

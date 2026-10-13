@@ -22,7 +22,7 @@ Au-delà de 500 torrents, **Arrêter** (Stop), **Démarrer** (Start) et les deux
 | Entrée du menu | Ce qu'elle fait | Lignes hoard | Lignes race |
 |---|---|---|---|
 | **Arrêter** / **Démarrer** | Enregistre votre intention d'arrêt/démarrage dans le store (elle survit aux redémarrages), puis arrête ou démarre la copie dans son moteur | oui | oui |
-| **Forcer le téléchargement** / **Ne plus forcer** (Stop forcing) | Marque un torrent incomplet comme forcé (filtre **Forced**) ; la file ne lit pas cette marque en 4.4, voir [File d'attente, limites de partage et de débit](Queue-Share-and-Speed-Limits-FR) | oui | ignorée |
+| **Forcer le téléchargement** / **Ne plus forcer** (Stop forcing) | Marque un torrent incomplet comme forcé (filtre **Forced**) : la file de téléchargement le fait tourner au-delà de son plafond, voir [File d'attente, limites de partage et de débit](Queue-Share-and-Speed-Limits-FR#forcer-le-téléchargement-démarrer-et-positions-dans-la-file) | oui | ignorée |
 | **Re-annoncer** | Demande au planificateur d'annonces d'annoncer tout de suite ; résultats `ok`, `in_flight`, `cooldown`, `queued` | oui | oui |
 | **Vérifier à nouveau** (Recheck) | Vérifie par hash la copie que désigne la ligne, dans son propre moteur ; protégée quand un autre torrent nomme les mêmes fichiers (voir [Fichiers qu'un autre torrent détient déjà](Adding-Torrents-and-Existing-Data-FR#fichiers-quun-autre-torrent-détient-déjà)). Entrée affichée quand une ligne hoard est sélectionnée, ou après Ctrl+A | oui | oui |
 | **Changer de catégorie ›** | Étiquette seulement, **Aucune catégorie** (No category) l'efface. Aucun fichier ne bouge, aucun changement de moteur | oui | oui |
@@ -140,7 +140,7 @@ Un job est une ligne de la table `jobs` du store. Il survit aux redémarrages. D
 | Moteur | reste le même | passe à l'autre moteur |
 | Seed pendant la copie | oui, depuis les originaux | non : le torrent quitte le moteur source avant que le moindre fichier bouge |
 | Comment les fichiers bougent | même système de fichiers : renommage ; autre système de fichiers : tout copier d'abord, supprimer les originaux à la fin | fichier par fichier : renommage, ou copie puis suppression immédiate de la source |
-| Le torrent ensuite | ajouté à nouveau depuis son `.torrent` en mode seed (voir *Après un déplacement*) | adopté avec son propre enregistrement de reprise, tel qu'il était |
+| Le torrent ensuite | son propre enregistrement de reprise réimporté au nouveau dossier, tel qu'il était (voir *Après un déplacement*) | adopté avec son propre enregistrement de reprise, tel qu'il était |
 | En cas d'échec | retour arrière | retour arrière : fichiers remis en place, torrent de nouveau dans son moteur source tel qu'il était |
 | **Annuler** en cours d'exécution | refusé (409) : il va jusqu'au bout | s'arrête après le fichier en cours, puis retour arrière |
 
@@ -175,15 +175,15 @@ sequenceDiagram
         R->>D: suppression des copies déjà faites
         R->>S: job en échec, rien n'a bougé
     else copies terminées
-        R->>E: retrait du torrent, données conservées
+        R->>E: capture de l'enregistrement de reprise, retrait du torrent, données conservées
         R->>D: renommage des fichiers sur le même système de fichiers
-        R->>E: nouvel ajout au nouveau dossier en mode seed
-        alt le renommage ou le nouvel ajout échoue
+        R->>E: réimport de l'enregistrement au nouveau dossier
+        alt le renommage ou le réimport échoue
             R->>D: annulation des renommages, suppression des copies
-            R->>E: nouvel ajout à l'ancien dossier
+            R->>E: réimport de l'enregistrement à l'ancien dossier
             R->>S: job en échec, retour arrière effectué
-        else ajouté à nouveau
-            R->>S: chemin de sauvegarde (et catégorie) mis à jour, temps de seed conservé
+        else réimporté
+            R->>S: chemin de sauvegarde (et catégorie) mis à jour
             R->>D: suppression des originaux copiés, nettoyage des sous-dossiers vidés
             R->>S: job terminé
         end
@@ -209,22 +209,15 @@ Tout échec après l'étape 1 (un fichier en hardlink sans consentement, un disq
 
 Une graduation annulée se termine en **Annulé** (Cancelled), une graduation en échec en **Échec**.
 
-> **Bug connu en 4.4 :** une graduation mise en file par le drain race semble aussi vérifiée qu'une graduation que vous lancez vous-même — le drain saute les vérifications de mise en file, et le job ne teste jamais si un fichier existe déjà à la destination, donc un fichier homonyme qui s'y trouve (en général celui d'un autre torrent) est remplacé. Constaté à la lecture du code, non reproduit — donnez au **Passer vers** (Graduate to) de chaque catégorie race un chemin de sauvegarde qu'aucun fichier d'un autre torrent ne partage (voir [[Drain race & graduation|Race-Drain-and-Graduation-FR]]).
+Une graduation planifie d'abord ses fichiers comme un déplacement : si un fichier du même nom se trouve déjà à la destination (en général celui d'un autre torrent), le job est refusé (`… already exist …; nothing was moved`) et le torrent reste où il est. Le drain race vérifie la même chose avant de mettre une graduation en file, et journalise par catégorie les torrents qu'il laisse en place pour cette raison, en WARN `not graduated: files of the same name already sit at the destination…`.
 
 ### Après un déplacement : ce qui change
 
-Une **graduation** et **Move to engine ›** transportent le torrent tel qu'il était : son enregistrement de reprise passe au moteur cible. Un job `move_data` (**Déplacer vers un dossier…**, un **Changer de catégorie + déplacer les fichiers ›** du même mode, workflow `set_location`) et **Duplicate to engine ›**, non : ils ajoutent à nouveau le torrent en **mode seed** à partir du `.torrent` conservé dans le store. Lu dans le code (non mesuré) :
+Chaque déplacement transporte le torrent tel qu'il était. Une **graduation** et **Move to engine ›** passent son enregistrement de reprise au moteur cible ; un job `move_data` (**Déplacer vers un dossier…**, un **Changer de catégorie + déplacer les fichiers ›** du même mode, workflow `set_location`) réimporte l'enregistrement propre au torrent au nouveau dossier. Les pièces détenues, les trackers modifiés, les compteurs d'octets (donc le ratio), le temps de seed, l'état d'arrêt, ses propres plafonds de débit et son ordre de téléchargement sont conservés, avec la catégorie, les tags et les limites de partage ; rien n'est revérifié, et un torrent inachevé continue de se télécharger au nouvel endroit.
 
-> **Bug connu en 4.4 :** **Déplacer vers un dossier…** et un déplacement par catégorie du même mode semblent ne changer que le dossier — le torrent est ajouté à nouveau comme un nouveau torrent en mode seed : (1) il est considéré comme complet sans lecture des données, donc déplacer un torrent inachevé, ou un torrent dont des fichiers manquent à la source, en fait un torrent « en seed » avec des pièces manquantes ; (2) les modifications de trackers faites dans Hydranos sont perdues, car la liste des trackers revient du `.torrent` stocké ; (3) les compteurs d'envoi/réception propres au torrent repartent de 0, donc son ratio affiche 0 ; (4) ses propres plafonds de débit et son ordre de téléchargement sont perdus. Le temps de seed, l'état d'arrêt, la catégorie, les tags et les limites de partage sont conservés — ne déplacez que des torrents complets, lancez **Vérifier à nouveau** après le déplacement en cas de doute, et réappliquez vos modifications de trackers et vos plafonds après le déplacement.
+**Duplicate to engine ›** ajoute une seconde copie en mode seed, sur les mêmes fichiers. Il est refusé (409 `… does not hold all of it yet; duplicate it once it is complete`) tant que la source n'est pas complète ou est en cours de vérification.
 
-Ce que coûte la remise à zéro des compteurs d'un job `move_data`, lu dans le code :
-
-- **Totaux de l'instance et par tracker.** Une suppression reporte les octets du torrent dans les compteurs cumulés globaux et par tracker avant de le retirer. Un job `move_data`, non : le moteur lâche le torrent sans ce report, donc l'envoi/réception cumulé et les chiffres de l'onglet **Trackers** baissent de tout l'historique de ce torrent. Les octets sont perdus, pas déplacés. Une graduation et **Move to engine ›** transportent les compteurs, donc rien n'est perdu.
-- **Workflows.** Une condition `ratio` lit les compteurs propres au torrent, donc après un job `move_data` elle voit 0 jusqu'à ce que le torrent envoie de nouveau. Une règle « supprimer quand ratio ≥ 2 » attend ; une règle « ratio < 1 » correspond. Une graduation conserve le ratio. `seeding_time` survit à tous les types de déplacement (voir [[Workflows|Workflows-FR]]).
-
-**Le crédit chez votre tracker**, pour tous les types de déplacement : le moteur source lâche le torrent sans annoncer `stopped` (une suppression, elle, l'annonce), donc l'envoi effectué depuis sa dernière annonce n'est jamais déclaré. Après un job `move_data`, le nouvel ajout démarre une nouvelle session d'annonce à partir de 0 (voir [[Trackers & annonces|Trackers-and-Announces-FR]]). L'envoi déjà annoncé est crédité par le tracker et reste acquis.
-
-> **Bug connu en 4.4 :** une graduation ou un **Move to engine ›** semble reprendre les annonces du torrent là où elles en étaient — la session suivante du torrent adopté n'est pas remise à zéro, donc ses premières annonces depuis le moteur cible déclarent tout l'envoi et toute la réception de sa vie comme `uploaded`/`downloaded`, là où un redémarrage déclare 0. Constaté à la lecture du code, non reproduit ; un tracker qui additionne ce que déclare chaque session peut créditer ces octets deux fois — aucun réglage ne l'évite en 4.4 ; sur un tracker privé qui contrôle l'envoi déclaré, évitez de déplacer ses torrents entre moteurs.
+**Le crédit chez votre tracker**, pour tous les types de déplacement : le moteur source lâche le torrent sans annoncer `stopped` (une suppression, elle, l'annonce), donc l'envoi effectué depuis sa dernière annonce n'est jamais déclaré. Le torrent déplacé démarre ensuite une nouvelle session d'annonce à partir de 0, comme après un redémarrage (voir [[Trackers & annonces|Trackers-and-Announces-FR]]). L'envoi déjà annoncé est crédité par le tracker et reste acquis.
 
 ## L'onglet Jobs
 
@@ -268,10 +261,10 @@ Un même torrent peut être détenu par plusieurs moteurs de la même instance. 
 | Route | `POST /api/torrents/:hash/copy` `{"engine":"vpn1"}` | `POST /api/torrents/:hash/engine?engine=<source>` `{"engine":"vpn1"}` |
 | Copies ensuite | deux : la source continue de seeder | une : la source lâche le torrent |
 | Copie lue | la première copie trouvée (`?engine=` ignoré) | celle que nomme `?engine=` (le menu envoie celle de la ligne) |
-| La nouvelle copie | ajoutée depuis le `.torrent` stocké au **même** chemin de sauvegarde, en mode seed, démarrée : complète par hypothèse, trackers du `.torrent`, compteurs à 0 | adoptée avec l'enregistrement de reprise de la source : pièces, trackers, compteurs, temps de seed, état d'arrêt |
+| La nouvelle copie | ajoutée depuis le `.torrent` stocké au **même** chemin de sauvegarde, en mode seed, démarrée : complète parce que la source l'est, trackers du `.torrent`, compteurs à 0 | adoptée avec l'enregistrement de reprise de la source : pièces, trackers, compteurs, temps de seed, état d'arrêt |
 | Ordre | ajout à la cible | la cible adopte d'abord, puis la source lâche ; si la cible refuse, 500 `the target engine refused it; nothing was changed` ; si la source refuse ensuite de lâcher, la copie cible est défaite |
 | Fichiers | rien n'est copié ni déplacé sur le disque | rien n'est copié ni déplacé sur le disque |
-| Refus | 409 `<engine> already seeds it` | 400 `already in <engine>`, `no engine named <engine> on this node` |
+| Refus | 409 `<engine> already seeds it` ; 409 `… does not hold all of it yet; duplicate it once it is complete` tant que la source est incomplète ou en cours de vérification | 400 `already in <engine>`, `no engine named <engine> on this node` |
 
 - Deux copies sur les mêmes fichiers sont désormais liées : **Déplacer vers un dossier…** ou un déplacement par catégorie de l'une ou l'autre est refusé avec `shared` (le déplacement laisserait l'autre sans rien à servir), et **Retirer + supprimer les fichiers** sur l'une conserve les fichiers que lit l'autre (voir *Supprimer*).
 - Sur la plupart des routes propres à une copie, `?engine=<id>` désigne la copie visée (`?agent=local-<id>` est l'ancienne écriture de la même chose). `/graduate` et `/copy` l'ignorent et utilisent la première copie trouvée.

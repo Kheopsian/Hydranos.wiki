@@ -114,10 +114,8 @@ curl.exe -H "X-Api-Key: YOUR_API_KEY" -F "torrent=@D:\Torrents\Film (2020).torre
 Answers:
 
 - **Upload route**: 200 `{"info_hash","name","engine","mode"}` (`engine` is the engine the torrent went to, `mode` its role); 409 `{"error"}` when that engine already holds it; 400 `{"error"}` for every other refusal.
-- **JSON route**: 200 `{"info_hash","name","engine","mode"}` for a file or URL, 202 `{"info_hash","status":"resolving"}` for a magnet. A refusal carries `{"error","targets":[{"agent":"local","error"}]}`: 409 when the engine already holds it, 404 when `torrent_path` does not exist, 400 for the other bad requests listed in [When an add is refused](#when-an-add-is-refused), 500 for the rest (see below).
+- **JSON route**: 200 `{"info_hash","name","engine","mode"}` for a file or URL, 202 `{"info_hash","status":"resolving"}` for a magnet. A refusal carries `{"error","targets":[{"agent":"local","error"}]}`: 409 when the engine already holds it and for the other refusals (race disk full, `path_collision = "refuse"`), 404 when `torrent_path` does not exist, 400 for the bad requests listed in [When an add is refused](#when-an-add-is-refused) (a malformed, missing or v2-only magnet hash included), 500 only for a store failure.
 - **Shim**: `Ok.` or `Fails.` like qBittorrent; see [[qBittorrent Shim and Automation|qBittorrent-Shim-and-Automation]].
-
-> **Known bug in 4.4:** `POST /api/torrents` looks like it reports every bad request as a client error — a race-disk-full refusal, a path-collision refusal (`path_collision = "refuse"`) and a magnet whose hash is malformed, missing or v2-only still answer HTTP 500 — read the `error` text, not the status code.
 
 `.torrent` URLs (native `torrent_url`, shim `urls`, MCP `torrent_url`) are fetched with a plain GET through the daemon's own way out (see [[VPN and Egress|VPN-and-Egress]]): http or https only (else `torrent_url must be an http(s) URL`), 30 s timeout, at most 15 MiB, no cookies or extra headers. The URL is replaced by `<url>` in the log and in the native route's error, since a tracker URL usually carries a passkey.
 
@@ -253,15 +251,18 @@ curl -X DELETE -H "X-Api-Key: YOUR_API_KEY" http://localhost:8199/api/magnets/<h
 
 Config tab › **Watched folders**: each row has **Folder**, **Category**, **Add stopped**, **On** and **Status**; **+ Folder** adds a row and **Save** replaces the whole list (`PUT /api/watch`).
 
-- **Category is mandatory** and must exist when you save; it decides the engine and the save path. The folder must be an absolute path to a directory the daemon can see (Linux/macOS: starts with `/`; Windows: `X:\…` form — `C:/…` and `\\server\share` are refused).
+- **Category is mandatory** and must exist when you save; it decides the engine and the save path. The folder must be an absolute path to a directory the daemon can see (Linux/macOS: starts with `/`; Windows: `X:\…`, `C:/…` or a UNC share `\\server\share\watch`).
 - **Scanned every 10 seconds**, top level only (no subfolders), files ending in `.torrent` or `.magnet` (any case). A file is taken once its size and modification time have not changed between two scans, so expect 10–20 s of latency. Files larger than 64 MiB are refused.
+- Each folder is scanned on its own, so a network share that stops answering holds only its own row: after 60 s with no answer, that row shows an error (`no answer from this folder for 60 s …`), and the other folders go on.
 - A `.magnet` file holds the link on its first non-empty line.
 - **Outcome**: an added file, or one already in the engine, moves to `<folder>/added/` (name clashes get ` (2)`, ` (3)`…). A refused file is renamed `<name>.invalid` with `<name>.invalid.txt` beside it giving the reason. Nothing is deleted. For a `.magnet`, "added" means the request was accepted; resolution follows as in *Magnets*.
 - Never seed mode: existing data is always rechecked. No tags, no subfolder option.
-- **Status** shows added/refused counts and the last refusal; these counters are kept in memory and reset on restart.
-- The API also accepts an `engine` per folder, but the UI does not show it and drops it the next time you save the list from the Config tab.
+- **Status** shows `seen N · added N · refused N` and the last refusal: *seen* is how many `.torrent` and `.magnet` files the last scan found in the folder. A folder not scanned since the start shows `not scanned yet`. These counters are kept in memory and reset on restart.
+- The API also accepts an `engine` per folder. The UI does not show it, but keeps it when you save the list from the Config tab.
 
-In Docker, the folder is a path inside the container: mount it. On Windows, type it as `D:\Watch\movies` in the **Folder** field.
+In Docker, the folder is a path inside the container: mount it. On Windows, type it as `D:\Watch\movies` (or `\\server\share\watch`) in the **Folder** field.
+
+**A folder on a network share, in Docker.** If the share is mounted on the host after the container started, the container still sees the empty mountpoint beneath it: the folder reads fine and nothing is ever picked up. The status shows it: `seen 0` while files are being dropped in. Mount the parent of the mountpoint with `rslave` propagation (`- /mnt/remotes:/remotes:rslave`, folder `/remotes/share/watch`) so a later host mount reaches the container, or restart the container after the share is mounted.
 
 ```mermaid
 flowchart TD
@@ -334,13 +335,11 @@ The key is not in the shipped `default.toml` and the **Duplicate data** card wri
 
 - **Seed mode** (`skip_checking`, as cross-seed sends it) over same-size files of another torrent is trusted: the add goes ahead where it asked, with an info log line (`path claim: skip_checking over files another torrent holds at the same size`), not an anomaly. A size conflict is isolated, refused or let through by the setting even in seed mode.
 - **Library hardlinks.** Files already at the path that no torrent names but that have another hardlink (a Sonarr/Radarr import, typically) are proven before anything can write into them: the torrent is added paused, those files are hashed, and it is released only if they all verify. Otherwise it stays paused in error with `N file(s) on disk differ from this torrent and are hardlinked elsewhere; held paused rather than overwrite them`. Not done in seed mode.
-- The proof runs in the background (thread `pathclaim-proof`); the add answers at once. A restart in the middle of an **isolation** leaves at worst a paused torrent with an empty folder (or one holding only files already proven identical), which downloads when started; run **Recheck** first so the files already linked in are counted. A torrent held **in place** (library hardlinks), or stopped by a guarded recheck, stays paused and is not proven again after a restart: run **Recheck** on it (which is guarded) before starting it.
+- The proof runs in the background (thread `pathclaim-proof`); the add answers at once. A restart in the middle of an **isolation** leaves at worst a paused torrent with an empty folder (or one holding only files already proven identical), which downloads when started; run **Recheck** first so the files already linked in are counted. A torrent held **in place** (library hardlinks), or stopped by a guarded recheck, stays paused and is not proven again after a restart: **Start** proves it first, as an add does (the torrent stays paused while those files are hashed and starts only if they all verify; a complete torrent starts at once), and so does **Recheck**.
 - Two adds naming the same folder at the same moment (the same release grabbed from two trackers) are checked one after the other; an add waits at most 30 s, then goes ahead with a WARN `path claim: waited too long on another add, going ahead`.
 - On Windows, paths are compared without regard to case.
 - **Rechecks are guarded**, whatever `path_collision` says: **Recheck** in the UI, `POST /api/hoard/torrents/<hash>/verify`, the bulk and MCP rechecks and the shim's `torrents/recheck` stop a torrent whose files another torrent names with other bytes, hash those files, and recheck it (restarting it if it was running) only if they all verify. Otherwise it stays paused in error with the *hardlinked elsewhere* message above, even though the other name is a torrent's file.
-- **Where to see it**: each `isolated`, `refused`, `shared` (legacy), `held` and `proven` event is a WARN log line `path collision: …` and is kept in memory (the last 500, lost on restart) for the `path_collision` kind of `GET /api/health/anomalies` (see [[Monitoring and Logs|Monitoring-and-Logs]]). There is no periodic scan of existing torrents: only adds and rechecks are checked.
-
-> **Known bug in 4.4:** nothing resumes a proof after a restart (`pathclaim` is not called at startup), and **Start** does not go through it — a torrent held in place that is started without a **Recheck** first has verified nothing and can write over the files hardlinked elsewhere, the very thing the hold was for.
+- **Where to see it**: each `isolated`, `refused`, `shared` (legacy), `held` and `proven` event is a WARN log line `path collision: …` and is kept in memory (the last 500, lost on restart) for the `path_collision` kind of `GET /api/health/anomalies` (see [[Monitoring and Logs|Monitoring-and-Logs]]). There is no periodic scan of existing torrents: only adds, rechecks and **Start** are checked.
 
 ## When an add is refused
 

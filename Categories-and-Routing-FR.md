@@ -99,13 +99,11 @@ Ce que vérifient les routes :
 | Route | Contrôles et réponse |
 |---|---|
 | `POST /api/categories` | `name` obligatoire (400 `name is required`). `mode` doit valoir `race` ou `hoard`, quelle que soit la casse, enregistré en minuscules ; absent → `race` ; toute autre valeur → 400 `mode must be race or hoard, not "x"`. Un nom qui existe déjà → **409** `category "x" already exists`. 201 avec la catégorie renvoyée en écho. |
-| `PUT /api/categories/:name` | **Remplace** toute l'entrée par le corps de la requête : envoyez tous les champs, pas seulement celui que vous modifiez. Même contrôle de `mode`. Un `name` dans le corps différent de celui du chemin **renomme** la catégorie (409 si le nouveau nom est pris). Un `:name` inconnu est créé, pas refusé. Réponse `{"status":"ok","name","relabelled"}`. |
+| `PUT /api/categories/:name` | **Met à jour** l'entrée : les champs du corps remplacent ceux enregistrés, et un champ que vous n'envoyez pas (`mode` compris) garde sa valeur, donc `{"save_path":"/new"}` ne change que le chemin de sauvegarde. Même contrôle de `mode`. Un `name` dans le corps différent de celui du chemin **renomme** la catégorie (409 si le nouveau nom est pris). Un `:name` inconnu est créé, pas refusé. Réponse `{"status":"ok","name","relabelled"}`, plus `followed` lors d'un renommage (voir [Supprimer et renommer](#supprimer-et-renommer)). |
 | `DELETE /api/categories/:name` | Supprime la définition et retire le libellé de chaque torrent qui le portait. Réponse `{"cleared","cleared_stored","status":"ok","was_orphan"}`. Fonctionne aussi sur un libellé orphelin. |
 | `GET /api/categories/orphans` | Libellés portés par des torrents qui ne correspondent à aucune catégorie : `[{"name","torrents","mode","save_path"}]`. |
 
 Rien ne vérifie `save_path` (un chemin vide est enregistré), ni que **Passer vers** (*Graduate to*) désigne une catégorie hoard existante.
-
-> **Bug connu en 4.4 :** un `PUT` sans `mode` transforme la catégorie en catégorie **race** — le champ absent vaut `race` par défaut, et un script qui n'envoie que le champ qu'il modifie (`{"save_path":"/new"}`) bascule en silence les futurs ajouts d'une catégorie hoard vers le moteur race, où le drain race peut les supprimer — envoyez toujours `mode` (l'interface web le fait toujours).
 
 ### Via le shim qBittorrent
 
@@ -175,7 +173,7 @@ Sur les lignes provenant d'un autre nœud, les deux entrées de catégorie sont 
 
 **Renommer.** Cliquez sur **Modifier** (*Edit*), changez **Nom** (*Name*), enregistrez. La définition passe au nouveau nom et chaque torrent étiqueté avec l'ancien nom reçoit le nouveau (l'API indique combien dans `relabelled`). Les fichiers et les moteurs ne changent pas. Si le nouveau nom est déjà une catégorie, l'enregistrement échoue avec `category "x" already exists`.
 
-> **Bug connu en 4.4 :** un renommage ne met à jour que la catégorie et les libellés des torrents — les autres catégories dont **Passer vers** (*Graduate to*) désigne l'ancien nom le gardent, tout comme les règles RSS, les dossiers surveillés et les actions de workflow **set category** qui le nomment — après avoir renommé une catégorie hoard, ouvrez chaque catégorie race qui y graduait et choisissez le nouveau nom dans **Passer vers** ; vérifiez aussi les règles RSS et les dossiers surveillés.
+Tout ce qui nomme la catégorie suit le renommage : le **Passer vers** (*Graduate to*) des autres catégories, les règles RSS, les dossiers surveillés, les conditions de workflow `category is` / `is not` et les actions **set category**, les magnets qui attendent encore leurs métadonnées, et les jobs en file. L'API indique ce qui a suivi dans `followed` (`{"rss_rules","watch_folders","workflows","magnets","jobs"}`, des nombres). Une condition de workflow qui compare le nom avec `contains` ou une expression régulière est votre texte et n'est pas modifiée : vérifiez-les à la main.
 
 **Supprimer.** **Supprimer** (*Delete*) demande *Supprimer la catégorie « x » ?* (*Delete category "x"?*), supprime la définition et retire le libellé de chaque torrent qui le portait (`cleared` dans la réponse). Les torrents restent où ils sont, dans le même moteur. Les nouveaux ajouts qui le nomment encore sont routés comme pour une catégorie inconnue : moteur `race`, refusés sans chemin de sauvegarde explicite.
 

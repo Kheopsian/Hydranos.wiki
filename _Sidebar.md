@@ -108,4 +108,4 @@
 
 ---
 
-- [Repository](https://github.com/Kheopsian/Hydranos) · [Releases](https://github.com/Kheopsian/Hydranos/releases) · [Changelog](https://github.com/Kheopsian/Hydranos/blob/v4.4.0/CHANGELOG.md)
+- [Repository](https://github.com/Kheopsian/Hydranos) · [Releases](https://github.com/Kheopsian/Hydranos/releases) · [Changelog](https://github.com/Kheopsian/Hydranos/blob/v4.4.1/CHANGELOG.md)

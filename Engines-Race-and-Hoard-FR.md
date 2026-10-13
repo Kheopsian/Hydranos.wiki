@@ -182,10 +182,10 @@ Aucune catégorie ne route vers un moteur supplémentaire : un mode de catégori
 | Fichiers | restent où ils sont | restent où ils sont ; les deux moteurs lisent les mêmes fichiers |
 | Copie source | libérée, une fois que la cible a adopté le torrent | conservée, elle seede comme avant |
 | État sur la cible | l'enregistrement de reprise de la source : pièces, trackers (modifications comprises), compteurs d'octets, durée de seed, état arrêté ; pas de revérification | un nouvel ajout en **mode seed** : traité comme complet sans revérification, compteurs d'envoi/réception et durée de seed à 0, trackers du `.torrent`, démarré |
-| Refus | si la cible refuse, rien ne change (`the target engine refused it; nothing was changed`) ; si la source refuse de lâcher le torrent, la copie de la cible est retirée à nouveau | 409 `{engine} already seeds it` si la cible le tient déjà |
+| Refus | si la cible refuse, rien ne change (`the target engine refused it; nothing was changed`) ; si la source refuse de lâcher le torrent, la copie de la cible est retirée à nouveau | 409 `{engine} already seeds it` si la cible le tient déjà ; 409 `… does not hold all of it yet …` tant que la source est incomplète ou en cours de vérification |
 | Message dans l'interface | *Moved {n} to "local-vpn1". The files did not move.* | *Seeding {n} more from "local-vpn1". Same files, second identity in the swarm.* |
 
-Ne dupliquez qu'un torrent complet : le mode seed ne vérifie pas que toutes les données sont là. Dupliquer sert à seeder un même contenu sous deux identités (deux ports, deux tunnels) ; déplacer sert à changer le moteur, et donc la sortie, depuis lequel un torrent seede.
+Seul un torrent complet peut être dupliqué : la nouvelle copie se fie aux pièces de la source et ne lit pas les fichiers. Dupliquer sert à seeder un même contenu sous deux identités (deux ports, deux tunnels) ; déplacer sert à changer le moteur, et donc la sortie, depuis lequel un torrent seede.
 
 Les actions groupées agissent sur la copie propre à chaque ligne : **Déplacer vers un dossier…** (*Set location…*) et **Changer de catégorie + déplacer les fichiers ›** (*Change category + move files ›*) sur une ligne `local-vpn1` déplacent la copie de `vpn1`, pas la copie `hoard` ou `race` du même hash.
 
@@ -247,8 +247,6 @@ Torrents lents, file de seed (`queueing`), limites de partage, limites de débit
 ## Ce que les moteurs n'ont pas en 4.4
 
 > **Accepté mais ignoré en 4.4 :** `inactivity_timeout` (dans le modèle) et `[race.custom_choking]` (venu de la 3.x) ne sont lus par rien — le délai d'inactivité des pairs est `peer_timeout`, et le choker est `choking = true` avec `max_uploads_per_torrent` ; le démon nomme `[race.custom_choking]` dans un avertissement au démarrage — laissez-les ou supprimez-les, rien ne change.
-
-> **Bug connu en 4.4 :** **Forcer le téléchargement** (*Force download*) ne fait que marquer un torrent — la file de téléchargement ne lit pas cette marque, donc un torrent forcé attend un emplacement comme les autres — voir [[Forcer le téléchargement, Démarrer et positions dans la file|Queue-Share-and-Speed-Limits-FR#forcer-le-téléchargement-démarrer-et-positions-dans-la-file]].
 
 Également indisponibles : un réglage du mode de chiffrement, les positions dans la file, et une limite de débit pour tout le client hors de l'API qBittorrent ([[File d'attente, limites de partage et de débit|Queue-Share-and-Speed-Limits-FR]]). `HYDRANOS_ENGINE_NET=0` coupe **tous** les moteurs du réseau, pas un seul (ce qui tourne encore : [[Réseau : ports & redirection|Networking-Modes-FR]]) ; pour retenir un seul moteur au démarrage, utilisez son `start_paused`.
 

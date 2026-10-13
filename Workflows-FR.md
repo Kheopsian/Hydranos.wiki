@@ -77,7 +77,7 @@ L'éditeur construit ses listes à partir de `GET /api/workflows/fields`. Voici 
 | has several files | `multi_file` | bool | Plus d'un fichier. |
 | private | `private` | bool | Drapeau privé du métainfo. Affiché `private`, faute de libellé. |
 | progress | `progress` | percent | Part du contenu détenue : pièces vérifiées, (taille − octets restants) ÷ taille, 0-100. Un torrent vaut 100 pendant qu'il seede ; un torrent dont les pièces ne sont pas encore connues (encore en vérification) vaut 0 — tout comme un torrent **arrêté** sans carte des pièces (voir le bug connu plus bas). Utilisez `completed_age` pour dire « complet ». |
-| ratio | `ratio` | number | Le ratio de la liste : envoyé ÷ téléchargé, ou ÷ données détenues quand moins de 1 % a été téléchargé (un cross-seed). Repart à 0 après un job `move_data` (**Déplacer vers un dossier…** (Set location…), un déplacement de catégorie de même mode, **move files to a folder**) ou un **Duplicate to engine ›** ; conservé par une graduation et un **Move to engine ›** ([Jobs](Jobs-and-Moving-Data-FR)). |
+| ratio | `ratio` | number | Le ratio de la liste : envoyé ÷ téléchargé, ou ÷ données détenues quand moins de 1 % a été téléchargé (un cross-seed). Conservé par tout déplacement (**Déplacer vers un dossier…** (Set location…), un déplacement de catégorie, **move files to a folder**, une graduation, un **Move to engine ›**) ; une copie faite par **Duplicate to engine ›** part de 0 ([Jobs](Jobs-and-Moving-Data-FR)). |
 | size / uploaded / downloaded | `total_size` / `total_uploaded` / `total_downloaded` | size | Compteurs du moteur. |
 | upload rate / download rate | `upload_rate` / `download_rate` | size (bytes/s) | Débits actuels. |
 | connected peers | `num_peers` | number | Pairs connectés en ce moment. |
@@ -270,8 +270,6 @@ L'action saute les torrents privés même sans la condition. Donnez toujours un 
 L'éditeur ne peut pas réordonner les workflows (`position` n'est jamais envoyé).
 
 > **Bug connu en 4.4 :** `progress` semble valoir 100 pour tout torrent complet — il vaut 0 pour un torrent **arrêté** sans carte des pièces : un ajout en mode seed ou un cross-seed ajouté arrêté, ou un torrent complet rechargé après un redémarrage et arrêté (seul un torrent qui seede est connu pour tout détenir sans carte). Une règle comme `progress is 100` les rate et `progress < 100` les prend — pour dire « complet », testez `completed_age` (renseigné pour un ajout en mode seed et conservé après un redémarrage) ; `state is seeding` laisse de côté les torrents arrêtés.
-
-> **Bug connu en 4.4 :** **move files to a folder** semble ne changer que le dossier — elle met en file des jobs **Déplacer vers un dossier…** ordinaires, qui ré-ajoutent le torrent en mode seed depuis son `.torrent` enregistré : les données incomplètes sont marquées complètes, les modifications de trackers sont perdues et les compteurs d'octets (donc le ratio) repartent à 0 — ajoutez `state is seeding` pour que rien de ce qui télécharge encore ne soit déplacé, et lisez d'abord [[Jobs, actions groupées & déplacement|Jobs-and-Moving-Data-FR]].
 
 ## API
 

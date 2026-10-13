@@ -19,7 +19,7 @@ Chaque version publie une archive statique (musl) par architecture, chacune acco
 `<tag>` garde son `v` (`v4.4.0`). Téléchargez, vérifiez, décompressez :
 
 ```sh
-VER=v4.4.0
+VER=v4.4.1
 ARCH=amd64        # arm64 sur aarch64
 curl -fLO https://github.com/Kheopsian/Hydranos/releases/download/$VER/hydranos-$VER-linux-$ARCH.tar.gz
 curl -fLO https://github.com/Kheopsian/Hydranos/releases/download/$VER/hydranos-$VER-linux-$ARCH.tar.gz.sha256

@@ -99,13 +99,11 @@ What the routes check:
 | Route | Checks and answer |
 |---|---|
 | `POST /api/categories` | `name` required (400 `name is required`). `mode` must be `race` or `hoard`, any case, stored in lower case; absent → `race`; anything else → 400 `mode must be race or hoard, not "x"`. A name that already exists → **409** `category "x" already exists`. 201 with the category echoed back. |
-| `PUT /api/categories/:name` | **Replaces** the whole entry with the body: send every field, not just the one you change. Same `mode` check. A `name` in the body that differs from the one in the path **renames** the category (409 if the new name is taken). An unknown `:name` is created, not refused. Answer `{"status":"ok","name","relabelled"}`. |
+| `PUT /api/categories/:name` | **Updates** the entry: the fields in the body replace the stored ones, and a field you do not send (`mode` included) keeps its value, so `{"save_path":"/new"}` changes the save path only. Same `mode` check. A `name` in the body that differs from the one in the path **renames** the category (409 if the new name is taken). An unknown `:name` is created, not refused. Answer `{"status":"ok","name","relabelled"}`, plus `followed` on a rename (see [Deleting and renaming](#deleting-and-renaming)). |
 | `DELETE /api/categories/:name` | Removes the definition and clears the label from every torrent that wore it. Answer `{"cleared","cleared_stored","status":"ok","was_orphan"}`. Also works on an orphaned label. |
 | `GET /api/categories/orphans` | Labels worn by torrents that match no category: `[{"name","torrents","mode","save_path"}]`. |
 
 Nothing checks `save_path` (an empty one is stored), nor that **Graduate to** names an existing hoard category.
-
-> **Known bug in 4.4:** a `PUT` without `mode` turns the category into a **race** category — the missing field defaults to `race`, and a script that sends only the field it changes (`{"save_path":"/new"}`) silently moves future adds of a hoard category to the race engine, where the race drain can delete them — always send `mode` (the web UI always does).
 
 ### Through the qBittorrent shim
 
@@ -175,7 +173,7 @@ On rows coming from another node, both category entries are sent to the node tha
 
 **Renaming.** Click **Edit**, change **Name**, save. The definition moves to the new name and every torrent labelled with the old name gets the new one (the API answers how many in `relabelled`). Files and engines do not change. If the new name is already a category, the save fails with `category "x" already exists`.
 
-> **Known bug in 4.4:** a rename updates only the category and the torrents' labels — other categories whose **Graduate to** names the old name keep it, and so do RSS rules, watched folders and workflow **set category** actions that name it — after renaming a hoard category, open each race category that graduated to it and pick the new name in **Graduate to**; check RSS rules and watched folders too.
+Everything else that names the category follows the rename: the **Graduate to** of other categories, RSS rules, watched folders, workflow conditions `category is` / `is not` and **set category** actions, magnets still waiting for their metadata, and queued jobs. The API answers what followed in `followed` (`{"rss_rules","watch_folders","workflows","magnets","jobs"}`, counts). A workflow condition that matches the name with `contains` or a regular expression is your text and is not changed: check those by hand.
 
 **Deleting.** **Delete** asks *Delete category "x"?*, removes the definition and clears the label from every torrent that wore it (`cleared` in the answer). The torrents stay where they are, in the same engine. New adds that still name it route like an unknown category: engine `race`, refused without an explicit save path.
 

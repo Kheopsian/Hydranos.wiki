@@ -315,7 +315,7 @@ Pin a version tag and change it to update:
 
 ```sh
 cd /srv/hydranos
-# edit your compose file: image: ghcr.io/kheopsian/hydranos:v4.4.0 → the new tag
+# edit your compose file: image: ghcr.io/kheopsian/hydranos:v4.4.1 → the new tag
 docker compose pull
 docker compose up -d
 ```

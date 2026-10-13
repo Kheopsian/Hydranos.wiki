@@ -80,15 +80,15 @@ Tous les bouchons (stubs) et bugs connus de la 4.4 sont listés sur [[Limites co
 
 *Cause :* Hydranos indique ses propres chemins (ceux du conteneur). *Solution :* montez le même dossier hôte au même chemin dans les deux conteneurs, ou définissez une correspondance de chemin distant (remote path mapping) dans le client. *Voir :* [[Docker|Docker-Install-FR]], [[Migrer depuis qBittorrent|Migrating-from-qBittorrent-FR]].
 
-### Un objectif de seed du client n'arrête pas le torrent ; **Force Start** ou les priorités de file sont refusés
+### Un objectif de seed du client n'arrête pas le torrent ; les priorités de file sont refusées
 
-*Cause :* depuis la 4.4, le shim renvoie les vrais `ratio`, `uploaded` et `seeding_time` (la 4.3 envoyait 0) : l'objectif de seed propre à un client se déclenche désormais, et peut retirer des torrents. Les limites qu'il envoie deviennent des limites de partage Hydranos, **retenues** tant que le **Minimum seed** déclaré du tracker n'est pas servi, indéfiniment s'il n'en a pas (journal `share limit reached, held: …`). **Force Start** est refusé (409) dans un moteur doté d'une file (`hoard` tel que livré) ; les positions dans la file répondent 409 ; la priorité de fichier 0 est refusée. *Solution :* réglez **Minimum seed** (`0` compris) dans l'onglet **Trackers** ; au lieu de Force Start, démarrez-le et augmentez `active_downloads`. *Voir :* [[File d'attente, limites de partage et de débit|Queue-Share-and-Speed-Limits-FR]], [[Shim qBittorrent & automatisation|qBittorrent-Shim-and-Automation-FR]].
+*Cause :* depuis la 4.4, le shim renvoie les vrais `ratio`, `uploaded` et `seeding_time` (la 4.3 envoyait 0) : l'objectif de seed propre à un client se déclenche désormais, et peut retirer des torrents. Les limites qu'il envoie deviennent des limites de partage Hydranos, **retenues** tant que le **Minimum seed** déclaré du tracker n'est pas servi, indéfiniment s'il n'en a pas (journal `share limit reached, held: …`). Les positions dans la file répondent 409 (utilisez **Force Start** pour faire passer un torrent devant la file) ; la priorité de fichier 0 est refusée. *Solution :* réglez **Minimum seed** (`0` compris) dans l'onglet **Trackers**. *Voir :* [[File d'attente, limites de partage et de débit|Queue-Share-and-Speed-Limits-FR]], [[Shim qBittorrent & automatisation|qBittorrent-Shim-and-Automation-FR]].
 
 ## Ajout de torrents
 
 ### Un ajout est refusé
 
-*Vérification :* le message (`no save path: …`, `no engine …`, `mode must be race or hoard …`, `<path>: no such file`, `race disk full: …`, `N file(s) of this torrent are already another torrent's with other bytes …`, `torrent already added`, `torrent file did not parse`, `this magnet has only a v2 info hash (btmh) …`). `POST /api/torrents` répond à certains refus par un HTTP 500 : lisez le texte de `error`. *Solution :* voir *Quand un ajout est refusé* sur [[Ajouter des torrents & données existantes|Adding-Torrents-and-Existing-Data-FR]].
+*Vérification :* le message (`no save path: …`, `no engine …`, `mode must be race or hoard …`, `<path>: no such file`, `race disk full: …`, `N file(s) of this torrent are already another torrent's with other bytes …`, `torrent already added`, `torrent file did not parse`, `this magnet has only a v2 info hash (btmh) …`). *Solution :* voir *Quand un ajout est refusé* sur [[Ajouter des torrents & données existantes|Adding-Torrents-and-Existing-Data-FR]].
 
 ### Un torrent a atterri dans un dossier nommé `<name> [1a2b3c4d]`
 
@@ -118,9 +118,13 @@ Tous les bouchons (stubs) et bugs connus de la 4.4 sont listés sur [[Limites co
 
 *Cause :* l'ajout a été refusé ; la raison est dans `<name>.invalid.txt` à côté. *Solution :* corrigez la catégorie ou son chemin de sauvegarde, puis redonnez au fichier son nom d'origine. *Voir :* *Dossiers surveillés* sur [[Ajouter des torrents & données existantes|Adding-Torrents-and-Existing-Data-FR]].
 
+### Un dossier surveillé ne prend rien
+
+*Vérification :* le **Statut** du dossier sur l'onglet **Config**. `pas encore scanné` juste après un démarrage est normal. `vus 0` alors que des fichiers sont dans le dossier signifie que Hydranos ne les voit pas : sous Docker, un partage réseau monté sur l'hôte après le démarrage du conteneur laisse le conteneur sur le point de montage vide. Une erreur `no answer from this folder for 60 s …` signifie que le partage ne répond plus ; les autres dossiers sont toujours analysés. *Solution :* montez le parent du partage avec la propagation `rslave`, ou redémarrez le conteneur une fois le partage monté ; pour un partage qui bloque, réparez le montage sur l'hôte. *Voir :* *Dossiers surveillés* sur [[Ajouter des torrents & données existantes|Adding-Torrents-and-Existing-Data-FR]].
+
 ### Des torrents attendent et ne commencent pas à télécharger
 
-*Cause :* avec `active_downloads` supérieur à 0 (`hoard` est livré avec 10), un moteur télécharge au plus ce nombre de torrents à la fois ; avec `queueing = true`, `active_limit` compte aussi les seeds. Un torrent que vous avez arrêté reste arrêté. **Forcer le téléchargement** (**Force download**) ne contourne pas les emplacements. *Solution :* relancez avec **Démarrer** (**Start**) ce que vous avez arrêté ; augmentez `active_downloads` (0 = pas de plafond) ou mettez `dont_count_slow_torrents = true` ; les deux s'appliquent à chaud. *Voir :* [[File d'attente, limites de partage et de débit|Queue-Share-and-Speed-Limits-FR]].
+*Cause :* avec `active_downloads` supérieur à 0 (`hoard` est livré avec 10), un moteur télécharge au plus ce nombre de torrents à la fois ; avec `queueing = true`, `active_limit` compte aussi les seeds. Un torrent que vous avez arrêté reste arrêté. *Solution :* relancez avec **Démarrer** (**Start**) ce que vous avez arrêté ; utilisez **Forcer le téléchargement** (**Force download**) pour un torrent qui ne doit pas attendre ; augmentez `active_downloads` (0 = pas de plafond) ou mettez `dont_count_slow_torrents = true` ; les deux s'appliquent à chaud. *Voir :* [[File d'attente, limites de partage et de débit|Queue-Share-and-Speed-Limits-FR]].
 
 ### Des seeds s'arrêtent d'eux-mêmes
 
@@ -190,7 +194,7 @@ Tous les bouchons (stubs) et bugs connus de la 4.4 sont listés sur [[Limites co
 
 ### Une modification de tracker a disparu
 
-*Cause :* un déplacement qui ré-ajoute le torrent depuis son `.torrent` stocké : voir *Après un déplacement, les modifications de trackers…* ci-dessous.
+*Cause :* une copie faite par **Duplicate to engine ›** (elle part des trackers du `.torrent` stocké), ou un déplacement fait sous la 4.4.0 : voir *Après un déplacement, les modifications de trackers…* ci-dessous.
 
 ## Déplacements et jobs
 
@@ -204,7 +208,7 @@ Tous les bouchons (stubs) et bugs connus de la 4.4 sont listés sur [[Limites co
 
 ### Après un déplacement, les modifications de trackers et les chiffres envoyé/reçu ont disparu
 
-*Cause :* un job `move_data` (**Déplacer vers un dossier…**, un déplacement de catégorie au sein d'un même mode) et **Duplicate to engine ›** ré-ajoutent le torrent en mode seed depuis le `.torrent` stocké : modifications de trackers, compteurs, plafonds et ordre de téléchargement sont perdus, et un torrent incomplet est marqué complet (bug connu en 4.4). Les graduations et **Move to engine ›** conservent tout. *Solution :* ne déplacez que des torrents complets ; refaites les modifications. *Voir :* [[Jobs, actions groupées & déplacement|Jobs-and-Moving-Data-FR]].
+*Cause :* sous la 4.4.0, un job `move_data` (**Déplacer vers un dossier…**, un déplacement de catégorie au sein d'un même mode, l'action de workflow **move files to a folder**) ré-ajoutait le torrent en mode seed depuis le `.torrent` stocké : modifications de trackers, compteurs, plafonds et ordre de téléchargement étaient perdus, et un torrent incomplet était marqué complet. Depuis la 4.4.1, tout déplacement les conserve, mais ce qu'un déplacement en 4.4.0 a perdu reste perdu. Une copie faite par **Duplicate to engine ›** part toujours des trackers du `.torrent` et de compteurs à 0. *Solution :* refaites les modifications ; lancez **Vérifier à nouveau** (**Recheck**) sur un torrent déplacé inachevé sous la 4.4.0. *Voir :* [[Jobs, actions groupées & déplacement|Jobs-and-Moving-Data-FR]].
 
 ### Une graduation a échoué avec `ROLLBACK FAILED, re-add it by hand at <folder>: …`
 

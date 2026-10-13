@@ -90,7 +90,7 @@ The SOCKS5 proxy for the daemon's **own** requests, used when `[daemon] egress =
 | `socks5_host` | string | — (whole section commented out) | `""` | Works | Proxy host. Requests go as `socks5h://` (names resolved by the proxy). Empty with `egress = "proxy"`: every request is refused. | Live through the Network tab; restart if edited by hand | **Network** › **Proxy host** (an empty host removes the section) |
 | `socks5_port` | integer | — | `0` | Works | Proxy port. | same | **Network** › **Proxy port** |
 | `socks5_user` | string | — | `""` | Works | Username, if the proxy wants one. | same | **Network** › **Username** |
-| `socks5_pass` | string | — | `""` | Works | Password. Returned in clear by `GET /api/settings`, like every other secret of the file. | same | **Network** › **Password** |
+| `socks5_pass` | string | — | `""` | Works | Password. Read back as `********` by `GET /api/settings` and the Network tab's routes; saving the mask keeps the stored value. | same | **Network** › **Password** |
 
 Once the section exists, the four keys show under Advanced settings › Other, still with their 3.x description ("used by the orchestrator (public IP + speedtest)"). Change them on the **Network** tab. Details: [[VPN and Egress|VPN-and-Egress]].
 

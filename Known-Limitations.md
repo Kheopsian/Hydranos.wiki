@@ -5,7 +5,7 @@
 *Applies to Hydranos 4.4.*
 
 This page lists everything in Hydranos 4.4 that is stubbed, ignored, broken or missing. It is for anyone who wants to know, before relying on a control or a setting, whether it really does something.
-Each row is one line. The full explanation, with what really happens and the workaround, is on the linked page. What 4.4 fixed from the 4.3 list is summed up at the end, in [Fixed in 4.4](#fixed-in-44).
+Each row is one line. The full explanation, with what really happens and the workaround, is on the linked page. What 4.4.1 fixed from the 4.4.0 list is summed up at the end, in [Fixed in 4.4.1](#fixed-in-441), and what 4.4 fixed from the 4.3 list in [Fixed in 4.4](#fixed-in-44).
 
 ## How to read the status column
 
@@ -36,10 +36,6 @@ The first three match the callouts used on every page (`Not implemented in 4.4`,
 | The subfolder option (`create_subfolder`, `[daemon] create_torrent_folder`) on a magnet added through `POST /api/torrents` or the Add tab, and on watched folders, MCP adds, RSS magnets, node fetches and the import wizard | Accepted but ignored | Upload the `.torrent`, or add the magnet through the shim with `contentLayout=Subfolder` | [Adding Torrents](Adding-Torrents-and-Existing-Data#magnets) |
 | No `.torrent` URL field on the Add tab | Absent | `torrent_url` on `POST /api/torrents`, shim `urls`, MCP `torrent_url` | [Adding Torrents](Adding-Torrents-and-Existing-Data) |
 | Download order (sequential, first/last piece) at add time: only the shim reads it, not the Add tab, `POST /api/torrents`, the upload route, MCP or a watched folder | Not implemented | Set it right after the add (context menu or `download-order`), or add through the shim | [Adding Torrents](Adding-Torrents-and-Existing-Data#download-order) |
-| `POST /api/torrents` still answers HTTP 500 for a race-disk-full refusal, a path-collision refusal (`path_collision = "refuse"`) and a malformed, missing or v2-only magnet hash | Known bug | Read the `error` text, not the status | [Adding Torrents](Adding-Torrents-and-Existing-Data) |
-| A category `PUT` without `mode` turns the category into a race category | Known bug | Always send `mode` (the web UI does) | [Categories and Routing](Categories-and-Routing#with-the-rest-api) |
-| Renaming a category does not update the other categories whose **Graduate to** names it, nor RSS rules, watched folders and workflow **set category** actions | Known bug | Re-pick the new name in each of them after a rename | [Categories and Routing](Categories-and-Routing#deleting-and-renaming) |
-| A torrent held in place for files another torrent holds: no proof is resumed after a restart, and **Start** does not go through the proof, so started without a **Recheck** it can write over the files hardlinked elsewhere | Known bug | **Recheck** a held torrent before starting it | [Adding Torrents](Adding-Torrents-and-Existing-Data#files-another-torrent-already-holds) |
 
 ## qBittorrent shim
 
@@ -47,7 +43,7 @@ The first three match the callouts used on every page (`Not implemented in 4.4`,
 |---|---|---|---|
 | `app/setPreferences` keys other than share limits, speed caps, `dht`/`pex`/`lsd`, active counts, the slow-torrent rule and `save_path` answer 200 and do nothing (logged) | Accepted but ignored | Config tab or `default.toml` | [qBittorrent Shim](qBittorrent-Shim-and-Automation#limits) |
 | `app/buildInfo` and `app/version` are constants; `torrents/properties` `seeds` and `total_wasted` are 0; no real `availability`; no per-tracker status or peer counts in `torrents/trackers` | Not implemented | Web UI detail panel or REST API | [qBittorrent Shim](qBittorrent-Shim-and-Automation#limits) |
-| `rename`, `filePrio` 0 and the queue-position calls answer 409; `setForceStart` is a plain start (409 under a queue); `sync/maindata` is always a full update; `renameFile`, `renameFolder`, `editTracker`, `setSuperSeeding`, `setAutoManagement`, `pieceStates`, `webseeds`, `search/*`, `log/*` answer 404 | Not implemented | Web UI or REST API | [qBittorrent Shim](qBittorrent-Shim-and-Automation#endpoints-that-do-not-exist) |
+| `rename`, `filePrio` 0 and the queue-position calls answer 409; `sync/maindata` is always a full update; `renameFile`, `renameFolder`, `editTracker`, `setSuperSeeding`, `setAutoManagement`, `pieceStates`, `webseeds`, `search/*`, `log/*` answer 404 | Not implemented | Web UI or REST API | [qBittorrent Shim](qBittorrent-Shim-and-Automation#endpoints-that-do-not-exist) |
 | Add fields `rename` and `cookie` (and any unknown field) ignored, logged; `contentLayout=NoSubfolder` refused on a multi-file torrent | Accepted but ignored | Keep the `.torrent`'s name; fetch cookie URLs yourself and send the file | [qBittorrent Shim](qBittorrent-Shim-and-Automation#adding-torrents-through-the-shim) |
 
 ## Engines and trackers
@@ -55,8 +51,7 @@ The first three match the callouts used on every page (`Not implemented in 4.4`,
 | Item | Status | What to do instead | Page |
 |---|---|---|---|
 | The client-wide speed cap can only be set over the qBittorrent API (`transfer/setUploadLimit`, `setPreferences`); no alternative or scheduled speed limits | Not implemented | Engine caps in Settings, torrent caps with **Limit rate…** | [Queue, Share and Speed Limits](Queue-Share-and-Speed-Limits#speed-limits) |
-| **Force download** only marks the torrent (filter **Forced**): the download queue does not read the mark | Known bug | Raise `active_downloads`, turn on `dont_count_slow_torrents`, or stop other downloads | [Queue, Share and Speed Limits](Queue-Share-and-Speed-Limits#force-download-start-and-queue-positions) |
-| No forced start past a queue and no queue positions: `setForceStart` answers 409 under a ceiling, the priority calls 409, a **Start** over the ceiling is stopped again within 30 s | Not implemented | A larger `active_downloads`, or `dont_count_slow_torrents` | [Queue, Share and Speed Limits](Queue-Share-and-Speed-Limits#force-download-start-and-queue-positions) |
+| No queue positions: the priority calls answer 409, and a **Start** over the ceiling is stopped again within 30 s | Not implemented | **Force download** (shim `setForceStart`), a larger `active_downloads`, or `dont_count_slow_torrents` | [Queue, Share and Speed Limits](Queue-Share-and-Speed-Limits#force-download-start-and-queue-positions) |
 | The inactivity clock of `max_inactive_seeding_time` restarts at each daemon start; the share-limit action is per engine only; no super seeding | Not implemented | None in 4.4 | [Queue, Share and Speed Limits](Queue-Share-and-Speed-Limits#what-the-worker-does) |
 | `inactivity_timeout` (in the template) and `announce_rate_limit` read by nothing and not warned; `[race.custom_choking]` read by nothing (named at startup) | Accepted but ignored | `peer_timeout` for idle peers; `choking = true` with `max_uploads_per_torrent` | [Configuration: Engines](Configuration-Engines#keys-that-do-nothing-in-44) · [Engines: Race and Hoard](Engines-Race-and-Hoard) |
 | **Advanced settings** shows wrong hints for hoard: `max_connections` *default: 8000*, `max_uploads_per_torrent` *default: 20*, `inactivity_timeout` *default: 90* | Known bug | Trust the tables of the linked page | [Queue, Share and Speed Limits](Queue-Share-and-Speed-Limits#known-bugs-and-limits-in-44) |
@@ -76,7 +71,7 @@ The first three match the callouts used on every page (`Not implemented in 4.4`,
 | Calls to other nodes, the gluetun control server, a qBittorrent being imported and NAT-PMP/UPnP for an unpinned engine stay local; an engine pinned to an interface Hydranos did not create resolves tracker names with the host's resolver | Not implemented | Managed WireGuard (its file's DNS), or the whole process in the VPN | [VPN and Egress](VPN-and-Egress#what-stays-outside) |
 | `bind_interface` and managed WireGuard are Linux-only: refused by the API and the Network tab elsewhere; an engine whose file still sets `bind_interface` stays off the network | Absent | System-wide VPN client | [VPN and Egress](VPN-and-Egress#windows-and-macos) · [Managed WireGuard](Managed-WireGuard) |
 | `[daemon] bind_interface` on Windows is accepted by the Network tab and `POST /api/network/egress`, then every daemon request (lists, update check, webhooks, `.torrent` URLs) that does not borrow an engine's route is refused, `[proxy]` included | Known bug | Leave **Daemon interface** empty, use `[proxy]` | [VPN and Egress](VPN-and-Egress#windows-and-macos) |
-| `GET /api/network/mode` and `GET /api/network/egress` return the SOCKS5 passwords and the gluetun API key in clear to anyone holding the API key | Known bug | Treat the API key as giving those credentials too | [Security and Access](Security-and-Access) · [VPN and Egress](VPN-and-Egress) |
+| `GET /api/settings` returns an `announce_proxy` URL in clear, `user:pass` included, to anyone holding the API key (the SOCKS5 passwords and the gluetun API key are masked) | Known bug | Treat the API key as giving that credential too | [Security and Access](Security-and-Access) · [VPN and Egress](VPN-and-Egress) |
 | One network mode per instance: gluetun for one engine and managed WireGuard (or a direct engine) for another cannot share a process | Absent | A second instance inside gluetun, declared as a node | [VPN and Egress](VPN-and-Egress#the-five-modes) · [Deployment Topologies](Deployment-Topologies#one-vpn-exit-per-engine) |
 | The **SOCKS5 proxy** card says "Nobody can connect to you from outside" and that the DHT still shows your address: incoming peers still reach the host's listen port, and the DHT is off behind the proxy | Known bug | Do not forward or publish the listen ports | [Networking](Networking-Modes#the-five-modes) · [VPN and Egress](VPN-and-Egress) |
 | Managed WireGuard: taking a tunnel down removes its `oif` rules and its device, not its `from` rule (preference `6100` plus slot), which stays until a tunnel comes up again at that slot | Known bug | Harmless while that table stays empty; `ip rule del pref <6100+slot>` by hand | [Managed WireGuard](Managed-WireGuard#how-a-tunnel-comes-up) |
@@ -92,9 +87,6 @@ The first three match the callouts used on every page (`Not implemented in 4.4`,
 | Item | Status | What to do instead | Page |
 |---|---|---|---|
 | Jobs **Cancel** on a running `move_data` job is refused (409): it finishes | Not implemented | Wait for it | [Jobs and Moving Data](Jobs-and-Moving-Data) |
-| A `move_data` job (**Set location…**, a same-mode category move, workflow **move files to a folder**) and **Duplicate to engine ›** re-add the torrent in seed mode: incomplete data marked complete, tracker edits lost, byte counters, rate caps and download order reset | Known bug | Move complete torrents only; **Recheck** if in doubt; re-apply tracker edits and caps | [Jobs and Moving Data](Jobs-and-Moving-Data#after-a-move-what-changes) · [Workflows](Workflows) |
-| After a graduation or **Move to engine ›**, the first announces from the target engine report the torrent's whole lifetime upload and download (found by reading the code) | Known bug | Avoid moving torrents of a tracker that audits reported upload | [Jobs and Moving Data](Jobs-and-Moving-Data#after-a-move-what-changes) |
-| A graduation queued by the race drain does not check the destination: a file of the same name there is replaced (found by reading the code) | Known bug | Give each **Graduate to** a save path no other torrent's files share | [Race Drain and Graduation](Race-Drain-and-Graduation#graduation) · [Jobs and Moving Data](Jobs-and-Moving-Data) |
 | The context-menu **Recheck** is hidden when the selection has no hoard row (Race tab only) | Known bug | qBit `torrents/recheck`, or select from the Hoard list | [Jobs and Moving Data](Jobs-and-Moving-Data) |
 | Saving an RSS rule from its web form erases the rule's tags (`torrentParams.tags`) | Known bug | Set tags with `PUT /api/rss/rules/:name` or `rss/setRule`, and do not edit those rules in the form | [RSS and Automatic Downloads](RSS-and-Automatic-Downloads#known-bugs-and-limits-in-44) |
 | `[rss] enabled = false` stops the worker and the rules only: **Refresh** and **Download** still fetch and add | Known bug | Delete the feeds | [RSS and Automatic Downloads](RSS-and-Automatic-Downloads#known-bugs-and-limits-in-44) |
@@ -146,6 +138,16 @@ The first three match the callouts used on every page (`Not implemented in 4.4`,
 | Item | Status | What to do instead | Page |
 |---|---|---|---|
 | Keys named in a startup warning with their replacement (`agent_token`, `listen_interfaces`, `file_pool_size`, `[race.custom_choking]`, `[hoard.disk_slots]`, `[bench]`, `[metrics]`, `[peer_intel]`, `[arr_cleanup]`, `[notify]`, `min_age_minutes`, 3.x agent blocks and category fields), hidden from **Advanced settings**; plus `inactivity_timeout` and `announce_rate_limit`, which are not warned: full table | Accepted but ignored | See the table | [Configuration Reference](Configuration-Reference#keys-that-do-nothing-in-44) · [Configuration: Daemon, Auth and Global Sections](Configuration-Global#sections-and-keys-named-at-startup) |
+
+## Fixed in 4.4.1
+
+For readers upgrading from 4.4.0. The full list is in the [changelog](https://github.com/Kheopsian/Hydranos/blob/v4.4.1/CHANGELOG.md).
+
+- **Moves:** **Set location…**, a same-mode category move and the workflow action **move files to a folder** carry the torrent's own state (pieces, tracker edits, counters, caps, stopped state) instead of re-adding it in seed mode; **Duplicate to engine ›** refuses (409) a source that is incomplete or being checked; a graduation, from the drain or by hand, leaves a torrent in place when a file of the same name sits at the destination; the first announce after a graduation or **Move to engine ›** no longer reports lifetime bytes.
+- **Adding and categories:** **Start** goes through the same path guard as a recheck; `POST /api/torrents` answers 400 or 409 for a refusal and 500 only for a store failure; a torrent added during the store reconcile keeps its row (no more `no piece hashes` ghosts), and `DELETE /api/torrents/:hash` removes a torrent an engine runs with no store row; a category `PUT` without `mode` keeps the mode; a category rename follows it everywhere it is named.
+- **Queue and shim:** **Force download** and `setForceStart` run a torrent past the download queue (no more 409).
+- **Security:** SOCKS5 passwords and the gluetun API key are masked in `GET /api/network/mode`, `/api/network/egress` and `/api/settings`.
+- **Watched folders and web UI:** each folder scans on its own (a stuck network share no longer stalls the others), the status shows `seen N` and `not scanned yet`; UNC paths and `C:/…` accepted on Windows; a folder's forced engine kept on save; a reload of the Config tab no longer shows an empty list; filter chips keep their width.
 
 ## Fixed in 4.4
 

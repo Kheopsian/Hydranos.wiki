@@ -182,10 +182,10 @@ No category routes to an extra engine: a category mode only knows `race` and `ho
 | Files | stay where they are | stay where they are; both engines read the same files |
 | Source copy | released, once the target has adopted the torrent | kept, seeding as before |
 | State on the target | the source's own resume record: pieces, trackers (edits included), byte counters, seeding time, stopped state; no recheck | a fresh add in **seed mode**: treated as complete without a recheck, upload/download counters and seeding time at 0, trackers from the `.torrent`, started |
-| Refused | if the target refuses, nothing changes (`the target engine refused it; nothing was changed`); if the source refuses to let go, the target's copy is removed again | 409 `{engine} already seeds it` if the target holds it already |
+| Refused | if the target refuses, nothing changes (`the target engine refused it; nothing was changed`); if the source refuses to let go, the target's copy is removed again | 409 `{engine} already seeds it` if the target holds it already; 409 `… does not hold all of it yet …` while the source is incomplete or being checked |
 | Message in the UI | *Moved {n} to "local-vpn1". The files did not move.* | *Seeding {n} more from "local-vpn1". Same files, second identity in the swarm.* |
 
-Duplicate only a complete torrent: seed mode does not check that the data is all there. Duplicating is for seeding one payload under two identities (two ports, two tunnels); moving is for changing which engine, and so which way out, a torrent seeds from.
+Only a complete torrent can be duplicated: the new copy trusts the source's pieces and does not read the files. Duplicating is for seeding one payload under two identities (two ports, two tunnels); moving is for changing which engine, and so which way out, a torrent seeds from.
 
 Bulk actions act on each row's own copy: **Set location…** and **Change category + move files ›** on a `local-vpn1` row move `vpn1`'s copy, not the `hoard` or `race` copy of the same hash.
 
@@ -247,8 +247,6 @@ Slow torrents, the seeding queue (`queueing`), share limits, speed caps, the cho
 ## What engines do not have in 4.4
 
 > **Accepted but ignored in 4.4:** `inactivity_timeout` (in the template) and `[race.custom_choking]` (from 3.x) are read by nothing — the peer idle timeout is `peer_timeout`, and the choker is `choking = true` with `max_uploads_per_torrent`; the daemon names `[race.custom_choking]` in a startup warning — leave them or delete them, nothing changes.
-
-> **Known bug in 4.4:** **Force download** only marks a torrent — the download queue does not read the mark, so a forced torrent waits for a slot like any other — see [[Queue, Share and Speed Limits|Queue-Share-and-Speed-Limits#force-download-start-and-queue-positions]].
 
 Also not available: an encryption mode setting, queue positions, and a client-wide speed cap outside the qBittorrent API ([[Queue, Share and Speed Limits|Queue-Share-and-Speed-Limits]]). `HYDRANOS_ENGINE_NET=0` takes **every** engine off the network, not one (what still runs: [[Networking|Networking-Modes]]); to hold one engine at start, use its `start_paused`.
 

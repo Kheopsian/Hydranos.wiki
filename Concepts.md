@@ -181,7 +181,7 @@ One name per concept; every page of this wiki uses the **Term** column. "UI labe
 | recheck | hash-check of the data on disk | **Recheck** | `verify` routes, qBit `recheck` |
 | seed mode | add that trusts the data on disk without hashing | **Skip the hash check, the data is already on disk** (Add tab); the import wizard applies it to complete torrents | `seed_mode`, `skip_checking` |
 | stop / start | your stop intent, kept across restarts | **Stop** / **Start** | qBit `stop`/`pause`, `start`/`resume` |
-| force download | pin: marks an incomplete hoard torrent as forced (filter chip **Forced**); the queue does not read it in 4.4 | **Force download** / **Stop forcing** | `pin` / `unpin`, `pinned` |
+| force download | pin: marks an incomplete hoard torrent as forced (filter chip **Forced**): the queue runs it past its ceiling | **Force download** / **Stop forcing** | `pin` / `unpin`, `pinned` |
 | download slots / queue | max simultaneous downloads per engine, applied every 30 s by the queue manager ([Queue, Share and Speed Limits](Queue-Share-and-Speed-Limits)) | Config › **Advanced settings (default.toml)** › **Session Race** / **Session Hoard** | `active_downloads` |
 | queued | a torrent the queue stopped until a slot frees | state **queued** (tooltip *Waiting for a slot*) | — |
 | seeding queue | qBittorrent's switch that also caps running seeds and the total | — | `queueing`, `active_seeds`, `active_limit` |

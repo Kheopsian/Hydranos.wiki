@@ -76,13 +76,13 @@ curl -H 'X-Api-Key: YOUR_API_KEY' http://hydranos.example.org:8199/api/v2/app/ve
 | `torrents/reannounce` | POST | full | Demande au planificateur d'annonces de chaque copie une annonce immédiate. Toujours 200 ; les comptes vont dans le journal. |
 | `torrents/setLocation` | POST | partial | `hashes`, `location` : un job de déplacement par copie, comme **Déplacer vers un dossier…** (Set location…) (onglet **Jobs**). 400 sans `location` ; 409 avec la raison quand rien n'a pu être mis en file. |
 | `torrents/setShareLimits` | POST | partial | `ratioLimit` et `seedingTimeLimit` (minutes) obligatoires (400 sinon), `inactiveSeedingTimeLimit` facultatif ; -2 = suivre le moteur, -1 = pas de limite. Voir *Limites*. |
-| `torrents/setForceStart` | POST | partial | `value=true` est un simple démarrage ; **refused** si une copie est dans un moteur avec un plafond (`active_downloads` > 0, ou `queueing = true` avec `active_seeds` ou `active_limit` > 0). `value=false` ne fait rien (rien n'est jamais forcé). |
+| `torrents/setForceStart` | POST | partial | `value=true` marque chaque copie comme forcée (comme **Forcer le téléchargement**) et la démarre : la file la fait tourner au-delà de tout plafond sans la compter. `value=false` retire la marque. Les lignes indiquent toujours `force_start: false`. |
 | `torrents/uploadLimit`, `torrents/downloadLimit` | tous | full | `{hash: octets/s}`, 0 = aucun. |
 | `torrents/setUploadLimit`, `torrents/setDownloadLimit` | POST | full | `hashes`, `limit` (octets/s, 0 ou négatif = aucun), sur chaque copie. 400 sans `limit`. |
 | `torrents/filePrio` | POST | partial | `hash`, `id` (séparés par `\|`), `priority` 1, 6 ou 7 : l'**ordre** dans lequel les fichiers sont récupérés. La priorité 0 est **refusée** : chaque fichier est toujours téléchargé. 400 pour une priorité absente ou invalide, 409 pour un id de fichier hors limites. |
 | `torrents/toggleSequentialDownload`, `torrents/toggleFirstLastPiecePrio` | POST | full | Inverse l'indicateur ; chaque copie prend la nouvelle valeur de la première. |
 | `torrents/rename` | POST | refused | Le nom est celui du `.torrent`. 404 pour un hash inconnu. |
-| `torrents/topPrio`, `bottomPrio`, `increasePrio`, `decreasePrio` | POST | refused | `Torrent queueing is not enabled`, ou, avec `queueing` activé, une raison indiquant que la file trie par ancienneté. |
+| `torrents/topPrio`, `bottomPrio`, `increasePrio`, `decreasePrio` | POST | refused | `Torrent queueing is not enabled` quand aucun moteur qui détient les torrents n'a de file ; sinon une raison indiquant que Hydranos ordonne sa file lui-même et que le démarrage forcé fait passer un torrent devant. |
 | `torrents/categories` | tous | partial | `{name: {"name", "savePath"}}`. Le mode de la catégorie n'apparaît pas. |
 | `torrents/createCategory` | POST | partial | `category`, `savePath`. Crée toujours le mode **`hoard`** ; un nom existant répond **409** `Category already exists`. |
 | `torrents/editCategory` | POST | partial | Change seulement le chemin de sauvegarde ; crée une catégorie `hoard` si le nom est inconnu. |
@@ -279,7 +279,7 @@ Chaque application utilise son type de client de téléchargement qBittorrent ; 
 | Category | une catégorie Hydranos existante, par exemple `tv` (Sonarr), `movies` (Radarr), `music` (Lidarr) |
 | Post-Import Category | vide, ou une catégorie existante : elle ne fait que réétiqueter le torrent (aucun déplacement) |
 | Recent / Older Priority | Laissez la valeur par défaut, Last : les appels de position dans la file répondent 409 (comme qBittorrent avec la file désactivée) |
-| Initial State | Start ou Stop. **Force Start** est un simple démarrage dans un moteur sans file, et est **refusé (409)** dans un moteur avec `active_downloads` > 0, ou `queueing` avec un plafond `active_seeds`/`active_limit`, ce qui inclut `hoard` tel que livré (`active_downloads = 10`) |
+| Initial State | Start ou Stop. **Force Start** démarre le torrent et le fait tourner au-delà de la file du moteur (`active_downloads`, 10 dans `hoard` tel que livré) |
 | Sequential Order, First and Last First | Appliqués (ordre de téléchargement) |
 | Content Layout | Appliqué ; `No subfolder` est refusé pour un torrent multi-fichiers, gardez **Original** |
 

@@ -66,10 +66,10 @@ Errors are JSON `{"error": "<message>"}`, sometimes with more fields:
 
 | Status | When |
 |---|---|
-| `400` | Body not JSON; not exactly one of `torrent_path`, `torrent_url`, `magnet_uri`; unknown `engine` or `mode`; `.torrent` unparsable or not fetched (the URL shows as `<url>`: it may carry a passkey); no save path (none sent, no category with one); bad magnet. |
+| `400` | Body not JSON; not exactly one of `torrent_path`, `torrent_url`, `magnet_uri`; unknown `engine` or `mode`; `.torrent` unparsable or not fetched (the URL shows as `<url>`: it may carry a passkey); no save path (none sent, no category with one); bad magnet (a malformed, missing or v2-only info hash included). |
 | `404` | `torrent_path` does not exist on the Hydranos host. |
-| `409` | Already added (`torrent already added`). |
-| `500` | Everything else, including two refusals that are not server faults: `race disk full: …` and, with `[dedup] path_collision = "refuse"`, `N file(s) of this torrent are already another torrent's with other bytes …`; or a store or engine failure. |
+| `409` | Already added (`torrent already added`), and the other refusals: `race disk full: …` and, with `[dedup] path_collision = "refuse"`, `N file(s) of this torrent are already another torrent's with other bytes …`. |
+| `500` | A store failure only (`store: …`). |
 
 `POST /api/torrents/upload` answers the same refusals with **400**, and 409 for *already added*. Test the status class, and read `error` for the reason.
 
@@ -129,7 +129,7 @@ Status: ✓ works · ◐ works with a caveat. Stub routes appear only in *Stubs 
 |---|---|---|---|
 | `/api/torrents/upload` | POST multipart | Add a `.torrent`. File part `torrents`, `torrent` or `file`; fields `category`, `savepath`/`save_path`, `tags`, `engine` or `mode` (`race`/`hoard`), `paused`/`stopped`, `skip_checking`/`seed_mode`/`skip_recheck`, `create_subfolder`. Body limit 2 MB. | ✓ |
 | `/api/torrents` | POST JSON | Add from exactly one of `torrent_path` (a file **on the Hydranos host**), `torrent_url` (fetched by Hydranos, through the daemon's way out) or `magnet_uri`; plus `category`, `save_path`, `tags`, `engine` or `mode`, `stopped`, `seed_mode` (or `skip_recheck`), `create_subfolder` (default `[daemon] create_torrent_folder`). Magnet → `202 {"info_hash","status":"resolving"}`, with `seed_mode` and `stopped` applied once resolved. Status codes: *Errors* above. | ◐ some refusals are 500 |
-| `/api/torrents/:info_hash` | DELETE | Remove. `?delete_files=true` deletes data; `?engine=` removes one copy, otherwise all. Files another torrent still reads are kept. | ✓ |
+| `/api/torrents/:info_hash` | DELETE | Remove. `?delete_files=true` deletes data; `?engine=` removes one copy, otherwise all. Files another torrent still reads are kept. Also removes a torrent an engine runs with no store row. | ✓ |
 | `/api/torrents/:info_hash/{files,torrent}` | GET | File list (`index`, `path`, `size`, `done`, `progress`, `priority`, plus `sequential`, `first_last_piece`, `complete`); the `.torrent` bytes from the store. | ✓ |
 | `/api/torrents/:info_hash/download-order` | GET, POST | New in 4.4. File priorities (`1`, `6`, `7`; `0` → 409), `sequential`, `first_last_piece` ([Download order](Adding-Torrents-and-Existing-Data#download-order)). | ✓ |
 | `/api/torrents/:info_hash/limits` | GET, POST | New in 4.4. Own speed caps `{"up_kib","down_kib"}` (0 = none), live and saved. | ✓ |
@@ -137,7 +137,7 @@ Status: ✓ works · ◐ works with a caveat. Stub routes appear only in *Stubs 
 | `/api/torrents/:info_hash/trackers` | GET, POST | Read / edit. POST `{"op":"add"\|"remove","urls":[...]}`, `{"op":"replace","from","to"}` or `{"op":"set","tiers":[ ["u1"], ["u2"] ]}`. `.../add-tracker` takes `{"url"}`. | ✓ |
 | `/api/torrents/:info_hash/reannounce` | POST | Announce now, one copy only: the `?engine=` one, else the first engine holding it. `429` in the 60 s cooldown. | ✓ |
 | `/api/torrents/:info_hash/peers` | POST | `{"peers":["203.0.113.5:16172"]}`: dial these peers. | ✓ |
-| `/api/torrents/:info_hash/copy` | POST | `{"engine":"vpn1"}`: add a second copy in another engine, same files. | ✓ |
+| `/api/torrents/:info_hash/copy` | POST | `{"engine":"vpn1"}`: add a second copy in another engine, same files. `409` while the source is not complete or is being checked. | ✓ |
 | `/api/torrents/:info_hash/engine` | POST | `{"engine":"vpn1"}`: move the torrent to another engine, files stay where they are. `?engine=` names the source copy. The target takes the source's state (pieces, trackers, counters, stopped) before the source lets go; if either refuses, nothing changes. | ✓ |
 | `/api/torrents/:info_hash/graduate` | POST | `{"engine","category","save_path","allow_breaking_hardlinks":false}`: queue a `graduate` job (data move + engine change). `save_path` defaults to the category's. Same checks as a category move (409 with `reason`). | ✓ |
 | `/api/torrents/add-defaults` | GET | `{"create_subfolder","skip_recheck"}`: what the Add tab starts from (`create_subfolder` = `[daemon] create_torrent_folder`; `skip_recheck` always false). | ✓ |
@@ -148,7 +148,7 @@ Status: ✓ works · ◐ works with a caveat. Stub routes appear only in *Stubs 
 | `/api/{hoard,race}/torrents/:info_hash/move-preview` | GET | What a move would do, without doing it. | ✓ |
 | `/api/{hoard,race}/torrents/:info_hash/tags` | POST | `{"tags":[...]}` replaces the whole set. | ✓ |
 | `/api/{hoard,race}/torrents/:info_hash/{pause,resume}` | POST | Stop / start one torrent. | ✓ |
-| `/api/hoard/torrents/:info_hash/{pin,unpin}` | POST | Force download / stop forcing. | ✓ |
+| `/api/hoard/torrents/:info_hash/{pin,unpin}` | POST | Force download (started, runs past the download queue) / stop forcing. | ✓ |
 | `/api/hoard/torrents/:info_hash/verify` | POST | Recheck (`?engine=` picks the copy), guarded ([shared files](Adding-Torrents-and-Existing-Data#files-another-torrent-already-holds)). | ✓ |
 | `/api/race/torrents/:info_hash/purge` | POST | Remove the copy in engine `race` **with its files** (files another torrent reads are kept); other copies untouched. `404 torrent not in race`. Extra race engines: `DELETE /api/torrents/:info_hash?engine=<id>`. | ✓ |
 | `/api/race/timeline/:info_hash`, `/api/trackers` | GET | Race timeline; Trackers tab table. | ✓ |
@@ -214,7 +214,7 @@ Body: `{"selection": ..., "params": {...}}`, strict (unknown keys → 400).
 | Route | Method | Purpose | Status |
 |---|---|---|---|
 | `/api/categories` | GET, POST | List / create `{"name","save_path","mode":"race"\|"hoard","graduate_to","transit"}` → `201`. `mode` case-insensitive, default `race`, other value → 400; existing name → 409. | ✓ |
-| `/api/categories/:name` | PUT, DELETE | Replace; a different `name` in the body **renames** it and relabels its torrents (`relabelled`; 409 if taken) / delete: the label is cleared from its torrents (`cleared`). | ✓ |
+| `/api/categories/:name` | PUT, DELETE | Update: the fields sent replace the stored ones, the others (`mode` included) are kept; a different `name` in the body **renames** it, relabels its torrents (`relabelled`; 409 if taken) and renames every reference to it (`followed`: counts of `rss_rules`, `watch_folders`, `workflows`, `magnets`, `jobs`) / delete: the label is cleared from its torrents (`cleared`). | ✓ |
 | `/api/categories/orphans` | GET | Labels worn by torrents that match no category: `[{"name","torrents","mode","save_path"}]`. | ✓ |
 | `/api/tags` | GET | Tags. | ✓ |
 
@@ -319,7 +319,7 @@ Bodies: [`docs/API.md`](https://github.com/Kheopsian/Hydranos/blob/v4.4.0/docs/A
 | `/api/setup` | GET, POST | First run: `{"needs_setup",...}` / create the admin `{"username","password"}` (8+ chars) → API key. Public. | ✓ |
 | `/api/login` | POST | `{"username","password"}` → `{"api_key"}`. Public. | ✓ |
 | `/api/auth/password` | POST | `{"password"}` (8+ chars): stored hashed in `[auth] password_hash`. | ✓ |
-| `/api/settings` | GET, POST | Whole config as JSON, **secrets included** / `{"changes":[{"section","key","value"}]}` edits existing keys only, except the live engine keys of `[race]`/`[hoard]` (rates, choker, queue, share limits; `enable_lsd` at next start), created when absent. Answers `applied_live`, `restart_required`. | ✓ |
+| `/api/settings` | GET, POST | Whole config as JSON, the API key included. SOCKS5 passwords and the gluetun API key read `********` (posting the mask back keeps the stored value); an `announce_proxy` URL (with any `user:pass` in it) is still returned in clear / `{"changes":[{"section","key","value"}]}` edits existing keys only, except the live engine keys of `[race]`/`[hoard]` (rates, choker, queue, share limits; `enable_lsd` at next start), created when absent. Answers `applied_live`, `restart_required`. | ✓ |
 | `/api/settings/reset` | POST | Reset to defaults (keeps login, key, data dir). | ✓ |
 | `/api/settings/restart`, `/api/restart` | POST | Answer, then stop cleanly (as on SIGTERM: `stopped` to trackers, resume data flushed) and exit with code **75** for the supervisor to restart ([Operating Hydranos](Operating-Hydranos)). | ✓ |
 | `/api/fs/browse?path=` | GET | List folders on the Hydranos host. | ✓ |

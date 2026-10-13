@@ -77,7 +77,7 @@ Right-click a selected row. The menu is titled `{n} torrent selected` (`{n} torr
 
 | Group | Items |
 |---|---|
-| **State** | **Stop**, **Start**, **Force download**, **Stop forcing** (the force items only for incomplete hoard torrents; forcing marks the torrent for the **Forced** chip, the queue does not read it in 4.4) |
+| **State** | **Stop**, **Start**, **Force download**, **Stop forcing** (the force items only for incomplete hoard torrents; forcing marks the torrent for the **Forced** chip, and the download queue runs it past its ceiling) |
 | **Torrent** | **Reannounce**, **Recheck** (hoard rows only), **Change category ›** (with *No category* at the top, which clears the label), **Change category + move files ›**, **Set location…**, **Limit rate…**, **Share limits…**, **Sequential download** ✓, **First/last piece first** ✓, **Edit tags ›** (hoard rows only) |
 | **Node** | **Duplicate to engine ›**, **Move to engine ›**. This group appears as soon as this node runs two engines (race + hoard on every default install) or another node is declared on the **Nodes** tab |
 | **Export** | **Download .torrent files (.zip)**, **Download hash list (.txt)**, **Download as CSV** |
