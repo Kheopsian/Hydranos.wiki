@@ -273,7 +273,7 @@ The editor cannot reorder workflows (`position` is never sent).
 
 ## API
 
-All routes need the API key (`X-Api-Key` header or `apikey` query parameter). Full conventions are on [[REST API|REST-API]].
+All routes need the API key (`X-Api-Key` header). Full conventions are on [[REST API|REST-API]].
 
 | Method and route | Body / answer |
 |---|---|

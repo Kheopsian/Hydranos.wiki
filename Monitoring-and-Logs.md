@@ -32,9 +32,9 @@ flowchart LR
 
 | Route | Auth | Answer | What it proves |
 |---|---|---|---|
-| `GET /health` | none | JSON `status`: `starting`, `healthy`, `degraded` (HTTP 200) or `unhealthy` (HTTP **503**) | The store answers a query and the engines that should be on the network have their peer listener. |
+| `GET /health` | none for `status` and `version`, API key for the rest | JSON `status`: `starting`, `healthy`, `degraded` (HTTP 200) or `unhealthy` (HTTP **503**) | The store answers a query and the engines that should be on the network have their peer listener. |
 | `GET /api/startup` | none | `{"ready","phase","total","restored","engines":[{"id","restored","total"}],"uptime"}` | How far the catalogue load is. |
-| `GET /metrics` | none | Prometheus text, see below | Per-engine counters; a reduced set while starting. |
+| `GET /metrics` | API key | Prometheus text, see below | Per-engine counters; a reduced set while starting. |
 
 ### `/health` states
 
@@ -87,12 +87,12 @@ It passes on `starting`, `healthy` and `degraded`, and fails on `unhealthy`, res
 Quick check from a shell:
 
 ```bash
-curl -s http://localhost:8199/health | jq '{status, problems}'
+curl -s -H "X-Api-Key: YOUR_API_KEY" http://localhost:8199/health | jq '{status, problems}'
 ```
 
 ## Prometheus
 
-`GET /metrics` needs no API key and returns Prometheus text (`text/plain; version=0.0.4`, with `# HELP` and `# TYPE`): 32 families, per engine (**extra engines included**): rates, bytes, peers, torrents per state, announces (per tracker host too), speed caps, choker, listener and `start_paused` state, pieces in flight, and jemalloc memory (Linux/Unix). A scrape never walks the catalogue. While Hydranos starts it serves a reduced set (`hydra_up`, `hydra_uptime_seconds`, `hydra_starting`, `hydra_startup_restored`, `hydra_startup_records`).
+`GET /metrics` needs the API key since 4.14 and returns Prometheus text (`text/plain; version=0.0.4`, with `# HELP` and `# TYPE`): 32 families, per engine (**extra engines included**): rates, bytes, peers, torrents per state, announces (per tracker host too), speed caps, choker, listener and `start_paused` state, pieces in flight, and jemalloc memory (Linux/Unix). A scrape never walks the catalogue. While Hydranos starts it serves a reduced set (`hydra_up`, `hydra_uptime_seconds`, `hydra_starting`, `hydra_startup_restored`, `hydra_startup_records`).
 
 The full metric table, a scrape config and ready-made alert rules are on [[Prometheus Metrics|Prometheus-Metrics]].
 
@@ -118,7 +118,7 @@ Without Prometheus, a small cron check is enough. This one exits non-zero when s
 HY=http://localhost:8199
 KEY=YOUR_API_KEY
 
-h=$(curl -s --max-time 10 "$HY/health") || { echo "Hydranos does not answer"; exit 2; }
+h=$(curl -s --max-time 10 -H "X-Api-Key: $KEY" "$HY/health") || { echo "Hydranos does not answer"; exit 2; }
 st=$(jq -r '.status' <<<"$h" 2>/dev/null)
 case "$st" in
   healthy|starting) ;;
@@ -224,7 +224,7 @@ curl -s -H "X-Api-Key: YOUR_API_KEY" "http://localhost:8199/api/logs?level=warn&
 
 `GET /api/logs` returns `{"entries":[{"ts","source","level","module","msg","seq"}, …],"last_seq":N,"modules":[…]}`, oldest first; `source` is always `rust`. Optional parameters: `level` (minimum: `trace`, `debug`, `info`, `warn`, `error`), `module` (or `source`; substring, `source=rust` ignored), `q` (or `contains`; case-insensitive text of the message and fields), `since` (`90s`, `5m`, `1h`, `24h`, `2d` or Unix seconds), `after` (a `seq`) and `limit` (the newest N matches). A value it cannot read (`since=1week`, `level=loud`) answers **400** `{"error":…}` instead of being silently dropped.
 
-`GET /api/logs/stream` is a server-sent event stream (API key in the header or `?apikey=`) with events named `log`, each carrying one entry and its `seq` as the event id. It accepts the same filters except `since`, starts after `after=` (or the browser's `Last-Event-ID` on a reconnect, otherwise from now), and ends by itself when Hydranos stops.
+`GET /api/logs/stream` is a server-sent event stream (API key in the header, or a session cookie) with events named `log`, each carrying one entry and its `seq` as the event id. It accepts the same filters except `since`, starts after `after=` (or the browser's `Last-Event-ID` on a reconnect, otherwise from now), and ends by itself when Hydranos stops.
 
 ## Overview and Benchmark tabs
 

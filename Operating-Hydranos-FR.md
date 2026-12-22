@@ -267,20 +267,20 @@ Procédure :
 
 Si `hydra.db` ne peut pas être ouvert, ou si sa table `torrents` n'a pas toutes ses colonnes, Hydranos journalise `the store could not be opened: <why> -- starting in rescue mode` en ERROR et sert une surface minimale sur l'écoute déjà ouverte, donc sur vos `api_host` et `api_port` (`0.0.0.0:8199` par défaut). L'interface web n'est **pas** servie : `http://<host>:8199/` répond le texte `hydra: the store could not be opened` (un écran de démarrage encore ouvert dans un navigateur se recharge dessus). Les moteurs ont été démarrés avant l'ouverture du store et continuent de tourner ([[Architecture|Architecture-FR]]).
 
-Le mode de secours ne demande aucune clé API : quiconque atteint le port peut lancer la conversion et le redémarrage. Ne laissez le port accessible qu'à des hôtes de confiance, comme pour l'interface normale.
+Depuis la 4.6, la réparation et le redémarrage demandent la clé API de `default.toml` dans l'en-tête `X-Api-Key`. Les autres routes répondent sans elle.
 
-| Route (sans clé API) | Effet |
+| Route | Effet |
 |---|---|
 | `GET /health` | répond `ok` |
-| `GET /api/store/repair` (identique à `GET /api/setup`) | diagnostic : `needed`, `targets` (chemin), `on_network`, `in_wal`, `hot_wal` |
-| `POST /api/store/repair` | la conversion ci-dessous, uniquement quand `needed` vaut true |
-| `POST /api/settings/restart` | sortie avec le code 75 après 300 ms (Windows : démarre d'abord son successeur) ; sans écriture de reprise |
+| `GET /api/store/repair` (identique à `GET /api/setup`) | diagnostic : `needed`, `targets`, `on_network`, `in_wal`, `hot_wal` |
+| `POST /api/store/repair` (clé API) | la conversion ci-dessous, uniquement quand `needed` vaut true |
+| `POST /api/settings/restart` (clé API) | sortie avec le code 75 après 300 ms (Windows : démarre d'abord son successeur) ; sans écriture de reprise |
 
-L'interface web contient un écran **Hydranos ne peut pas ouvrir sa base de données** (**Hydranos cannot open its database**) avec un bouton **Sauvegarder puis convertir** (**Back up and convert**), mais en 4.4 il n'apparaît jamais : le mode de secours ne sert pas l'interface, et l'API normale indique toujours qu'aucune réparation n'est nécessaire. Utilisez directement les routes :
+L'interface web contient un écran **Hydranos ne peut pas ouvrir sa base de données** (**Hydranos cannot open its database**) avec un bouton **Sauvegarder puis convertir** (**Back up and convert**), mais le mode de secours ne sert pas l'interface elle-même : vous ne le verrez que dans une page déjà ouverte. Les routes fonctionnent toujours :
 
 ```sh
 curl http://127.0.0.1:8199/api/store/repair
-curl -X POST http://127.0.0.1:8199/api/store/repair
+curl -X POST -H "X-Api-Key: YOUR_API_KEY" http://127.0.0.1:8199/api/store/repair
 ```
 
 La seule réparation concerne **un store en mode WAL sur un système de fichiers réseau** (`needed` = `on_network` et `in_wal`). Sous Linux, « réseau » signifie NFS, SMB/CIFS ou **FUSE** (mergerfs, `/mnt/user` d'Unraid) ; sous Windows, un chemin UNC ou un lecteur réseau mappé. Cela arrive typiquement quand un store créé sur un disque local est déplacé sur un partage.
@@ -307,7 +307,7 @@ En mode de secours, un SIGTERM (ou Ctrl+C) arrête quand même proprement le ser
 
 ## Mettre à jour
 
-Lisez d'abord les notes de version dans le [changelog](https://github.com/Kheopsian/Hydranos/blob/v4.4.0/CHANGELOG.md). L'onglet **Journal des changements** (**Changelog**) (et `/changelog.md`) affiche le changelog compilé dans la version que vous faites tourner : il ne mentionne donc pas la nouvelle version. Faites une sauvegarde (copie à l'arrêt) avant chaque mise à jour : c'est aussi votre chemin de retour.
+Lisez d'abord les notes de version dans le [changelog](https://github.com/Kheopsian/Hydranos/blob/main/CHANGELOG.md). L'onglet **Journal des changements** (**Changelog**) (et `/changelog.md`) affiche le changelog compilé dans la version que vous faites tourner : il ne mentionne donc pas la nouvelle version. Faites une sauvegarde (copie à l'arrêt) avant chaque mise à jour : c'est aussi votre chemin de retour.
 
 ### Docker
 
@@ -315,7 +315,7 @@ Lisez d'abord les notes de version dans le [changelog](https://github.com/Kheops
 
 ```sh
 cd /srv/hydranos
-# edit your compose file: image: ghcr.io/kheopsian/hydranos:v4.4.1 → the new tag
+# edit your compose file: image: ghcr.io/kheopsian/hydranos:v4.14.0 → the new tag
 docker compose pull
 docker compose up -d
 ```
@@ -371,15 +371,15 @@ La carte **Personnalisation** (**Personalisation**) du même onglet a un bouton 
 
 ## Mot de passe admin perdu
 
-Une fois connecté, changez-le sous Config › **Compte** (*Account*) › **Changer le mot de passe** (*Change password*) (8 caractères minimum ; s'applique immédiatement). Si vous êtes bloqué dehors, définissez-en un nouveau sur l'hôte avec `hydranos reset-password <password> [path/to/default.toml]`, puis redémarrez :
+Une fois connecté, changez-le sous Config › **Compte** (*Account*) › **Changer le mot de passe** (*Change password*) (8 caractères minimum ; s'applique immédiatement). Si vous êtes bloqué dehors, définissez-en un nouveau sur l'hôte avec `hydranos reset-password`, qui vous le demande, puis redémarrez :
 
 ```sh
 # Docker (config en /config/default.toml dans le conteneur ; passez le chemin si vous avez changé HYDRANOS_CONFIG_DIR)
-docker exec hydranos hydranos reset-password 'new-password-here'
+docker exec -it hydranos hydranos reset-password
 docker restart hydranos
 
 # Linux, packaged layout
-sudo /opt/hydranos/hydranos reset-password 'new-password-here' /etc/hydranos/default.toml
+sudo /opt/hydranos/hydranos reset-password - /etc/hydranos/default.toml
 sudo systemctl restart hydranos
 ```
 

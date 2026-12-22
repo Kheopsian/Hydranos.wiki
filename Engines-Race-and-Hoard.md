@@ -15,7 +15,6 @@ An **engine** is one BitTorrent session inside the `hydranos` process. There is 
 - its own outbound dial queue, with its own connection limits;
 - its own DHT node and LSD (local peer discovery), if on;
 - its own announce scheduler, and its own scrape of torrents not announced yet;
-- its own peer id, drawn at every start (`-HY`, the version, `-`, then 12 random characters), sent in its announces and in every handshake, incoming and outgoing;
 - its own resume state, in `<config dir>/<engine id>/state.db`.
 
 The torrent metadata (`.torrent` bytes) is not in the engine: it lives in the store, `hydra.db`, shared by all engines. See [[Architecture|Architecture]] for the files on disk.
@@ -57,7 +56,7 @@ flowchart LR
     IN -- "through wg1" --> V1
 ```
 
-Incoming peers reach each engine on its own port. Since 4.4, everything an engine sends (peer dials, announces, DHT, LSD, webseeds, scrapes) leaves by that engine's own way out, with its own peer id: see *What an extra engine isolates* below.
+Incoming peers reach each engine on its own port. Since 4.4, everything an engine sends (peer dials, announces, DHT, LSD, webseeds, scrapes) leaves by that engine's own way out: see *What an extra engine isolates* below.
 
 ## Race and hoard: the role
 
@@ -138,7 +137,7 @@ With Docker, publish the new port yourself (`16473:16473/tcp` and `16473:16473/u
 
 ### What an extra engine isolates
 
-Since 4.4 an extra engine is a separate network identity. On Linux, its `bind_interface` (or its managed WireGuard tunnel) carries everything it sends: listener, uTP, its own outbound dial queue, HTTP and UDP announces, DHT, LSD, webseeds and scrapes, and it handshakes with its own peer id. Its own `max_connections` limits its own outgoing connections. A torrent on `vpn1` is therefore seen by trackers and peers as `vpn1`'s peer id and port, through `wg1`. What stays outside (tracker names resolved by the host for an interface Hydranos did not create, the daemon's own requests): [[VPN and Egress|VPN-and-Egress]].
+Since 4.4 an extra engine is a separate network identity. On Linux, its `bind_interface` (or its managed WireGuard tunnel) carries everything it sends: listener, uTP, its own outbound dial queue, HTTP and UDP announces, DHT, LSD, webseeds and scrapes. Its own `max_connections` limits its own outgoing connections. A torrent on `vpn1` is therefore seen by trackers and peers on `vpn1`'s port, through `wg1`. What stays outside (tracker names resolved by the host for an interface Hydranos did not create, the daemon's own requests): [[VPN and Egress|VPN-and-Egress]].
 
 Other limits of extra engines:
 

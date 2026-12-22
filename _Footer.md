@@ -1,1 +1,1 @@
-Hydranos wiki — documents **v4.4.1**. · 🇬🇧 [[Home]] · 🇫🇷 [[Accueil|Home-FR]] · [Changelog](https://github.com/Kheopsian/Hydranos/blob/v4.4.1/CHANGELOG.md) · [Report an issue](https://github.com/Kheopsian/Hydranos/issues)
+Hydranos wiki — written for 4.4, main changes up to **4.14** added. · 🇬🇧 [[Home]] · 🇫🇷 [[Accueil|Home-FR]] · [Changelog](https://github.com/Kheopsian/Hydranos/blob/main/CHANGELOG.md) · [Report an issue](https://github.com/Kheopsian/Hydranos/issues)

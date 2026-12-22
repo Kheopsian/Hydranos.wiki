@@ -1,10 +1,10 @@
 🇬🇧 [[English|Known-Limitations]] · 🇫🇷 [[Français|Known-Limitations-FR]]
 
-# Known Limitations in 4.4
+# Known Limitations
 
-*Applies to Hydranos 4.4.*
+*Written for Hydranos 4.4, with the main changes up to 4.14 added.*
 
-This page lists everything in Hydranos 4.4 that is stubbed, ignored, broken or missing. It is for anyone who wants to know, before relying on a control or a setting, whether it really does something.
+This page lists what is stubbed, ignored, broken or missing in Hydranos. It was written for 4.4. The rows we found fixed by 4.14 were removed and are listed in [Fixed since 4.4.1](#fixed-since-441); the others were not all tested again, so a row may be out of date. It is for anyone who wants to know, before relying on a control or a setting, whether it really does something.
 Each row is one line. The full explanation, with what really happens and the workaround, is on the linked page. What 4.4.1 fixed from the 4.4.0 list is summed up at the end, in [Fixed in 4.4.1](#fixed-in-441), and what 4.4 fixed from the 4.3 list in [Fixed in 4.4](#fixed-in-44).
 
 ## How to read the status column
@@ -25,7 +25,6 @@ The first three match the callouts used on every page (`Not implemented in 4.4`,
 | Item | Status | What to do instead | Page |
 |---|---|---|---|
 | Whether peers can reach an engine is shown nowhere: the header network panel's colour is the outbound exit probe only, and its tooltip refers to a health dot the page does not draw | Known bug | `GET /api/port-forward` (`engines[].reachable`, `inbound_peers`) | [Networking](Networking-Modes#checking-reachability) · [Web UI Tour](Web-UI-Tour#ui-limits-in-44) |
-| **Advanced settings** lists `[daemon] kill_switch`, `egress` and the `[proxy]` keys, meant to be left to the Network tab: the editor hides the Network-tab keys under `[race]`/`[hoard]` only | Known bug | Change them on the **Network** tab, which writes them as a set | [Configuration: Daemon, Auth and Global Sections](Configuration-Global#how-to-read-the-tables) |
 
 ## Adding and categories
 
@@ -43,7 +42,7 @@ The first three match the callouts used on every page (`Not implemented in 4.4`,
 |---|---|---|---|
 | `app/setPreferences` keys other than share limits, speed caps, `dht`/`pex`/`lsd`, active counts, the slow-torrent rule and `save_path` answer 200 and do nothing (logged) | Accepted but ignored | Config tab or `default.toml` | [qBittorrent Shim](qBittorrent-Shim-and-Automation#limits) |
 | `app/buildInfo` and `app/version` are constants; `torrents/properties` `seeds` and `total_wasted` are 0; no real `availability`; no per-tracker status or peer counts in `torrents/trackers` | Not implemented | Web UI detail panel or REST API | [qBittorrent Shim](qBittorrent-Shim-and-Automation#limits) |
-| `rename`, `filePrio` 0 and the queue-position calls answer 409; `sync/maindata` is always a full update; `renameFile`, `renameFolder`, `editTracker`, `setSuperSeeding`, `setAutoManagement`, `pieceStates`, `webseeds`, `search/*`, `log/*` answer 404 | Not implemented | Web UI or REST API | [qBittorrent Shim](qBittorrent-Shim-and-Automation#endpoints-that-do-not-exist) |
+| `rename`, `filePrio` 0 and the queue-position calls answer 409; `sync/maindata` is always a full update; `editTracker`, `setSuperSeeding`, `setAutoManagement`, `pieceStates`, `webseeds`, `search/*`, `log/*` answer 404 | Not implemented | Web UI or REST API | [qBittorrent Shim](qBittorrent-Shim-and-Automation#endpoints-that-do-not-exist) |
 | Add fields `rename` and `cookie` (and any unknown field) ignored, logged; `contentLayout=NoSubfolder` refused on a multi-file torrent | Accepted but ignored | Keep the `.torrent`'s name; fetch cookie URLs yourself and send the file | [qBittorrent Shim](qBittorrent-Shim-and-Automation#adding-torrents-through-the-shim) |
 
 ## Engines and trackers
@@ -54,14 +53,12 @@ The first three match the callouts used on every page (`Not implemented in 4.4`,
 | No queue positions: the priority calls answer 409, and a **Start** over the ceiling is stopped again within 30 s | Not implemented | **Force download** (shim `setForceStart`), a larger `active_downloads`, or `dont_count_slow_torrents` | [Queue, Share and Speed Limits](Queue-Share-and-Speed-Limits#force-download-start-and-queue-positions) |
 | The inactivity clock of `max_inactive_seeding_time` restarts at each daemon start; the share-limit action is per engine only; no super seeding | Not implemented | None in 4.4 | [Queue, Share and Speed Limits](Queue-Share-and-Speed-Limits#what-the-worker-does) |
 | `inactivity_timeout` (in the template) and `announce_rate_limit` read by nothing and not warned; `[race.custom_choking]` read by nothing (named at startup) | Accepted but ignored | `peer_timeout` for idle peers; `choking = true` with `max_uploads_per_torrent` | [Configuration: Engines](Configuration-Engines#keys-that-do-nothing-in-44) · [Engines: Race and Hoard](Engines-Race-and-Hoard) |
-| **Advanced settings** shows wrong hints for hoard: `max_connections` *default: 8000*, `max_uploads_per_torrent` *default: 20*, `inactivity_timeout` *default: 90* | Known bug | Trust the tables of the linked page | [Queue, Share and Speed Limits](Queue-Share-and-Speed-Limits#known-bugs-and-limits-in-44) |
 | Removing an engine that still holds torrents is refused (409); an empty engine removed keeps its listener until the restart | Known bug | Restart right after | [Configuration: Engines](Configuration-Engines) |
 | `max_connections` missing means no cap on peer connections, and hoard's `active_downloads` missing means no download ceiling (template: 4000 / 12000, and 10) | Default trap | Set the keys explicitly | [Configuration: Engines](Configuration-Engines#default-traps-when-a-key-is-missing) |
 | `[hoard.disk_slots]` read by nothing (named at startup) | Accepted but ignored | Stop torrents yourself | [Configuration: Engines](Configuration-Engines) |
 | No `stopped` event when a torrent leaves by graduation, a data move or **Move to engine ›**, or on a crash or kill; at shutdown only what is sent within 5 s | Not implemented | **Stop** the torrent and wait for the announce first | [Trackers and Announces](Trackers-and-Announces#events) |
 | `[race_drain] min_age_minutes` (gone from the template) read by nothing; named at startup if an old file still has it | Accepted but ignored | Watermarks and seed obligations | [Race Drain and Graduation](Race-Drain-and-Graduation) |
 | Share limits (ratio, seeding time, inactivity) never act on a torrent whose first live tracker has no **Minimum seed** declared: the seed is held, logged once | Default trap | Declare each tracker's **Minimum seed** on the Trackers tab (`0` for none) | [Queue, Share and Speed Limits](Queue-Share-and-Speed-Limits#the-trackers-minimum-comes-first) |
-| **Advanced settings** lists `active_downloads`, `max_uploads_per_torrent` and `peer_timeout` only when the file has them, although saving would create them (race's template has no `active_downloads`) | Known bug | Add the key to `default.toml` by hand | [Configuration: Engines](Configuration-Engines#default-traps-when-a-key-is-missing) |
 
 ## Network and VPN
 
@@ -71,7 +68,6 @@ The first three match the callouts used on every page (`Not implemented in 4.4`,
 | Calls to other nodes, the gluetun control server, a qBittorrent being imported and NAT-PMP/UPnP for an unpinned engine stay local; an engine pinned to an interface Hydranos did not create resolves tracker names with the host's resolver | Not implemented | Managed WireGuard (its file's DNS), or the whole process in the VPN | [VPN and Egress](VPN-and-Egress#what-stays-outside) |
 | `bind_interface` and managed WireGuard are Linux-only: refused by the API and the Network tab elsewhere; an engine whose file still sets `bind_interface` stays off the network | Absent | System-wide VPN client | [VPN and Egress](VPN-and-Egress#windows-and-macos) · [Managed WireGuard](Managed-WireGuard) |
 | `[daemon] bind_interface` on Windows is accepted by the Network tab and `POST /api/network/egress`, then every daemon request (lists, update check, webhooks, `.torrent` URLs) that does not borrow an engine's route is refused, `[proxy]` included | Known bug | Leave **Daemon interface** empty, use `[proxy]` | [VPN and Egress](VPN-and-Egress#windows-and-macos) |
-| `GET /api/settings` returns an `announce_proxy` URL in clear, `user:pass` included, to anyone holding the API key (the SOCKS5 passwords and the gluetun API key are masked) | Known bug | Treat the API key as giving that credential too | [Security and Access](Security-and-Access) · [VPN and Egress](VPN-and-Egress) |
 | One network mode per instance: gluetun for one engine and managed WireGuard (or a direct engine) for another cannot share a process | Absent | A second instance inside gluetun, declared as a node | [VPN and Egress](VPN-and-Egress#the-five-modes) · [Deployment Topologies](Deployment-Topologies#one-vpn-exit-per-engine) |
 | The **SOCKS5 proxy** card says "Nobody can connect to you from outside" and that the DHT still shows your address: incoming peers still reach the host's listen port, and the DHT is off behind the proxy | Known bug | Do not forward or publish the listen ports | [Networking](Networking-Modes#the-five-modes) · [VPN and Egress](VPN-and-Egress) |
 | Managed WireGuard: taking a tunnel down removes its `oif` rules and its device, not its `from` rule (preference `6100` plus slot), which stays until a tunnel comes up again at that slot | Known bug | Harmless while that table stays empty; `ip rule del pref <6100+slot>` by hand | [Managed WireGuard](Managed-WireGuard#how-a-tunnel-comes-up) |
@@ -102,21 +98,17 @@ The first three match the callouts used on every page (`Not implemented in 4.4`,
 |---|---|---|---|
 | **A / B comparison**: `race_avg_share` and `hoard_session_uploaded` always 0 | Known bug | Read the other rows | [Monitoring and Logs](Monitoring-and-Logs) |
 | `[bench]` keys (recording is built in, and there is no retention: `bench.db` grows for good; named at startup) | Accepted but ignored | Stop, then delete or archive `bench.db` to reclaim space | [Monitoring and Logs](Monitoring-and-Logs) |
-| **Advanced settings** hides `[vpn_speedtest] iperf3_port`, `interval_secs` and `duration_secs`, which 4.4 reads | Known bug | Edit `default.toml` by hand | [Configuration: Daemon, Auth and Global Sections](Configuration-Global) |
 | A `default.toml` seeded by 4.3.0 has `[vpn_speedtest] interval_secs = 3600`: 4.4 reads it and runs an iperf3 test against a public server every hour | Default trap | Remove `interval_secs` (or set 0) | [Upgrading from 3.x](Upgrading-from-3x#upgrading-from-43-to-44) |
 | Extra engines are not in the A / B comparison, the hoard announce cards, **Peak live seeds** or the race timeline and its snapshots (engine `race` only) | Not implemented | `/metrics`, the **Upload Speed** chart | [Monitoring and Logs](Monitoring-and-Logs) |
 | Stub routes: `GET /api/hoard/download-slots` (every counter 0 but `max_slots`), `GET /api/arr-cleanup/scan` (always empty) | Not implemented | See the route list | [REST API](REST-API) |
 | Built-in backup | Absent | Stop, copy the folder(s), start; or `sqlite3 .backup` | [Operating Hydranos](Operating-Hydranos#backups) |
 | Nothing about the network exit in `/metrics` (tunnel state, forwarded port, kill switch verdicts, exit IP, DNS leak), and an engine whose announces wait for a forwarded port shows in no metric and not in `/health` | Not implemented | Poll the JSON routes with the API key; alert on announces that stop growing | [Prometheus Metrics](Prometheus-Metrics#what-metrics-does-not-show) |
 | No Grafana dashboard shipped | Absent | Build panels from the listed families | [Prometheus Metrics](Prometheus-Metrics#what-metrics-does-not-show) |
-| No published measurement above ~293,000 torrents (Hydranos 4.2): memory, cold start, announce rate and stop time at a million are not measured | Absent | Watch `hydra_announce_late` and `hydra_memory_resident_bytes` as the catalogue grows | [Deployment Topologies](Deployment-Topologies#sizing) |
-| Whole-list routes (`GET /api/engines/:id/torrents`, `/api/hoard/torrents`, `/api/race/torrents`): a filter plus an `offset` (`limit` absent or 5000 and up) loops forever once 5000 rows match from that offset | Known bug | Page with `GET /api/engines/:id/page` | [REST API](REST-API#lists-and-engines) |
 
 ## Install and packaging
 
 | Item | Status | What to do instead | Page |
 |---|---|---|---|
-| `packaging/install.sh`'s closing hint `/opt/hydranos/hydranos-update` lacks `--dir` (run elsewhere, the updater looks in the current folder) | Doc bug | Use the full command under *Updating* | [Install on Linux](Bare-Metal-Install#updating) |
 | Windows: the tray icon disappears before the resume save ends; closing the console, a shutdown or a sign-out start the same save, but Windows may end the process before it finishes (not tested by the maintainer) | Known bug | Quit from the tray and wait for `hydranos.exe` to leave Task Manager | [Install on Windows](Windows-Install#stopping-cleanly) |
 | Windows: an update started while Hydranos is still on its startup screen cannot stop it (no stop event yet, `taskkill` ignored): it ends with `still running after 60s`, nothing replaced (found by reading the code) | Known bug | Wait for the startup screen to go before updating | [Install on Windows](Windows-Install#updating) |
 
@@ -138,6 +130,17 @@ The first three match the callouts used on every page (`Not implemented in 4.4`,
 | Item | Status | What to do instead | Page |
 |---|---|---|---|
 | Keys named in a startup warning with their replacement (`agent_token`, `listen_interfaces`, `file_pool_size`, `[race.custom_choking]`, `[hoard.disk_slots]`, `[bench]`, `[metrics]`, `[peer_intel]`, `[arr_cleanup]`, `[notify]`, `min_age_minutes`, 3.x agent blocks and category fields), hidden from **Advanced settings**; plus `inactivity_timeout` and `announce_rate_limit`, which are not warned: full table | Accepted but ignored | See the table | [Configuration Reference](Configuration-Reference#keys-that-do-nothing-in-44) · [Configuration: Daemon, Auth and Global Sections](Configuration-Global#sections-and-keys-named-at-startup) |
+
+## Fixed since 4.4.1
+
+Entries of this page that no longer apply in 4.14. Everything else that changed is in the [changelog](https://github.com/Kheopsian/Hydranos/blob/main/CHANGELOG.md).
+
+- **Advanced settings** shows the right default values, lists the line-test keys and the engine keys you can set live, and leaves the kill switch and proxy keys to the Network tab.
+- The password in an `announce_proxy` URL is masked.
+- The qBittorrent calls `renameFile` and `renameFolder` work on a stopped torrent.
+- Listing torrents with a filter and an `offset` no longer loops forever.
+- The Linux installer prints the full update command.
+- Memory and announce figures are published for a million torrents ([[Deployment Topologies|Deployment-Topologies#sizing]]).
 
 ## Fixed in 4.4.1
 

@@ -273,7 +273,7 @@ L'éditeur ne peut pas réordonner les workflows (`position` n'est jamais envoy�
 
 ## API
 
-Toutes les routes exigent la clé API (en-tête `X-Api-Key` ou paramètre de requête `apikey`). Les conventions complètes sont sur [[API REST|REST-API-FR]].
+Toutes les routes exigent la clé API (en-tête `X-Api-Key`). Les conventions complètes sont sur [[API REST|REST-API-FR]].
 
 | Méthode et route | Corps / réponse |
 |---|---|

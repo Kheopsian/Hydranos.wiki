@@ -52,7 +52,7 @@ flowchart LR
 - The answer is `{"status":"ok","mode":…,"restart_required":…,"warnings":[…],"tunnels_down":…}`. `restart_required` is true only when a running engine was started with different network keys, or when the set of engines the kill switch blocks changes. The page then shows **Saved. The engines need a restart to apply the new network settings.** with an **Apply & restart** button, or **Saved and applied, no restart needed.** **Apply & restart** stops Hydranos cleanly and exits so that your container restart policy or service manager starts it again (see [[Operating Hydranos|Operating-Hydranos]]).
 - Warnings are shown when you save and every time the tab opens. They cover UDP trackers not announced behind a proxy, the DHT switched off behind SOCKS5 (for an engine with the DHT on), a host that cannot run WireGuard (in that mode), PROXY-v2 mode with no SOCKS5 proxy, engines kept off the network by the kill switch, and, outside the two SOCKS5 modes, `TYPHON_ANNOUNCE_PROXY` set in the environment (that variable is listed under **Set in the environment** in every mode).
 - Leaving **WireGuard, managed by Hydranos** takes the tunnels down at once (`tunnels_down` counts them). The engines pinned to them reach nobody until the restart; they never fall back to the host's route.
-- `GET /api/network/mode` returns the SOCKS5 password and the gluetun API key as `********` (so does `GET /api/network/egress` for the `[proxy]` password); a save that sends the mask back keeps the stored value. The **Announce proxy** URL is not masked: a `user:pass` in it is returned in clear by `GET /api/settings`.
+- `GET /api/network/mode` returns the SOCKS5 password and the gluetun API key as `********` (so does `GET /api/network/egress` for the `[proxy]` password); a save that sends the mask back keeps the stored value. The password in the **Announce proxy** URL is masked too.
 
 ### Gluetun
 
@@ -152,7 +152,7 @@ Three routes move an engine's listen port live and keep it, without dropping tor
 | `POST /api/engines/:id/listen-port` | any engine, by id (unknown id: 404) |
 
 - **Body**: JSON `{"port": <1-65535>}`. The body is parsed as JSON whatever the `Content-Type`.
-- **Auth**: like every API route: header `X-Api-Key: YOUR_API_KEY`, or `?apikey=YOUR_API_KEY` in the URL, or a logged-in session cookie. Without it: 401.
+- **Auth**: like every API route: header `X-Api-Key: YOUR_API_KEY`, or a logged-in session cookie. Without it: 401.
 - **Answers** (sent after the new port is bound): 200 `{"ok":true,"engine":"hoard","port":51413,"previous_port":16172,"persisted":true}`; 400 for a missing or 0 port, a port above 65535 or a malformed body; 409 when the port is another engine's listen port, when it cannot be bound (the engine keeps listening on its old port, named in the answer, and nothing is written), or when the engine takes its port from gluetun or from its WireGuard tunnel; 503 when the engine is not on the network (kept off by the kill switch, or `HYDRANOS_ENGINE_NET=0`).
 
 ```bash

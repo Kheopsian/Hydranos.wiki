@@ -32,13 +32,21 @@ Tous les bouchons (stubs) et bugs connus de la 4.4 sont listés sur [[Limites co
 
 *Cause :* un reverse proxy a transmis un `X-Forwarded-For` public, ou l'adresse du navigateur n'est pas privée (CGNAT/Tailscale `100.64.0.0/10` compris). *Solution :* créez le compte une fois depuis la machine ou votre réseau local (`http://192.0.2.10:8199`), ou lancez `hydranos reset-password '<password>'` sur l'hôte, comme le dit le message, puis redémarrez. *Voir :* [[Sécurité & accès|Security-and-Access-FR]].
 
+### Premier démarrage : `wrong or missing setup code`
+
+*Cause :* depuis la 4.6, créer le premier compte demande un code qui change à chaque démarrage. *Solution :* prenez le dernier dans le journal (`docker logs hydranos | grep 'setup code'`, `journalctl -u hydranos | grep 'setup code'`, ou `hydranos.log`). *Voir :* [[Sécurité & accès|Security-and-Access-FR]].
+
+### Chaque page répond 403 `host not allowed`
+
+*Cause :* depuis la 4.14, Hydranos ne répond que sous les noms d'hôte qu'il connaît, et vous en utilisez un autre, en général un domaine public. *Solution :* ouvrez-le par son adresse IP, ou ajoutez le nom à `allowed_hosts` sous `[daemon]` dans `default.toml` et redémarrez. *Voir :* [[Sécurité & accès|Security-and-Access-FR]].
+
 ### Mot de passe oublié, ou `invalid credentials` sur **Hydranos login**
 
 *Solution :* sur l'hôte, `hydranos reset-password '<new password>'` (8 caractères au moins ; Docker : `docker exec hydranos hydranos reset-password '…'`), puis redémarrez Hydranos. Sous Windows, quittez d'abord Hydranos ; la commande n'y affiche rien mais écrit le fichier. Ou mettez `password_hash = ""` sous `[auth]` pendant l'arrêt : l'écran **Bienvenue dans Hydranos** (**Welcome to Hydranos**) revient. La clé API ne change pas. *Voir :* [[Sécurité & accès|Security-and-Access-FR]].
 
 ### Chaque appel d'API répond 401 `{"error":"Invalid or missing API key"}`
 
-*Cause :* une clé erronée ou ancienne. Une clé vide ou la valeur d'exemple `change-me-in-production` est remplacée au démarrage ; si `default.toml` ne peut pas être écrit, le journal indique `the API stays closed` : une clé vide refuse alors tous les appels, et la valeur d'exemple continue de fonctionner pour quiconque la connaît. *Solution :* copiez `[daemon] api_key` depuis `default.toml` dans vos clients ; dans le second cas, rendez le fichier accessible en écriture et redémarrez. *Voir :* [[Sécurité & accès|Security-and-Access-FR]].
+*Cause :* une clé erronée ou ancienne, ou une clé envoyée par `?apikey=` dans l'adresse, refusée depuis la 4.6 (envoyez-la dans l'en-tête `X-Api-Key`). Une clé vide ou la valeur d'exemple `change-me-in-production` est remplacée au démarrage ; si `default.toml` ne peut pas être écrit, le journal indique `the API stays closed` : une clé vide refuse alors tous les appels, et la valeur d'exemple continue de fonctionner pour quiconque la connaît. *Solution :* copiez `[daemon] api_key` depuis `default.toml` dans vos clients ; dans le second cas, rendez le fichier accessible en écriture et redémarrez. *Voir :* [[Sécurité & accès|Security-and-Access-FR]].
 
 ### Des lignes WARN `config: … is ignored: …. Instead: ….` à chaque démarrage
 
@@ -272,7 +280,7 @@ Tous les bouchons (stubs) et bugs connus de la 4.4 sont listés sur [[Limites co
 
 ### `/` répond `hydra: the store could not be opened` au lieu de l'interface web
 
-*Cause :* mode de secours : `hydra.db` ne s'est pas ouvert ou a échoué à sa vérification de schéma (journal : `the store could not be opened: <why> -- starting in rescue mode`) ; seules quelques routes sont servies, sur vos `api_host` et `api_port`. *Vérification :* `curl http://127.0.0.1:8199/api/store/repair` (sans clé) affiche `needed`, `on_network` et `in_wal`. *Solution :* copiez d'abord le dossier de configuration ; déplacez le dossier de données sur un disque local. `POST /api/store/repair` ne s'applique qu'à un store en WAL sur un système de fichiers réseau. *Voir :* *Mode de secours* sur [[Exploiter Hydranos|Operating-Hydranos-FR]].
+*Cause :* mode de secours : `hydra.db` ne s'est pas ouvert ou a échoué à sa vérification de schéma (journal : `the store could not be opened: <why> -- starting in rescue mode`) ; seules quelques routes sont servies, sur vos `api_host` et `api_port`. *Vérification :* `curl http://127.0.0.1:8199/api/store/repair` (sans clé) affiche `needed`, `on_network` et `in_wal`. *Solution :* copiez d'abord le dossier de configuration ; déplacez le dossier de données sur un disque local. `POST /api/store/repair` (avec la clé API) ne s'applique qu'à un store en WAL sur un système de fichiers réseau. *Voir :* *Mode de secours* sur [[Exploiter Hydranos|Operating-Hydranos-FR]].
 
 ### Un bouton de redémarrage dans l'interface, et Hydranos n'est jamais revenu
 

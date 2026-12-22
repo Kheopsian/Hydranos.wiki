@@ -78,7 +78,7 @@ Install with the page for your platform: [[Docker|Docker-Install]], [[Linux (bar
 ```yaml
 services:
   hydranos:
-    image: ghcr.io/kheopsian/hydranos:v4.4.1
+    image: ghcr.io/kheopsian/hydranos:v4.14.0
     volumes:
       - ./hydranos-config:/config
       - /srv/media/downloads:/downloads   # same host folder, same container path as qBittorrent
@@ -86,7 +86,7 @@ services:
 
 Then you need no path mapping anywhere. If the paths cannot match, the import wizard has a path mapping (Step 3) and Sonarr/Radarr need a remote path mapping (Step 5); both have a filled-in example below.
 
-**First run, in three lines.** Open `http://<host>:8199` from your home network, before you open any port to the internet. Create the admin account on the **Welcome to Hydranos** screen (**Create account**, password of 8 characters or more), and note the API key under **Config** › **Advanced settings (default.toml)** › **General** › `api_key`. Details: [[Installation and First Run|Installation-and-First-Run]].
+**First run, in three lines.** Open `http://<host>:8199` from your home network, before you open any port to the internet. Create the admin account on the **Welcome to Hydranos** screen (**Create account**, password of 8 characters or more, plus the setup code printed in the Hydranos log), and note the API key under **Config** › **Advanced settings (default.toml)** › **General** › `api_key`. Details: [[Installation and First Run|Installation-and-First-Run]].
 
 Right after sign-in, a window **Import an existing library** may open by itself. Click **Skip** for now: create categories first (Step 2). The wizard stays available under **Config** › **Advanced settings (default.toml)** › **Import** › **Import…**: despite the "Advanced settings" name, that is where Step 3 starts.
 
@@ -288,7 +288,7 @@ If a grab fails with `Fails.`, the category is usually missing or has no save pa
 - **`setCategory` is a label change only**: Sonarr's post-import category does not move files or change engine.
 - **A torrent held by two engines is listed once**, as its first engine's copy (race before hoard, then the extra engines).
 - **`setPreferences` applies part of what it receives**: share limits, speed caps, `max_active_downloads`, the slow-torrent rule, `save_path`, and `dht`/`pex`/`lsd` (at the next start); other keys answer 200 and are logged as having no effect. `queueing` itself is only switched in Hydranos. Some fields stay constant (`seeds` in properties, `availability`, the qBittorrent version). The full fidelity table is on [[qBittorrent Shim and Automation|qBittorrent-Shim-and-Automation]].
-- **Refused or missing calls**: priority 0 in `filePrio`, `rename` and the queue-position calls (`topPrio`, `bottomPrio`, `increasePrio`, `decreasePrio`) answer 409; `sync/maindata` always sends a full update; search, `renameFile`, `renameFolder`, `editTracker`, `setSuperSeeding`, `setAutoManagement`, alternative speed limits and `log/*` answer 404.
+- **Refused or missing calls**: priority 0 in `filePrio`, `rename` and the queue-position calls (`topPrio`, `bottomPrio`, `increasePrio`, `decreasePrio`) answer 409; `sync/maindata` always sends a full update; search, `editTracker`, `setSuperSeeding`, `setAutoManagement`, alternative speed limits and `log/*` answer 404.
 
 ## Rolling back
 

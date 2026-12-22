@@ -1,10 +1,10 @@
 🇬🇧 [[English|Known-Limitations]] · 🇫🇷 [[Français|Known-Limitations-FR]]
 
-# Limites connues de la 4.4
+# Limites connues
 
-*S'applique à Hydranos 4.4.*
+*Écrit pour Hydranos 4.4, avec les principaux changements jusqu'à la 4.14.*
 
-Cette page liste tout ce qui, dans Hydranos 4.4, est un bouchon (stub), ignoré, cassé ou absent. Elle s'adresse à qui veut savoir, avant de compter sur un contrôle ou un réglage, s'il fait vraiment quelque chose.
+Cette page liste ce qui, dans Hydranos, est un bouchon (stub), ignoré, cassé ou absent. Elle a été écrite pour la 4.4. Les lignes que nous avons trouvées corrigées en 4.14 ont été retirées et figurent dans [Corrigé depuis la 4.4.1](#corrigé-depuis-la-441) ; les autres n'ont pas toutes été testées à nouveau, une ligne peut donc être dépassée. Elle s'adresse à qui veut savoir, avant de compter sur un contrôle ou un réglage, s'il fait vraiment quelque chose.
 Chaque ligne tient en une ligne. L'explication complète, avec ce qui se passe réellement et le contournement, est sur la page liée. Ce que la 4.4.1 a corrigé dans la liste de la 4.4.0 est résumé à la fin, dans [Corrigé en 4.4.1](#corrigé-en-441), et ce que la 4.4 a corrigé dans la liste de la 4.3 dans [Corrigé en 4.4](#corrigé-en-44).
 
 ## Comment lire la colonne Statut
@@ -25,7 +25,6 @@ Les trois premiers correspondent aux encadrés utilisés sur toutes les pages (`
 | Élément | Statut | À faire à la place | Page |
 |---|---|---|---|
 | Nulle part l'interface ne montre si les pairs peuvent joindre un moteur : la couleur du panneau réseau de l'en-tête ne reflète que la sonde de sortie, et son infobulle renvoie à un point de santé que la page ne dessine pas | Bug connu | `GET /api/port-forward` (`engines[].reachable`, `inbound_peers`) | [Réseau](Networking-Modes-FR#vérifier-la-joignabilité) · [Visite de l'interface web](Web-UI-Tour-FR#limites-de-linterface-en-44) |
-| **Paramètres avancés** liste `[daemon] kill_switch`, `egress` et les clés de `[proxy]`, censées être laissées à l'onglet **Réseau** : l'éditeur ne masque les clés de l'onglet Réseau que sous `[race]`/`[hoard]` | Bug connu | Changez-les sur l'onglet **Réseau**, qui les écrit d'un bloc | [Config : démon, auth & global](Configuration-Global-FR#lire-les-tableaux) |
 
 ## Ajout et catégories
 
@@ -43,7 +42,7 @@ Les trois premiers correspondent aux encadrés utilisés sur toutes les pages (`
 |---|---|---|---|
 | Les clés de `app/setPreferences` autres que les limites de partage, les plafonds de débit, `dht`/`pex`/`lsd`, les nombres d'actifs, la règle des torrents lents et `save_path` répondent 200 et ne font rien (journalisé) | Accepté mais ignoré | Onglet **Config** ou `default.toml` | [Shim qBittorrent](qBittorrent-Shim-and-Automation-FR#limites) |
 | `app/buildInfo` et `app/version` sont des constantes ; `seeds` et `total_wasted` de `torrents/properties` valent 0 ; pas de vraie `availability` ; pas d'état ni de nombre de pairs par tracker dans `torrents/trackers` | Non implémenté | Panneau de détail de l'interface web ou API REST | [Shim qBittorrent](qBittorrent-Shim-and-Automation-FR#limites) |
-| `rename`, `filePrio` 0 et les appels de position dans la file répondent 409 ; `sync/maindata` est toujours une mise à jour complète ; `renameFile`, `renameFolder`, `editTracker`, `setSuperSeeding`, `setAutoManagement`, `pieceStates`, `webseeds`, `search/*`, `log/*` répondent 404 | Non implémenté | Interface web ou API REST | [Shim qBittorrent](qBittorrent-Shim-and-Automation-FR#endpoints-qui-nexistent-pas) |
+| `rename`, `filePrio` 0 et les appels de position dans la file répondent 409 ; `sync/maindata` est toujours une mise à jour complète ; `editTracker`, `setSuperSeeding`, `setAutoManagement`, `pieceStates`, `webseeds`, `search/*`, `log/*` répondent 404 | Non implémenté | Interface web ou API REST | [Shim qBittorrent](qBittorrent-Shim-and-Automation-FR#endpoints-qui-nexistent-pas) |
 | Champs d'ajout `rename` et `cookie` (et tout champ inconnu) ignorés, journalisés ; `contentLayout=NoSubfolder` refusé sur un torrent multi-fichiers | Accepté mais ignoré | Gardez le nom du `.torrent` ; récupérez vous-même les URL qui demandent un cookie et envoyez le fichier | [Shim qBittorrent](qBittorrent-Shim-and-Automation-FR#ajouter-des-torrents-via-le-shim) |
 
 ## Moteurs et trackers
@@ -54,14 +53,12 @@ Les trois premiers correspondent aux encadrés utilisés sur toutes les pages (`
 | Pas de positions dans la file : les appels de priorité répondent 409, et un **Démarrer** (**Start**) au-delà du plafond est de nouveau arrêté en moins de 30 s | Non implémenté | **Forcer le téléchargement** (**Force download**) (`setForceStart` du shim), un `active_downloads` plus grand, ou `dont_count_slow_torrents` | [File d'attente, limites de partage et de débit](Queue-Share-and-Speed-Limits-FR#forcer-le-téléchargement-démarrer-et-positions-dans-la-file) |
 | L'horloge d'inactivité de `max_inactive_seeding_time` repart à chaque démarrage du démon ; l'action des limites de partage se règle par moteur seulement ; pas de super seeding | Non implémenté | Aucun en 4.4 | [File d'attente, limites de partage et de débit](Queue-Share-and-Speed-Limits-FR#ce-que-fait-le-worker) |
 | `inactivity_timeout` (dans le modèle) et `announce_rate_limit` lus par rien et non signalés ; `[race.custom_choking]` lu par rien (nommé au démarrage) | Accepté mais ignoré | `peer_timeout` pour les pairs inactifs ; `choking = true` avec `max_uploads_per_torrent` | [Config : moteurs & drain race](Configuration-Engines-FR#clés-qui-ne-font-rien-en-44) · [Moteurs : race & hoard](Engines-Race-and-Hoard-FR) |
-| **Paramètres avancés** (**Advanced settings**) affiche de mauvaises indications pour hoard : `max_connections` *default: 8000*, `max_uploads_per_torrent` *default: 20*, `inactivity_timeout` *default: 90* | Bug connu | Fiez-vous aux tableaux de la page liée | [File d'attente, limites de partage et de débit](Queue-Share-and-Speed-Limits-FR#bugs-connus-et-limites-en-44) |
 | Retirer un moteur qui détient encore des torrents est refusé (409) ; un moteur vide retiré garde son écoute jusqu'au redémarrage | Bug connu | Redémarrez juste après | [Config : moteurs & drain race](Configuration-Engines-FR) |
 | Sans `max_connections`, aucun plafond de connexions aux pairs, et sans `active_downloads` pour hoard, aucun plafond de téléchargements (modèle : 4000 / 12000, et 10) | Piège par défaut | Définissez les clés explicitement | [Config : moteurs & drain race](Configuration-Engines-FR#pièges-des-valeurs-par-défaut-quand-une-clé-manque) |
 | `[hoard.disk_slots]` lu par rien (nommé au démarrage) | Accepté mais ignoré | Arrêtez les torrents vous-même | [Config : moteurs & drain race](Configuration-Engines-FR) |
 | Pas d'événement `stopped` quand un torrent part par graduation, déplacement de données ou **Move to engine ›**, ni lors d'un plantage ou d'un kill ; à l'arrêt, seul ce qui part en 5 s | Non implémenté | **Arrêter** (**Stop**) le torrent et attendre d'abord l'annonce | [Trackers & annonces](Trackers-and-Announces-FR#événements) |
 | `[race_drain] min_age_minutes` (retiré du modèle) lu par rien ; nommé au démarrage si un ancien fichier le contient encore | Accepté mais ignoré | Seuils de remplissage et obligations de seed | [Drain race & graduation](Race-Drain-and-Graduation-FR) |
 | Les limites de partage (ratio, temps de seed, inactivité) n'agissent jamais sur un torrent dont le premier tracker vivant n'a pas de **Minimum seed** déclaré : le seed est maintenu, journalisé une fois | Piège par défaut | Déclarez le **Minimum seed** de chaque tracker sur l'onglet **Trackers** (`0` pour aucun) | [File d'attente, limites de partage et de débit](Queue-Share-and-Speed-Limits-FR#le-minimum-du-tracker-passe-dabord) |
-| **Paramètres avancés** ne liste `active_downloads`, `max_uploads_per_torrent` et `peer_timeout` que si le fichier les contient, alors que l'enregistrement les créerait (le modèle de race n'a pas d'`active_downloads`) | Bug connu | Ajoutez la clé à `default.toml` à la main | [Config : moteurs & drain race](Configuration-Engines-FR#pièges-des-valeurs-par-défaut-quand-une-clé-manque) |
 
 ## Réseau et VPN
 
@@ -71,7 +68,6 @@ Les trois premiers correspondent aux encadrés utilisés sur toutes les pages (`
 | Les appels aux autres nœuds, au serveur de contrôle gluetun, à un qBittorrent en cours d'import et le NAT-PMP/UPnP d'un moteur non épinglé restent locaux ; un moteur épinglé à une interface que Hydranos n'a pas créée résout les noms des trackers avec le résolveur de l'hôte | Non implémenté | WireGuard géré (le DNS de son fichier), ou tout le processus dans le VPN | [VPN & sortie réseau](VPN-and-Egress-FR#ce-qui-reste-en-dehors) |
 | `bind_interface` et le WireGuard géré sont réservés à Linux : refusés ailleurs par l'API et l'onglet **Réseau** (**Network**) ; un moteur dont le fichier définit encore `bind_interface` reste hors du réseau | Absent | Client VPN au niveau du système | [VPN & sortie réseau](VPN-and-Egress-FR#windows-et-macos) · [WireGuard géré](Managed-WireGuard-FR) |
 | `[daemon] bind_interface` sous Windows est accepté par l'onglet **Réseau** et `POST /api/network/egress`, puis toute requête du démon (listes, vérification de mise à jour, webhooks, URL de `.torrent`) qui n'emprunte pas la route d'un moteur est refusée, `[proxy]` compris | Bug connu | Laissez **Interface du démon** (**Daemon interface**) vide, utilisez `[proxy]` | [VPN & sortie réseau](VPN-and-Egress-FR#windows-et-macos) |
-| `GET /api/settings` renvoie en clair une URL `announce_proxy`, `user:pass` compris, à quiconque détient la clé API (les mots de passe SOCKS5 et la clé d'API gluetun sont masqués) | Bug connu | Considérez que la clé API donne aussi cet identifiant | [Sécurité & accès](Security-and-Access-FR) · [VPN & sortie réseau](VPN-and-Egress-FR) |
 | Un seul mode réseau par instance : gluetun pour un moteur et le WireGuard géré (ou un moteur direct) pour un autre ne peuvent pas partager un processus | Absent | Une seconde instance dans gluetun, déclarée comme nœud | [VPN & sortie réseau](VPN-and-Egress-FR#les-cinq-modes) · [Topologies de déploiement](Deployment-Topologies-FR#une-sortie-vpn-par-moteur) |
 | La carte **Proxy SOCKS5** (**SOCKS5 proxy**) dit « Personne ne peut vous joindre depuis l'extérieur » (Nobody can connect to you from outside) et que la DHT montre toujours votre adresse : les pairs entrants joignent toujours le port d'écoute de l'hôte, et la DHT est coupée derrière le proxy | Bug connu | Ne redirigez ni ne publiez les ports d'écoute | [Réseau](Networking-Modes-FR#les-cinq-modes) · [VPN & sortie réseau](VPN-and-Egress-FR) |
 | WireGuard géré : démonter un tunnel retire ses règles `oif` et son périphérique, pas sa règle `from` (préférence `6100` plus l'emplacement), qui reste jusqu'à ce qu'un tunnel remonte à cet emplacement | Bug connu | Sans effet tant que la table reste vide ; `ip rule del pref <6100+emplacement>` à la main | [WireGuard géré](Managed-WireGuard-FR#comment-un-tunnel-monte) |
@@ -102,21 +98,17 @@ Les trois premiers correspondent aux encadrés utilisés sur toutes les pages (`
 |---|---|---|---|
 | **Comparaison A / B** (**A / B comparison**) : `race_avg_share` et `hoard_session_uploaded` toujours à 0 | Bug connu | Lisez les autres lignes | [Supervision & journaux](Monitoring-and-Logs-FR) |
 | Clés `[bench]` (l'enregistrement est intégré, et il n'y a aucune rétention : `bench.db` grossit pour de bon ; nommées au démarrage) | Accepté mais ignoré | Arrêtez, puis supprimez ou archivez `bench.db` pour récupérer la place | [Supervision & journaux](Monitoring-and-Logs-FR) |
-| **Paramètres avancés** masque `[vpn_speedtest] iperf3_port`, `interval_secs` et `duration_secs`, que la 4.4 lit | Bug connu | Modifiez `default.toml` à la main | [Config : démon, auth & global](Configuration-Global-FR) |
 | Un `default.toml` créé par la 4.3.0 contient `[vpn_speedtest] interval_secs = 3600` : la 4.4 le lit et lance toutes les heures un test iperf3 contre un serveur public | Piège par défaut | Retirez `interval_secs` (ou mettez 0) | [Mettre à jour depuis la 3.x](Upgrading-from-3x-FR#passer-de-la-43-à-la-44) |
 | Les moteurs supplémentaires ne figurent ni dans la comparaison A / B, ni dans les cartes d'annonce hoard, ni dans **Pic de sources actives** (**Peak live seeds**), ni dans la chronologie race et ses instantanés (moteur `race` uniquement) | Non implémenté | `/metrics`, le graphique **Débit d'envoi** (**Upload Speed**) | [Supervision & journaux](Monitoring-and-Logs-FR) |
 | Routes bouchons : `GET /api/hoard/download-slots` (tous les compteurs à 0 sauf `max_slots`), `GET /api/arr-cleanup/scan` (toujours vide) | Non implémenté | Voir la liste des routes | [API REST](REST-API-FR) |
 | Sauvegarde intégrée | Absent | Arrêtez, copiez le ou les dossiers, démarrez ; ou `sqlite3 .backup` | [Exploiter Hydranos](Operating-Hydranos-FR#sauvegardes) |
 | Rien sur la sortie réseau dans `/metrics` (état du tunnel, port redirigé, verdicts du kill switch, IP de sortie, fuite DNS), et un moteur dont les annonces attendent un port redirigé n'apparaît dans aucune métrique ni dans `/health` | Non implémenté | Interrogez les routes JSON avec la clé API ; alertez sur des annonces qui cessent de croître | [Métriques Prometheus](Prometheus-Metrics-FR#ce-que-metrics-ne-montre-pas) |
 | Aucun tableau de bord Grafana livré | Absent | Construisez les panneaux à partir des familles listées | [Métriques Prometheus](Prometheus-Metrics-FR#ce-que-metrics-ne-montre-pas) |
-| Aucune mesure publiée au-delà d'environ 293 000 torrents (Hydranos 4.2) : mémoire, démarrage à froid, rythme d'annonces et durée d'arrêt à un million ne sont pas mesurés | Absent | Surveillez `hydra_announce_late` et `hydra_memory_resident_bytes` à mesure que le catalogue grandit | [Topologies de déploiement](Deployment-Topologies-FR#dimensionnement) |
-| Routes de liste complète (`GET /api/engines/:id/torrents`, `/api/hoard/torrents`, `/api/race/torrents`) : un filtre plus un `offset` (`limit` absent ou à 5000 et plus) boucle sans fin dès que 5000 lignes correspondent à partir de cet offset | Bug connu | Paginez avec `GET /api/engines/:id/page` | [API REST](REST-API-FR#listes-et-moteurs) |
 
 ## Installation et packaging
 
 | Élément | Statut | À faire à la place | Page |
 |---|---|---|---|
-| L'indication finale de `packaging/install.sh`, `/opt/hydranos/hydranos-update`, n'a pas `--dir` (lancé ailleurs, l'outil de mise à jour cherche dans le dossier courant) | Bug de doc | Utilisez la commande complète sous *Mise à jour* | [Installer sous Linux](Bare-Metal-Install-FR#mise-à-jour) |
 | Windows : l'icône de la zone de notification disparaît avant la fin de l'enregistrement de reprise ; fermer la console, un arrêt du système ou une déconnexion lancent le même enregistrement, mais Windows peut terminer le processus avant qu'il s'achève (non testé par le mainteneur) | Bug connu | Quittez depuis la zone de notification et attendez que `hydranos.exe` disparaisse du Gestionnaire des tâches | [Installer sous Windows](Windows-Install-FR#arrêter-proprement) |
 | Windows : une mise à jour lancée alors qu'Hydranos est encore sur son écran de démarrage ne peut pas l'arrêter (pas encore d'événement d'arrêt, `taskkill` ignoré) : elle finit par `still running after 60s`, rien n'est remplacé (trouvé en lisant le code) | Bug connu | Attendez la fin de l'écran de démarrage avant de mettre à jour | [Installer sous Windows](Windows-Install-FR#mise-à-jour) |
 
@@ -138,6 +130,17 @@ Les trois premiers correspondent aux encadrés utilisés sur toutes les pages (`
 | Élément | Statut | À faire à la place | Page |
 |---|---|---|---|
 | Clés nommées dans un avertissement au démarrage avec leur remplacement (`agent_token`, `listen_interfaces`, `file_pool_size`, `[race.custom_choking]`, `[hoard.disk_slots]`, `[bench]`, `[metrics]`, `[peer_intel]`, `[arr_cleanup]`, `[notify]`, `min_age_minutes`, blocs d'agent 3.x et champs de catégorie), masquées dans **Paramètres avancés** ; plus `inactivity_timeout` et `announce_rate_limit`, qui ne sont pas signalées : tableau complet | Accepté mais ignoré | Voir le tableau | [Configuration : vue d'ensemble](Configuration-Reference-FR#clés-qui-ne-font-rien-en-44) · [Config : démon, auth & global](Configuration-Global-FR#sections-et-clés-signalées-au-démarrage) |
+
+## Corrigé depuis la 4.4.1
+
+Les entrées de cette page qui ne valent plus en 4.14. Tous les autres changements sont dans le [journal des modifications](https://github.com/Kheopsian/Hydranos/blob/main/CHANGELOG.md).
+
+- Les **Paramètres avancés** affichent les bonnes valeurs par défaut, listent les clés du test de ligne et les clés de moteur modifiables à chaud, et laissent le kill switch et le proxy à l'onglet Réseau.
+- Le mot de passe d'une URL `announce_proxy` est masqué.
+- Les appels qBittorrent `renameFile` et `renameFolder` fonctionnent sur un torrent arrêté.
+- Lister les torrents avec un filtre et un `offset` ne boucle plus sans fin.
+- L'installateur Linux affiche la commande de mise à jour complète.
+- Des chiffres de mémoire et d'annonces sont publiés pour un million de torrents ([[Topologies de déploiement|Deployment-Topologies-FR#dimensionnement]]).
 
 ## Corrigé en 4.4.1
 

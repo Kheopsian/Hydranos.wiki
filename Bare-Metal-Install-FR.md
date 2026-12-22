@@ -16,10 +16,10 @@ Chaque version publie une archive statique (musl) par architecture, chacune acco
 | `x86_64` | `hydranos-<tag>-linux-amd64.tar.gz` + `.sha256` |
 | `aarch64` | `hydranos-<tag>-linux-arm64.tar.gz` + `.sha256` |
 
-`<tag>` garde son `v` (`v4.4.0`). Téléchargez, vérifiez, décompressez :
+`<tag>` garde son `v` (`v4.14.0`). Téléchargez, vérifiez, décompressez :
 
 ```sh
-VER=v4.4.1
+VER=v4.14.0
 ARCH=amd64        # arm64 sur aarch64
 curl -fLO https://github.com/Kheopsian/Hydranos/releases/download/$VER/hydranos-$VER-linux-$ARCH.tar.gz
 curl -fLO https://github.com/Kheopsian/Hydranos/releases/download/$VER/hydranos-$VER-linux-$ARCH.tar.gz.sha256
@@ -227,7 +227,7 @@ sudo /opt/hydranos/hydranos-update --dir /opt/hydranos --config /etc/hydranos/de
 sudo systemctl restart hydranos
 ```
 
-`--config` permet à ses téléchargements de sortir comme le font les requêtes du démon lui-même (`[daemon] egress`, le kill switch, le mode réseau) ; il affiche alors une ligne `network: …` quand cette route n'est pas la route directe ou que le kill switch est armé. Sans lui, l'outil de mise à jour cherche `default.toml` dans `--dir`, qui n'existe pas dans cette organisation, et utilise la route par défaut. Une configuration qui ne s'analyse pas est refusée. Il prend l'archive `linux-amd64` ou `linux-arm64` de la dernière version GitHub (`--tag v4.4.0` pour une version précise, `--yes` pour sauter la confirmation), refuse d'installer si le `.sha256` manque ou ne correspond pas, et ne remplace que les binaires déjà présents dans `--dir`. Sous Linux, il ne redémarre **rien** : l'ancienne version continue de tourner jusqu'au `systemctl restart`.
+`--config` permet à ses téléchargements de sortir comme le font les requêtes du démon lui-même (`[daemon] egress`, le kill switch, le mode réseau) ; il affiche alors une ligne `network: …` quand cette route n'est pas la route directe ou que le kill switch est armé. Sans lui, l'outil de mise à jour cherche `default.toml` dans `--dir`, qui n'existe pas dans cette organisation, et utilise la route par défaut. Une configuration qui ne s'analyse pas est refusée. Il prend l'archive `linux-amd64` ou `linux-arm64` de la dernière version GitHub (`--tag v4.14.0` pour une version précise, `--yes` pour sauter la confirmation), refuse d'installer si le `.sha256` manque ou ne correspond pas, et ne remplace que les binaires déjà présents dans `--dir`. Sous Linux, il ne redémarre **rien** : l'ancienne version continue de tourner jusqu'au `systemctl restart`.
 
 **Avec une nouvelle archive :** téléchargez-la et vérifiez-la comme plus haut, lancez `sudo ./install.sh` depuis le nouveau dossier, puis `sudo systemctl restart hydranos` (le `enable --now` du script ne redémarre pas un service en marche). Le script conserve votre fichier d'unité ; si celle fournie a changé, comparez-la avec `hydranos.service.new`.
 

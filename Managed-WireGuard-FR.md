@@ -31,7 +31,7 @@ L'image embarque `iproute2` et `wireguard-tools`. Le conteneur a besoin de la ca
 ```yaml
 services:
   hydranos:
-    image: ghcr.io/kheopsian/hydranos:v4.4.1
+    image: ghcr.io/kheopsian/hydranos:v4.14.0
     cap_add:
       - NET_ADMIN
     sysctls:

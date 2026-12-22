@@ -28,9 +28,9 @@ Tant qu'Hydranos charge encore ses torrents au démarrage, toutes les routes `/a
 
 La réponse est toujours HTTP 200 : `Ok.` avec un en-tête `Set-Cookie: SID=…`, ou `Fails.` (même réponse pour tout identifiant erroné). Un corps JSON n'est pas lu : envoyez un formulaire.
 
-La session `SID` expire après **1 heure sans requête** (chaque requête authentifiée la prolonge), 256 au plus existent en même temps (la plus ancienne est supprimée), et toutes sont perdues au redémarrage d'Hydranos : les clients se reconnectent alors. Le cookie est `Path=/; HttpOnly; SameSite=Lax`, sans `Secure`, il fonctionne donc en HTTP simple. Il ouvre aussi **toute** l'API REST native : traitez-le comme la clé API.
+La session `SID` expire après **1 heure sans requête** (chaque requête authentifiée la prolonge) et 7 jours après la connexion dans tous les cas, 256 au plus existent en même temps (la plus ancienne est supprimée), et toutes sont perdues au redémarrage d'Hydranos : les clients se reconnectent alors. Le cookie est `Path=/; HttpOnly; SameSite=Lax`, avec `Secure` seulement si la connexion est arrivée en HTTPS, il fonctionne donc toujours en HTTP simple. Il ouvre aussi **toute** l'API REST native : traitez-le comme la clé API.
 
-Toutes les autres routes du shim exigent une authentification ; un script peut à la place envoyer la clé API dans un en-tête `X-Api-Key` ou un paramètre de requête `apikey`. Un appel au shim non authentifié reçoit **`403 Forbidden.`** (texte brut), comme le vrai qBittorrent (l'API REST native répond 401). `POST /api/v2/auth/logout` termine la session et ne demande aucun identifiant.
+Toutes les autres routes du shim exigent une authentification ; un script peut à la place envoyer la clé API dans un en-tête `X-Api-Key`. Un appel au shim non authentifié reçoit **`403 Forbidden.`** (texte brut), comme le vrai qBittorrent (l'API REST native répond 401). `POST /api/v2/auth/logout` termine la session et ne demande aucun identifiant.
 
 Les règles sur le compte, la clé API et l'exposition sont sur [[Sécurité & accès|Security-and-Access-FR]].
 
@@ -105,7 +105,9 @@ Remarques :
 
 Ces routes ne sont pas enregistrées. Elles répondent **HTTP 404** (un mauvais verbe sur une route existante répond 405) :
 
-`torrents/` `setSuperSeeding`, `setAutoManagement`, `renameFile`, `renameFolder`, `editTracker`, `pieceStates`, `pieceHashes`, `webseeds` ; `app/shutdown` ; `transfer/` `banPeers`, `toggleSpeedLimitsMode`, `speedLimitsMode` ; `sync/torrentPeers` ; `log/*`, `search/*`.
+`torrents/` `setSuperSeeding`, `setAutoManagement`, `editTracker`, `pieceStates`, `pieceHashes`, `webseeds` ; `app/shutdown` ; `transfer/` `banPeers`, `toggleSpeedLimitsMode`, `speedLimitsMode` ; `sync/torrentPeers` ; `log/*`, `search/*`.
+
+`renameFile` (depuis la 4.6) et `renameFolder` (depuis la 4.10) existent désormais. Le torrent doit être arrêté, et rien n'est déplacé sur le disque : ils servent pour des données déjà rangées sous le nouveau nom.
 
 Le shim annonce tout de même WebAPI 2.9.3, un outil peut donc les essayer. Pour la recherche, gardez Prowlarr ou autobrr.
 

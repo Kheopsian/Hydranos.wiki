@@ -1,4 +1,4 @@
-**Hydranos 4.4** · 🇬🇧
+**Hydranos** · 🇬🇧
 
 **Start**
 - [[Home]]
@@ -42,7 +42,7 @@
 - [[Prometheus Metrics|Prometheus-Metrics]]
 - [[Security & Access|Security-and-Access]]
 - [[Troubleshooting]]
-- [[Known Limitations in 4.4|Known-Limitations]]
+- [[Known Limitations|Known-Limitations]]
 
 **Reference**
 - [[Architecture]]
@@ -53,7 +53,7 @@
 
 ---
 
-**Hydranos 4.4** · 🇫🇷
+**Hydranos** · 🇫🇷
 
 **Démarrer**
 - [[Accueil|Home-FR]]
@@ -97,7 +97,7 @@
 - [[Métriques Prometheus|Prometheus-Metrics-FR]]
 - [[Sécurité & accès|Security-and-Access-FR]]
 - [[Dépannage|Troubleshooting-FR]]
-- [[Limites connues de la 4.4|Known-Limitations-FR]]
+- [[Limites connues|Known-Limitations-FR]]
 
 **Référence**
 - [[Architecture|Architecture-FR]]
@@ -108,4 +108,4 @@
 
 ---
 
-- [Repository](https://github.com/Kheopsian/Hydranos) · [Releases](https://github.com/Kheopsian/Hydranos/releases) · [Changelog](https://github.com/Kheopsian/Hydranos/blob/v4.4.1/CHANGELOG.md)
+- [Repository](https://github.com/Kheopsian/Hydranos) · [Releases](https://github.com/Kheopsian/Hydranos/releases) · [Changelog](https://github.com/Kheopsian/Hydranos/blob/main/CHANGELOG.md)

@@ -14,12 +14,12 @@ Cette page s'adresse à vous si vous faites tourner Hydranos dans un conteneur :
 | | |
 |---|---|
 | Nom | `ghcr.io/kheopsian/hydranos` |
-| Tags | `vX.Y.Z` pour chaque version (avec le `v`, p. ex. `v4.4.0`) et `sha-<short commit>`. Une version publiée ne déplace pas `latest` : ce tag n'est écrit que par un lancement manuel du build sur la branche par défaut, ne comptez donc pas dessus |
+| Tags | `vX.Y.Z` pour chaque version (avec le `v`, p. ex. `v4.14.0`) et `sha-<short commit>`. Une version publiée ne déplace pas `latest` : ce tag n'est écrit que par un lancement manuel du build sur la branche par défaut, ne comptez donc pas dessus |
 | Architectures | `linux/amd64`, `linux/arm64` |
 | Base | `debian:bookworm-slim` |
 | Point d'entrée | `/usr/local/bin/entrypoint.sh`, qui se termine par un `exec` de `hydranos` : le démon est donc le PID 1 et reçoit directement le SIGTERM de Docker |
 
-Les images sont construites quand un tag de version est poussé, ou quand le mainteneur lance le build à la main. L'image contient un seul binaire, `hydranos` ; les versions ne livrent plus de `hydranos-engine`. **Épinglez un tag de version** (`:v4.4.0`) plutôt que `:latest` : c'est alors vous qui décidez quand une mise à jour a lieu, et vous pouvez faire une sauvegarde avant.
+Les images sont construites quand un tag de version est poussé, ou quand le mainteneur lance le build à la main. L'image contient un seul binaire, `hydranos` ; les versions ne livrent plus de `hydranos-engine`. **Épinglez un tag de version** (`:v4.14.0`) plutôt que `:latest` : c'est alors vous qui décidez quand une mise à jour a lieu, et vous pouvez faire une sauvegarde avant.
 
 L'ancien nom d'image `ghcr.io/kheopsian/hydra` est déprécié : ne l'utilisez pas, tirez `ghcr.io/kheopsian/hydranos`.
 
@@ -57,7 +57,7 @@ Voici le fichier compose de référence pour Hydranos 4.4. Il suit le `docker-co
 ```yaml
 services:
   hydranos:
-    image: ghcr.io/kheopsian/hydranos:v4.4.1
+    image: ghcr.io/kheopsian/hydranos:v4.14.0
     container_name: hydranos
     # Les boutons de redémarrage de l'interface web sortent avec le code 75 et comptent sur ceci.
     restart: unless-stopped
@@ -128,7 +128,7 @@ docker run -d --name hydranos --restart unless-stopped \
   -p 16172:16172/tcp -p 16172:16172/udp \
   -e PUID=1000 -e PGID=1000 \
   -v "$PWD/config:/config" -v "$PWD/data:/data" \
-  ghcr.io/kheopsian/hydranos:v4.4.1
+  ghcr.io/kheopsian/hydranos:v4.14.0
 ```
 
 Pour le mode WireGuard géré, ajoutez `--cap-add NET_ADMIN --sysctl net.ipv6.conf.default.disable_ipv6=0` (et `-e HYDRANOS_CAP_NET_ADMIN=1` avec `PUID`/`PGID`) ; les prérequis sont sur [[WireGuard géré|Managed-WireGuard-FR]].
@@ -241,7 +241,7 @@ Le dépôt ne fournit aucun template Unraid. Ajoutez le conteneur à la main : o
 | Champ Unraid | Valeur |
 |---|---|
 | Name | `hydranos` |
-| Repository | `ghcr.io/kheopsian/hydranos:v4.4.1` |
+| Repository | `ghcr.io/kheopsian/hydranos:v4.14.0` |
 | Network Type | `Bridge` (derrière gluetun : voir *Unraid derrière gluetun* plus bas) |
 | WebUI | `http://[IP]:[PORT:8199]/` |
 | Extra Parameters | `--restart=unless-stopped --stop-timeout=150 --ulimit nofile=1048576:1048576` |
@@ -304,9 +304,9 @@ Il ajoute **aussi** le même journal à `/config/hydranos.log`. Ce fichier tourn
 
 ## Mise à jour
 
-1. Lisez les notes de version dans le [changelog](https://github.com/Kheopsian/Hydranos/blob/v4.4.0/CHANGELOG.md).
+1. Lisez les notes de version dans le [changelog](https://github.com/Kheopsian/Hydranos/blob/main/CHANGELOG.md).
 2. Sauvegardez `/config`, conteneur arrêté ([[Exploiter Hydranos|Operating-Hydranos-FR]]).
-3. Changez le tag dans votre fichier compose, p. ex. `:v4.4.0` → la nouvelle version.
+3. Changez le tag dans votre fichier compose, p. ex. `:v4.14.0` → la nouvelle version.
 4. `docker compose pull && docker compose up -d`
 
 Compose arrête l'ancien conteneur avec votre `stop_grace_period`, l'état de reprise est donc écrit avant que le nouveau démarre. Sur Unraid, modifiez le tag dans Repository et cliquez sur **Apply**. Rien à l'intérieur du conteneur ne se met à jour tout seul.

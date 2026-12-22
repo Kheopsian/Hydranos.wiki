@@ -162,7 +162,7 @@ Ce que chaque moteur envoie dans ses annonces :
 
 | Élément | Valeur en 4.4 |
 |---|---|
-| Peer id | `-HY` et la version, un caractère base 36 par composant (`-HY4400-` pour la 4.4.0), suivi de 12 lettres et chiffres aléatoires. Tiré une fois par moteur au démarrage : chaque moteur annonce le sien, et un redémarrage en tire un nouveau |
+| Peer id | `-HY` et la version, un caractère base 36 par composant (`-HY4400-` pour la 4.4.0), suivi de 12 lettres et chiffres aléatoires. Depuis la 4.14, chaque torrent a le sien, envoie le même à tous ses trackers et le garde après un redémarrage ou un changement de moteur. Un torrent ajouté avant la 4.14 prend son propre peer id au premier redémarrage en 4.14 |
 | User-Agent | `Hydranos/4.x.y` (la version en cours d'exécution) |
 | `key` | 8 caractères hexadécimaux, stable pendant toute la vie du processus, change au redémarrage |
 | `port` | le port sur lequel le moteur écoute **maintenant** (16171 pour race, 16172 pour hoard par défaut), changement à chaud compris ; derrière un tunnel WireGuard géré, le port que le tunnel redirige |
@@ -177,12 +177,12 @@ Ce que chaque moteur envoie dans ses annonces :
 Une annonce HTTP a un délai d'expiration de 15 s. Hydranos comprend `interval`, `min interval`, `peers` / `peers6`, `complete` / `incomplete`, `failure reason`, `warning message` (journalisé), `tracker id` et le `retry in` de BEP 31.
 
 - **Famille IP** : avec `auto`, une annonce part par famille d'adresses ; se règle par hôte dans l'onglet Trackers.
-- **Peer id vis-à-vis des pairs** : chaque moteur annonce et fait ses handshakes (entrants et sortants) avec son propre peer id, donc le pair que liste un tracker est bien le pair qui se connecte.
+- **Peer id vis-à-vis des pairs** : un torrent utilise le même peer id dans ses annonces et dans ses connexions aux pairs, donc le pair que liste un tracker est bien le pair qui se connecte.
 - **Quel chemin réseau** : les annonces d'un moteur sortent par le même chemin que ses pairs : épinglées à son `bind_interface` sous Linux (ou à son tunnel WireGuard géré), via son `announce_proxy` s'il est défini, sinon via son proxy SOCKS5 de pairs (`socks5h://`, le nom du tracker résolu par le proxy). `TYPHON_ANNOUNCE_PROXY` n'est qu'un repli pour un moteur qui n'a ni l'un ni l'autre. Une URL de proxy illisible fait échouer l'annonce (`announce proxy … is not usable`) ; elle ne retombe jamais sur une annonce directe. Détails : [[VPN & sortie réseau|VPN-and-Egress-FR]] et [[WireGuard géré|Managed-WireGuard-FR]].
 - **Annonces retenues** : un moteur retenu au démarrage (`start_paused`) ou qui attend son port redirigé (Gluetun, WireGuard géré) n'annonce rien, et revérifie environ une fois par minute.
 - **Pas d'usurpation de client.** Hydranos ne présente jamais le peer id ni le User-Agent d'un autre client. Une ancienne table `[announce_clients]` est supprimée au premier démarrage d'une 4.3 ou ultérieure, ce qui arrête une fois les torrents de ces trackers : redémarrez-les après la mise à jour.
 
-La requête complète, avec la spécification de chaque champ, se trouve dans [BITTORRENT-CONFORMANCE.md](https://github.com/Kheopsian/Hydranos/blob/v4.4.0/docs/BITTORRENT-CONFORMANCE.md). Son exemple montre la 4.2.4 (`-HY4240-`), et trois de ses passages sont périmés en 4.4 : le « we never scrape » de BEP 48 et la section sur le scrape (voir plus bas), et « Magnet links are not resolved » (les magnets sont résolus).
+La requête complète, avec la spécification de chaque champ, se trouve dans [BITTORRENT-CONFORMANCE.md](https://github.com/Kheopsian/Hydranos/blob/main/docs/BITTORRENT-CONFORMANCE.md). Son exemple montre la 4.2.4 (`-HY4240-`), et trois de ses passages sont périmés en 4.4 : le « we never scrape » de BEP 48 et la section sur le scrape (voir plus bas), et « Magnet links are not resolved » (les magnets sont résolus).
 
 ## Quand Hydranos annonce
 

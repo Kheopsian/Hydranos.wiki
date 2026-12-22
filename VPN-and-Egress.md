@@ -9,7 +9,7 @@ For anyone who wants Hydranos traffic to go through a VPN or a proxy: what each 
 ## The short version
 
 - **The five modes of the Network tab are real.** **Direct**, **WireGuard, managed by Hydranos**, **Gluetun**, **SOCKS5 proxy** and **SOCKS5 + PROXY-v2 relay** each change what the engines do. The mode is stored as `[network] mode` (see [[Networking|Networking-Modes]]).
-- **Everything an engine sends follows its own way out.** On Linux, `bind_interface` pins every socket of the engine: listener, uTP, peer dials, HTTP and UDP announces, DHT, LSD, webseeds, scrapes. Each engine dials with its own binding and peer id. Behind a SOCKS5 proxy, peers, announces and webseeds go through the proxy, and what UDP cannot carry is switched off.
+- **Everything an engine sends follows its own way out.** On Linux, `bind_interface` pins every socket of the engine: listener, uTP, peer dials, HTTP and UDP announces, DHT, LSD, webseeds, scrapes. Each engine dials with its own binding. Behind a SOCKS5 proxy, peers, announces and webseeds go through the proxy, and what UDP cannot carry is switched off.
 - **A kill switch follows the mode.** It is off in Direct mode and on in the four others. When it is on, an engine with no tunnel, no interface and no proxy is **kept off the network** unless you mark it direct on purpose.
 - **The daemon's own requests have their own route.** Tracker lists, IP-filter lists, the update check, webhooks and `.torrent` URLs go the way `[daemon] egress` says. By default that is the way the mode implies, and they are refused rather than sent by the default route when the kill switch is on and that way is missing.
 - **Some traffic is never covered:** local traffic, WireGuard's own encrypted packets, tracker *names* resolved by the host for an interface Hydranos did not create, and incoming peers on the host's port behind a SOCKS5 proxy. The list is under *What stays outside*.
@@ -36,7 +36,7 @@ Saving a mode removes the keys of the other modes from `[race]`, `[hoard]` and e
 |---|---|---|
 | Peer listener, TCP (and `[::]` with `enable_ipv6 = true`) | ✓ | Replies leave by the same interface. |
 | uTP socket (UDP, same port as TCP) | ✓ | Off if it cannot be pinned. |
-| Outbound peer dials | ✓ the engine's own | One dial queue per engine, with that engine's interface, peer id, uTP socket and limits. |
+| Outbound peer dials | ✓ the engine's own | One dial queue per engine, with that engine's interface, uTP socket and limits. |
 | HTTP/HTTPS announces, magnets | ✓ | Tracker names: the tunnel's DNS for a managed tunnel, otherwise the host's resolver (see *DNS*). |
 | UDP announces and scrapes | ✓ | A UDP socket that cannot be pinned is not opened. |
 | DHT | ✓ | Bound to the device. Off behind a SOCKS5 proxy. |
@@ -159,8 +159,6 @@ socks5_pass = ""
 
 The SOCKS5 passwords read `********` in `GET /api/network/mode` (`fields.socks5_pass`), `GET /api/network/egress` (`daemon.socks5_pass`) and `GET /api/settings`; posting the mask back keeps the stored password.
 
-> **Known bug in 4.4:** an `announce_proxy` URL looks as private as the passwords — it is not masked, so a `user:pass` inside it is returned in clear by `GET /api/settings` to anyone holding the API key — treat the API key as giving access to that credential ([[Security and Access|Security-and-Access]]).
-
 ## DNS
 
 | Who resolves | Where tracker and host names are resolved |
@@ -241,7 +239,7 @@ services:
     restart: unless-stopped
 
   hydranos:
-    image: ghcr.io/kheopsian/hydranos:v4.4.1
+    image: ghcr.io/kheopsian/hydranos:v4.14.0
     container_name: hydranos
     network_mode: "service:gluetun"   # share gluetun's network namespace
     depends_on:
@@ -348,6 +346,21 @@ The Network tab shows them only in the SOCKS5 modes (**Announce proxy (optional)
 - **UDP trackers are refused** while an engine's announces go through a proxy. Their status says `UDP trackers do not go through a SOCKS5 proxy (no UDP ASSOCIATE): they will not be announced while this proxy is active`. Torrents whose only trackers are `udp://` are then not announced at all.
 - **A URL that cannot be used fails the announce** (`announce proxy … is not usable`); it never goes direct instead.
 - **Not covered by an announce proxy alone**: peer connections, DHT, LSD. For those use the SOCKS5 mode or an interface.
+
+## I2P engines (experimental)
+
+Since 4.14, an engine can run over [I2P](https://i2p.net/en/) only. It never uses your normal connection, not even when I2P is down.
+
+You need an I2P router that is already running, with its SAM interface turned on. Then:
+
+1. In the **Nodes** tab, under **This node**, click **+ Add an engine**, pick Race or Hoard, and choose **I2P only (SAM, experimental)**.
+2. Enter the router's SAM address as a number, for example `127.0.0.1:7656`. In Docker, `127.0.0.1` is the container itself, so use the router's address on your network.
+3. Restart Hydranos.
+4. Add a `.torrent` with an I2P tracker and pick that engine.
+
+It does not work with magnets, DHT, PEX, UDP trackers, RSS or transfers to another node, and a torrent cannot move between an I2P engine and a normal one. If the router restarts, restart Hydranos too. Never expose the SAM port to the internet: that link is not encrypted.
+
+The config key and the technical details are in [docs/I2P.md](https://github.com/Kheopsian/Hydranos/blob/main/docs/I2P.md).
 
 ## Windows and macOS
 

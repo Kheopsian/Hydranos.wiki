@@ -247,6 +247,7 @@ The 3.x design documents (`docs/architecture-agent-front.md`, `docs/agentificati
 ## Versions to avoid
 
 - **4.1.0 to 4.1.4** were withdrawn: their image exits at once (the binary inside was misnamed) and 4.1.0 to 4.1.3 published no archives. They are gone from the registry and the releases. The first working 4.1 is 4.1.5.
+- **4.6.0** was withdrawn: go to 4.6.1 or later.
 - 4.0.0 and 4.0.1 published no binary archives.
 
 Version numbers read `major.release.patch` and are not semantic versioning: the major goes up only when upgrading needs more than replacing the binary. See the [CHANGELOG](https://github.com/Kheopsian/Hydranos/blob/v4.4.0/CHANGELOG.md).
@@ -268,3 +269,26 @@ Swap the image tag (`ghcr.io/kheopsian/hydranos:v4.4.1`) or the binaries, then s
 - **Restart buttons exit with code 75.** **Apply & restart** and the other restart controls now do the full clean stop, then exit with code 75 (4.3: code 0, without the resume flush). The shipped systemd unit (`Restart=on-failure`) and Docker restart policies bring Hydranos back; a monitor that alerts on a non-zero exit will see it ([[Operating Hydranos|Operating-Hydranos#restart-from-the-ui]]).
 
 The full list is in the [CHANGELOG](https://github.com/Kheopsian/Hydranos/blob/v4.4.0/CHANGELOG.md).
+
+### Upgrading from 4.4 to 4.14
+
+[[Back up|Operating-Hydranos#backups]] first, then change the image tag (`ghcr.io/kheopsian/hydranos:v4.14.0`) or the binaries and start. Your torrents and settings are kept. Several defaults became stricter, so check these points:
+
+| If you… | Do this |
+|---|---|
+| open Hydranos by a public domain name | Add the name to `allowed_hosts` under `[daemon]`, or it answers 403. IP addresses and local names keep working. |
+| send the API key as `?apikey=` in the address | Send it in the `X-Api-Key` header, or set `api_key_in_query = true` under `[daemon]`. |
+| read `/metrics` with Prometheus, or the details of `/health` | Send the API key ([[Prometheus Metrics|Prometheus-Metrics]]), or set `metrics_require_key = false` or `health_detail_requires_key = false`. |
+| have nodes declared with an `http://` address | Move them to HTTPS, or list your network in `node_trusted_networks` ([[Nodes and Multiple Machines|Nodes-and-Multiple-Machines]]). |
+| use a tracker on your own network | Put `tracker_refuse_internal = false` at the top of `default.toml`, before the first `[section]`: trackers on internal addresses are refused by default. |
+| create the first account from a script | Send the `setup_code` printed in the log, or use `hydranos reset-password`. An install that already has an account is not affected. |
+| call the rescue-mode routes from a script | Send the API key for the repair and the restart. |
+| read `hydranos.log` with another program | A new log file can only be read by the user Hydranos runs as. |
+| set a low `max_connections` | It now counts incoming connections too. Raise it if the engine loses peers. |
+
+Two more things are worth doing:
+
+- Set `download_roots` under `[daemon]` to the folders your torrents use. The web UI reminds you until you do ([[Security and Access|Security-and-Access]]).
+- Expect each torrent to show a new peer id to its trackers after the first restart on 4.14. It then keeps that id for good.
+
+The full list is in the [CHANGELOG](https://github.com/Kheopsian/Hydranos/blob/main/CHANGELOG.md).

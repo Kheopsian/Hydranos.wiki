@@ -15,7 +15,6 @@ Un **moteur** est une session BitTorrent à l'intérieur du processus `hydranos`
 - sa propre file de connexions sortantes, avec ses propres limites de connexions ;
 - son propre nœud DHT et son LSD (découverte de pairs locaux), s'ils sont actifs ;
 - son propre planificateur d'annonces, et son propre scrape des torrents pas encore annoncés ;
-- son propre peer id, tiré à chaque démarrage (`-HY`, la version, `-`, puis 12 caractères aléatoires), envoyé dans ses annonces et dans chaque handshake, entrant comme sortant ;
 - son propre état de reprise, dans `<config dir>/<engine id>/state.db`.
 
 Les métadonnées des torrents (les octets du `.torrent`) ne sont pas dans le moteur : elles vivent dans le store, `hydra.db`, partagé par tous les moteurs. Voir [[Architecture|Architecture-FR]] pour les fichiers sur disque.
@@ -57,7 +56,7 @@ flowchart LR
     IN -- "par wg1" --> V1
 ```
 
-Les pairs entrants atteignent chaque moteur sur son propre port. Depuis la 4.4, tout ce qu'un moteur envoie (connexions vers les pairs, annonces, DHT, LSD, webseeds, scrapes) sort par la sortie propre à ce moteur, avec son propre peer id : voir *Ce qu'un moteur supplémentaire isole* plus bas.
+Les pairs entrants atteignent chaque moteur sur son propre port. Depuis la 4.4, tout ce qu'un moteur envoie (connexions vers les pairs, annonces, DHT, LSD, webseeds, scrapes) sort par la sortie propre à ce moteur : voir *Ce qu'un moteur supplémentaire isole* plus bas.
 
 ## Race et hoard : le rôle
 
@@ -138,7 +137,7 @@ Avec Docker, publiez vous-même le nouveau port (`16473:16473/tcp` et `16473:164
 
 ### Ce qu'un moteur supplémentaire isole
 
-Depuis la 4.4, un moteur supplémentaire est une identité réseau distincte. Sous Linux, son `bind_interface` (ou son tunnel WireGuard géré) porte tout ce qu'il envoie : listener, uTP, sa propre file de connexions sortantes, annonces HTTP et UDP, DHT, LSD, webseeds et scrapes, et il fait ses handshakes avec son propre peer id. Son propre `max_connections` limite ses propres connexions sortantes. Un torrent sur `vpn1` est donc vu par les trackers et les pairs avec le peer id et le port de `vpn1`, à travers `wg1`. Ce qui reste en dehors (noms de trackers résolus par l'hôte pour une interface qu'Hydranos n'a pas créée, requêtes propres au démon) : [[VPN & sortie réseau|VPN-and-Egress-FR]].
+Depuis la 4.4, un moteur supplémentaire est une identité réseau distincte. Sous Linux, son `bind_interface` (ou son tunnel WireGuard géré) porte tout ce qu'il envoie : listener, uTP, sa propre file de connexions sortantes, annonces HTTP et UDP, DHT, LSD, webseeds et scrapes. Son propre `max_connections` limite ses propres connexions sortantes. Un torrent sur `vpn1` est donc vu par les trackers et les pairs sur le port de `vpn1`, à travers `wg1`. Ce qui reste en dehors (noms de trackers résolus par l'hôte pour une interface qu'Hydranos n'a pas créée, requêtes propres au démon) : [[VPN & sortie réseau|VPN-and-Egress-FR]].
 
 Autres limites des moteurs supplémentaires :
 

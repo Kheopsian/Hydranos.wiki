@@ -247,6 +247,7 @@ Les documents de conception 3.x (`docs/architecture-agent-front.md`, `docs/agent
 ## Versions à éviter
 
 - **4.1.0 à 4.1.4** ont été retirées : leur image s'arrête immédiatement (le binaire à l'intérieur était mal nommé) et les 4.1.0 à 4.1.3 n'ont publié aucune archive. Elles ont disparu du registre et des releases. La première 4.1 fonctionnelle est la 4.1.5.
+- La **4.6.0** a été retirée : passez à la 4.6.1 ou plus récente.
 - 4.0.0 et 4.0.1 n'ont publié aucune archive de binaires.
 
 Les numéros de version se lisent `major.release.patch` et ne suivent pas le versionnage sémantique : le majeur n'augmente que lorsque la mise à jour demande plus que le remplacement du binaire. Voir le [CHANGELOG](https://github.com/Kheopsian/Hydranos/blob/v4.4.0/CHANGELOG.md).
@@ -268,3 +269,26 @@ Changez le tag de l'image (`ghcr.io/kheopsian/hydranos:v4.4.1`) ou les binaires,
 - **Les boutons de redémarrage sortent avec le code 75.** **Appliquer et redémarrer** (*Apply & restart*) et les autres commandes de redémarrage font désormais l'arrêt propre complet, puis sortent avec le code 75 (4.3 : code 0, sans l'écriture de reprise). L'unité systemd fournie (`Restart=on-failure`) et les politiques de redémarrage de Docker relancent Hydranos ; une supervision qui alerte sur un code de sortie non nul le verra ([[Exploiter Hydranos|Operating-Hydranos-FR#redémarrer-depuis-linterface]]).
 
 La liste complète est dans le [CHANGELOG](https://github.com/Kheopsian/Hydranos/blob/v4.4.0/CHANGELOG.md).
+
+### Passer de la 4.4 à la 4.14
+
+[[Faites une sauvegarde|Operating-Hydranos-FR#sauvegardes]], puis changez le tag de l'image (`ghcr.io/kheopsian/hydranos:v4.14.0`) ou les binaires et démarrez. Vos torrents et vos réglages sont conservés. Plusieurs valeurs par défaut sont devenues plus strictes, vérifiez donc ces points :
+
+| Si vous… | Faites ceci |
+|---|---|
+| ouvrez Hydranos par un nom de domaine public | Ajoutez le nom à `allowed_hosts` sous `[daemon]`, sinon il répond 403. Les adresses IP et les noms locaux continuent de fonctionner. |
+| envoyez la clé API par `?apikey=` dans l'adresse | Envoyez-la dans l'en-tête `X-Api-Key`, ou mettez `api_key_in_query = true` sous `[daemon]`. |
+| lisez `/metrics` avec Prometheus, ou le détail de `/health` | Envoyez la clé API ([[Métriques Prometheus|Prometheus-Metrics-FR]]), ou mettez `metrics_require_key = false` ou `health_detail_requires_key = false`. |
+| avez des nœuds déclarés avec une adresse `http://` | Passez-les en HTTPS, ou listez votre réseau dans `node_trusted_networks` ([[Nœuds & plusieurs machines|Nodes-and-Multiple-Machines-FR]]). |
+| utilisez un tracker sur votre propre réseau | Mettez `tracker_refuse_internal = false` tout en haut de `default.toml`, avant la première `[section]` : les trackers sur des adresses internes sont refusés par défaut. |
+| créez le premier compte par un script | Envoyez le `setup_code` affiché dans le journal, ou utilisez `hydranos reset-password`. Une installation qui a déjà un compte n'est pas concernée. |
+| appelez les routes du mode de secours par un script | Envoyez la clé API pour la réparation et le redémarrage. |
+| lisez `hydranos.log` avec un autre programme | Un nouveau fichier journal n'est lisible que par l'utilisateur qui fait tourner Hydranos. |
+| avez un `max_connections` bas | Il compte désormais aussi les connexions entrantes. Augmentez-le si le moteur perd des pairs. |
+
+Deux autres points utiles :
+
+- Donnez à `download_roots`, sous `[daemon]`, les dossiers qu'utilisent vos torrents. L'interface web vous le rappelle tant que ce n'est pas fait ([[Sécurité & accès|Security-and-Access-FR]]).
+- Chaque torrent montre un nouveau peer id à ses trackers après le premier redémarrage en 4.14. Il le garde ensuite pour de bon.
+
+La liste complète est dans le [CHANGELOG](https://github.com/Kheopsian/Hydranos/blob/main/CHANGELOG.md).

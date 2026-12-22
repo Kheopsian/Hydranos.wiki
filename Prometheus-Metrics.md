@@ -2,11 +2,11 @@
 
 # Prometheus Metrics
 
-*Applies to Hydranos 4.4.*
+*Written for Hydranos 4.4, with the main changes up to 4.14 added.*
 
 This page is the reference for `GET /metrics`: every family, its labels, what is served while Hydranos starts, a scrape config and alert rules. Health endpoints, logs and the other monitoring surfaces are on [[Monitoring and Logs|Monitoring-and-Logs]].
 
-`GET /metrics` needs no API key and returns `Content-Type: text/plain; version=0.0.4`. Every family has its `# HELP` and `# TYPE` lines. The figures come from counters Hydranos already keeps (the once-a-second rate pass, the announcer's counters, the last 30 s tracker pass): a scrape never walks the catalogue, so its cost does not grow with the number of torrents.
+`GET /metrics` needs the API key since 4.14 (`X-Api-Key` header) and returns `Content-Type: text/plain; version=0.0.4`. Every family has its `# HELP` and `# TYPE` lines. The figures come from counters Hydranos already keeps (the once-a-second rate pass, the announcer's counters, the last 30 s tracker pass): a scrape never walks the catalogue, so its cost does not grow with the number of torrents.
 
 Per-engine families have one sample per local engine, **extra engines included** (`engine="vpn1"`). A family with no sample at all is not printed (for example `hydra_seed_size_bytes` before the first tracker pass, or `hydra_tracker_errors_last_hour` when no announce failed in the last hour).
 
@@ -94,11 +94,16 @@ scrape_configs:
   - job_name: hydranos
     metrics_path: /metrics
     scrape_interval: 30s
+    http_headers:
+      X-Api-Key:
+        secrets: ["YOUR_API_KEY"]
     static_configs:
       - targets: ["hydranos.example.org:8199"]
 ```
 
-If Prometheus runs in the same compose project, use the service name instead: `targets: ["hydranos:8199"]`.
+`http_headers` needs a recent Prometheus. With an older one, set `metrics_require_key = false` under `[daemon]` and keep port 8199 on a private network. If Hydranos serves HTTPS, add `scheme: https`.
+
+If Prometheus runs in the same compose project, use the service name instead: `targets: ["hydranos:8199"]`. If Prometheus reaches Hydranos by a public domain name, add that name to `[daemon] allowed_hosts`.
 
 **Several instances** (for example a second one inside gluetun, declared as a node): scrape each one as its own target. Hydranos adds no instance or node label to its series; Prometheus adds `instance` (the target address), and you can add your own label per target. Each instance needs its own host port: publish the second one's 8199 on another host port (`"18199:8199"`, on the gluetun container when it shares gluetun's network), or change its `api_port` ([[Configuration: Daemon, Auth and Global Sections|Configuration-Global#top-level-keys]]).
 
@@ -110,7 +115,7 @@ If Prometheus runs in the same compose project, use the service name instead: `t
         labels: { hydranos: "gluetun" }
 ```
 
-Because the page is public, anyone who can reach port 8199 can read it — including, in the `tracker` label, **the host names of every tracker you use**, and your transfer volumes. Keep port 8199 off the internet or behind a reverse proxy that restricts `/metrics`; see [[Security and Access|Security-and-Access]].
+If you make the page public with `metrics_require_key = false`, anyone who can reach port 8199 can read it, including, in the `tracker` label, **the host names of every tracker you use**, and your transfer volumes. Keep port 8199 off the internet or behind a reverse proxy that restricts `/metrics`; see [[Security and Access|Security-and-Access]].
 
 ## Alerts
 

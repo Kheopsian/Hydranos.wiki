@@ -32,9 +32,9 @@ flowchart LR
 
 | Route | Auth | Réponse | Ce que cela prouve |
 |---|---|---|---|
-| `GET /health` | aucune | JSON `status` : `starting`, `healthy`, `degraded` (HTTP 200) ou `unhealthy` (HTTP **503**) | Le store répond à une requête et les moteurs qui devraient être sur le réseau ont leur listener de pairs. |
+| `GET /health` | aucune pour `status` et `version`, clé API pour le reste | JSON `status` : `starting`, `healthy`, `degraded` (HTTP 200) ou `unhealthy` (HTTP **503**) | Le store répond à une requête et les moteurs qui devraient être sur le réseau ont leur listener de pairs. |
 | `GET /api/startup` | aucune | `{"ready","phase","total","restored","engines":[{"id","restored","total"}],"uptime"}` | Où en est le chargement du catalogue. |
-| `GET /metrics` | aucune | texte Prometheus, voir ci-dessous | Compteurs par moteur ; un jeu réduit pendant le démarrage. |
+| `GET /metrics` | clé API | texte Prometheus, voir ci-dessous | Compteurs par moteur ; un jeu réduit pendant le démarrage. |
 
 ### États de `/health`
 
@@ -87,12 +87,12 @@ Il passe sur `starting`, `healthy` et `degraded`, et échoue sur `unhealthy`, le
 Vérification rapide depuis un shell :
 
 ```bash
-curl -s http://localhost:8199/health | jq '{status, problems}'
+curl -s -H "X-Api-Key: YOUR_API_KEY" http://localhost:8199/health | jq '{status, problems}'
 ```
 
 ## Prometheus
 
-`GET /metrics` ne demande pas de clé API et renvoie du texte Prometheus (`text/plain; version=0.0.4`, avec `# HELP` et `# TYPE`) : 32 familles, par moteur (**moteurs supplémentaires compris**) : débits, octets, pairs, torrents par état, annonces (par hôte de tracker aussi), plafonds de débit, choker, état du listener et de `start_paused`, pièces en vol, et mémoire jemalloc (Linux/Unix). Une collecte ne parcourt jamais le catalogue. Pendant le démarrage d'Hydranos, la page sert un jeu réduit (`hydra_up`, `hydra_uptime_seconds`, `hydra_starting`, `hydra_startup_restored`, `hydra_startup_records`).
+`GET /metrics` demande la clé API depuis la 4.14 et renvoie du texte Prometheus (`text/plain; version=0.0.4`, avec `# HELP` et `# TYPE`) : 32 familles, par moteur (**moteurs supplémentaires compris**) : débits, octets, pairs, torrents par état, annonces (par hôte de tracker aussi), plafonds de débit, choker, état du listener et de `start_paused`, pièces en vol, et mémoire jemalloc (Linux/Unix). Une collecte ne parcourt jamais le catalogue. Pendant le démarrage d'Hydranos, la page sert un jeu réduit (`hydra_up`, `hydra_uptime_seconds`, `hydra_starting`, `hydra_startup_restored`, `hydra_startup_records`).
 
 La table complète des métriques, une configuration de collecte et des règles d'alerte prêtes à l'emploi sont sur [[Métriques Prometheus|Prometheus-Metrics-FR]].
 
@@ -118,7 +118,7 @@ Sans Prometheus, un petit contrôle depuis cron suffit. Celui-ci sort avec un co
 HY=http://localhost:8199
 KEY=YOUR_API_KEY
 
-h=$(curl -s --max-time 10 "$HY/health") || { echo "Hydranos does not answer"; exit 2; }
+h=$(curl -s --max-time 10 -H "X-Api-Key: $KEY" "$HY/health") || { echo "Hydranos does not answer"; exit 2; }
 st=$(jq -r '.status' <<<"$h" 2>/dev/null)
 case "$st" in
   healthy|starting) ;;
@@ -224,7 +224,7 @@ curl -s -H "X-Api-Key: YOUR_API_KEY" "http://localhost:8199/api/logs?level=warn&
 
 `GET /api/logs` renvoie `{"entries":[{"ts","source","level","module","msg","seq"}, …],"last_seq":N,"modules":[…]}`, du plus ancien au plus récent ; `source` vaut toujours `rust`. Paramètres facultatifs : `level` (minimum : `trace`, `debug`, `info`, `warn`, `error`), `module` (ou `source` ; sous-chaîne, `source=rust` ignoré), `q` (ou `contains` ; texte insensible à la casse du message et des champs), `since` (`90s`, `5m`, `1h`, `24h`, `2d` ou secondes Unix), `after` (un `seq`) et `limit` (les N correspondances les plus récentes). Une valeur qu'il ne sait pas lire (`since=1week`, `level=loud`) répond **400** `{"error":…}` au lieu d'être ignorée en silence.
 
-`GET /api/logs/stream` est un flux server-sent events (clé API dans l'en-tête ou `?apikey=`) avec des événements nommés `log`, chacun portant une entrée et son `seq` comme identifiant d'événement. Il accepte les mêmes filtres sauf `since`, commence après `after=` (ou le `Last-Event-ID` du navigateur lors d'une reconnexion, sinon à partir de maintenant), et se termine de lui-même quand Hydranos s'arrête.
+`GET /api/logs/stream` est un flux server-sent events (clé API dans l'en-tête, ou cookie de session) avec des événements nommés `log`, chacun portant une entrée et son `seq` comme identifiant d'événement. Il accepte les mêmes filtres sauf `since`, commence après `after=` (ou le `Last-Event-ID` du navigateur lors d'une reconnexion, sinon à partir de maintenant), et se termine de lui-même quand Hydranos s'arrête.
 
 ## Onglets Vue d'ensemble et Performances
 

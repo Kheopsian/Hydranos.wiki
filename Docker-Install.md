@@ -14,12 +14,12 @@ At the end you will have a container that keeps its state across upgrades, stops
 | | |
 |---|---|
 | Name | `ghcr.io/kheopsian/hydranos` |
-| Tags | `vX.Y.Z` for each release (with the `v`, e.g. `v4.4.0`) and `sha-<short commit>`. A release does not move `latest`: that tag is only written by a manual run of the build on the default branch, so do not rely on it |
+| Tags | `vX.Y.Z` for each release (with the `v`, e.g. `v4.14.0`) and `sha-<short commit>`. A release does not move `latest`: that tag is only written by a manual run of the build on the default branch, so do not rely on it |
 | Architectures | `linux/amd64`, `linux/arm64` |
 | Base | `debian:bookworm-slim` |
 | Entrypoint | `/usr/local/bin/entrypoint.sh`, which ends by `exec`-ing `hydranos`, so the daemon is PID 1 and receives Docker's SIGTERM directly |
 
-Images are built when a release tag is pushed, or when the maintainer runs the build by hand. There is a single binary in the image, `hydranos`; releases no longer ship a `hydranos-engine`. **Pin a version tag** (`:v4.4.0`) rather than `:latest`: you then decide when an upgrade happens, and you can take a backup first.
+Images are built when a release tag is pushed, or when the maintainer runs the build by hand. There is a single binary in the image, `hydranos`; releases no longer ship a `hydranos-engine`. **Pin a version tag** (`:v4.14.0`) rather than `:latest`: you then decide when an upgrade happens, and you can take a backup first.
 
 The older image name `ghcr.io/kheopsian/hydra` is deprecated: do not use it, pull `ghcr.io/kheopsian/hydranos`.
 
@@ -57,7 +57,7 @@ This is the reference compose file for Hydranos 4.4. It follows the `docker-comp
 ```yaml
 services:
   hydranos:
-    image: ghcr.io/kheopsian/hydranos:v4.4.1
+    image: ghcr.io/kheopsian/hydranos:v4.14.0
     container_name: hydranos
     # The web UI's restart buttons exit with code 75 and rely on this.
     restart: unless-stopped
@@ -128,7 +128,7 @@ docker run -d --name hydranos --restart unless-stopped \
   -p 16172:16172/tcp -p 16172:16172/udp \
   -e PUID=1000 -e PGID=1000 \
   -v "$PWD/config:/config" -v "$PWD/data:/data" \
-  ghcr.io/kheopsian/hydranos:v4.4.1
+  ghcr.io/kheopsian/hydranos:v4.14.0
 ```
 
 For the managed WireGuard mode, add `--cap-add NET_ADMIN --sysctl net.ipv6.conf.default.disable_ipv6=0` (and `-e HYDRANOS_CAP_NET_ADMIN=1` with `PUID`/`PGID`); the requirements are on [[Managed WireGuard|Managed-WireGuard]].
@@ -241,7 +241,7 @@ The repository ships no Unraid template. Add the container by hand: **Docker** t
 | Unraid field | Value |
 |---|---|
 | Name | `hydranos` |
-| Repository | `ghcr.io/kheopsian/hydranos:v4.4.1` |
+| Repository | `ghcr.io/kheopsian/hydranos:v4.14.0` |
 | Network Type | `Bridge` (behind gluetun: see *Unraid behind gluetun* below) |
 | WebUI | `http://[IP]:[PORT:8199]/` |
 | Extra Parameters | `--restart=unless-stopped --stop-timeout=150 --ulimit nofile=1048576:1048576` |
@@ -304,9 +304,9 @@ It **also** appends the same log to `/config/hydranos.log`. That file rotates it
 
 ## Updating
 
-1. Read the release notes in the [changelog](https://github.com/Kheopsian/Hydranos/blob/v4.4.0/CHANGELOG.md).
+1. Read the release notes in the [changelog](https://github.com/Kheopsian/Hydranos/blob/main/CHANGELOG.md).
 2. Back up `/config` with the container stopped ([[Operating Hydranos|Operating-Hydranos]]).
-3. Change the tag in your compose file, e.g. `:v4.4.0` → the new version.
+3. Change the tag in your compose file, e.g. `:v4.14.0` → the new version.
 4. `docker compose pull && docker compose up -d`
 
 Compose stops the old container with your `stop_grace_period`, so resume state is written before the new one starts. On Unraid, edit the Repository tag and click **Apply**. Nothing inside the container updates itself.

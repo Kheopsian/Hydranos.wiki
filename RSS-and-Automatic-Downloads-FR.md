@@ -201,7 +201,7 @@ Non configurables : le tour de 30 secondes de la tâche de fond, 4 récupératio
 
 ## API
 
-Toutes les routes demandent la clé API (en-tête `X-Api-Key` ou paramètre `apikey`) ou une session connectée, comme le reste de l'API ([[Sécurité & accès|Security-and-Access-FR]]).
+Toutes les routes demandent la clé API (en-tête `X-Api-Key`) ou une session connectée, comme le reste de l'API ([[Sécurité & accès|Security-and-Access-FR]]).
 
 ### Routes natives
 

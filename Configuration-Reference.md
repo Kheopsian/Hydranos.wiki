@@ -116,8 +116,6 @@ Hydranos reads `default.toml` **once, at startup**. After that, the file is re-r
 
 Apart from **Network** and **Import**, a sub-tab appears only if one of its sections exists in the file. `listen_port`, `bind_interface`, `enable_ipv6`, `allow_direct` and the proxy and announce keys of `[race]`/`[hoard]` are hidden from **Session Race** and **Session Hoard**: the **Network** sub-tab owns them. The `gluetun_*` and `wireguard_*` keys are not hidden: the Network sub-tab writes them, but they still show (and can be edited) in both sub-tabs. That hiding applies to `[race]`/`[hoard]` only: `[daemon] egress`, `bind_interface`, `kill_switch` show under **General**, and `[proxy]` under **Other** (with a description left from 3.x, "used by the orchestrator (public IP + speedtest)"; the section is the daemon's own proxy). Every key and section of the startup warning list below is hidden. Top-level keys (`auto_port_forward`) and engine blocks are never shown; engine blocks are managed from **Nodes** › **This node** › **+ Add an engine**.
 
-> **Known bug in 4.4:** the editor also hides `[vpn_speedtest] iperf3_port`, `interval_secs` and `duration_secs`, which 4.4 reads. Edit them in `default.toml` by hand: [[Configuration: Daemon, Auth and Global Sections|Configuration-Global]].
-
 How **Save settings** writes the file:
 
 ```mermaid

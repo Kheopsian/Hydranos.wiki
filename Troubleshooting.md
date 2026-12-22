@@ -32,13 +32,21 @@ Every stub and known bug of 4.4 is listed on [[Known Limitations in 4.4|Known-Li
 
 *Cause:* a reverse proxy sent a public `X-Forwarded-For`, or the browser's address is not private (CGNAT/Tailscale `100.64.0.0/10` included). *Fix:* create the account once from the machine or your LAN (`http://192.0.2.10:8199`), or run `hydranos reset-password '<password>'` on the host, as the message says, and restart. *See:* [[Security and Access|Security-and-Access]].
 
+### First run: `wrong or missing setup code`
+
+*Cause:* since 4.6, creating the first account needs a code that changes at every start. *Fix:* take the latest one from the log (`docker logs hydranos | grep 'setup code'`, `journalctl -u hydranos | grep 'setup code'`, or `hydranos.log`). *See:* [[Security and Access|Security-and-Access]].
+
+### Every page answers 403 `host not allowed`
+
+*Cause:* since 4.14, Hydranos only answers under host names it knows, and you are using another one, usually a public domain. *Fix:* open it by IP address, or add the name to `allowed_hosts` under `[daemon]` in `default.toml` and restart. *See:* [[Security and Access|Security-and-Access]].
+
 ### Forgotten password, or `invalid credentials` at **Hydranos login**
 
 *Fix:* on the host, `hydranos reset-password '<new password>'` (8 characters at least; Docker: `docker exec hydranos hydranos reset-password '…'`), then restart Hydranos. On Windows quit Hydranos first; the command prints nothing there but writes the file. Or set `password_hash = ""` under `[auth]` while stopped: the **Welcome to Hydranos** screen returns. The API key does not change. *See:* [[Security and Access|Security-and-Access]].
 
 ### Every API call answers 401 `{"error":"Invalid or missing API key"}`
 
-*Cause:* a wrong or old key. An empty key or the placeholder `change-me-in-production` is replaced at start; if `default.toml` cannot be written, the log says `the API stays closed`: an empty key then refuses every call, and the placeholder keeps working for anyone who knows it. *Fix:* copy `[daemon] api_key` from `default.toml` into your clients; in the second case make the file writable and restart. *See:* [[Security and Access|Security-and-Access]].
+*Cause:* a wrong or old key, or a key sent as `?apikey=` in the address, which is refused since 4.6 (send it in the `X-Api-Key` header). An empty key or the placeholder `change-me-in-production` is replaced at start; if `default.toml` cannot be written, the log says `the API stays closed`: an empty key then refuses every call, and the placeholder keeps working for anyone who knows it. *Fix:* copy `[daemon] api_key` from `default.toml` into your clients; in the second case make the file writable and restart. *See:* [[Security and Access|Security-and-Access]].
 
 ### WARN lines `config: … is ignored: …. Instead: ….` at every start
 
@@ -272,7 +280,7 @@ Every stub and known bug of 4.4 is listed on [[Known Limitations in 4.4|Known-Li
 
 ### `/` answers `hydra: the store could not be opened` instead of the web UI
 
-*Cause:* rescue mode: `hydra.db` did not open or failed its schema check (log: `the store could not be opened: <why> -- starting in rescue mode`); only a few routes are served, on your `api_host` and `api_port`. *Check:* `curl http://127.0.0.1:8199/api/store/repair` (no key) shows `needed`, `on_network` and `in_wal`. *Fix:* copy the config dir first; move the data dir to a local disk. `POST /api/store/repair` only applies to a WAL store on a network filesystem. *See:* *Rescue mode* on [[Operating Hydranos|Operating-Hydranos]].
+*Cause:* rescue mode: `hydra.db` did not open or failed its schema check (log: `the store could not be opened: <why> -- starting in rescue mode`); only a few routes are served, on your `api_host` and `api_port`. *Check:* `curl http://127.0.0.1:8199/api/store/repair` (no key) shows `needed`, `on_network` and `in_wal`. *Fix:* copy the config dir first; move the data dir to a local disk. `POST /api/store/repair` (with the API key) only applies to a WAL store on a network filesystem. *See:* *Rescue mode* on [[Operating Hydranos|Operating-Hydranos]].
 
 ### A restart button in the UI and Hydranos never came back
 

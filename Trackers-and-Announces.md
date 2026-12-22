@@ -162,7 +162,7 @@ What each engine sends in its announces:
 
 | Item | Value in 4.4 |
 |---|---|
-| Peer id | `-HY` and the version, one base-36 character per component (`-HY4400-` for 4.4.0), followed by 12 random letters and digits. Drawn once per engine at startup: each engine announces its own, and a restart draws a new one |
+| Peer id | `-HY` and the version, one base-36 character per component (`-HY4400-` for 4.4.0), followed by 12 random letters and digits. Since 4.14 each torrent has its own, sends the same one to all its trackers and keeps it across restarts and engine moves. A torrent added before 4.14 takes its own id at the first restart on 4.14 |
 | User-Agent | `Hydranos/4.x.y` (the running version) |
 | `key` | 8 hex characters, stable for the life of the process, changes at restart |
 | `port` | the port the engine listens on **now** (16171 for race, 16172 for hoard by default), a live rebind included; behind a managed WireGuard tunnel, the port the tunnel forwards |
@@ -177,12 +177,12 @@ What each engine sends in its announces:
 An HTTP announce has a 15 s timeout. Hydranos understands `interval`, `min interval`, `peers` / `peers6`, `complete` / `incomplete`, `failure reason`, `warning message` (logged), `tracker id` and BEP 31 `retry in`.
 
 - **IP family**: with `auto`, one announce leaves per address family; set per host on the Trackers tab.
-- **Peer id towards peers**: each engine announces and handshakes (incoming and outgoing) with its own peer id, so the peer a tracker lists is the peer that connects.
+- **Peer id towards peers**: a torrent uses the same peer id in its announces and in its connections to peers, so the peer a tracker lists is the peer that connects.
 - **Which network path**: an engine's announces leave the way its peers do: pinned to its `bind_interface` on Linux (or its managed WireGuard tunnel), through its `announce_proxy` when set, else through its SOCKS5 peer proxy (`socks5h://`, the tracker's name resolved by the proxy). `TYPHON_ANNOUNCE_PROXY` is only a fallback for an engine with neither. A proxy URL that does not parse makes the announce fail (`announce proxy … is not usable`); it never falls back to a direct announce. Details: [[VPN and Egress|VPN-and-Egress]] and [[Managed WireGuard|Managed-WireGuard]].
 - **Held announces**: an engine held at startup (`start_paused`) or waiting for its forwarded port (Gluetun, managed WireGuard) announces nothing, and checks again about once a minute.
 - **No client spoofing.** Hydranos never presents another client's peer id or User-Agent. An old `[announce_clients]` table is removed at the first start of 4.3 or later, which stops the torrents on those trackers once: start them again after upgrading.
 
-The full request, with each field's specification, is in [BITTORRENT-CONFORMANCE.md](https://github.com/Kheopsian/Hydranos/blob/v4.4.0/docs/BITTORRENT-CONFORMANCE.md). Its example shows 4.2.4 (`-HY4240-`), and three of its passages are outdated in 4.4: BEP 48 "we never scrape" and the section on scrape (see below), and "Magnet links are not resolved" (magnets are resolved).
+The full request, with each field's specification, is in [BITTORRENT-CONFORMANCE.md](https://github.com/Kheopsian/Hydranos/blob/main/docs/BITTORRENT-CONFORMANCE.md). Its example shows 4.2.4 (`-HY4240-`), and three of its passages are outdated in 4.4: BEP 48 "we never scrape" and the section on scrape (see below), and "Magnet links are not resolved" (magnets are resolved).
 
 ## When Hydranos announces
 

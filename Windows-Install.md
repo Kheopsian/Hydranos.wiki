@@ -10,17 +10,17 @@ This page is for anyone running Hydranos on a Windows PC. By the end you will ha
 
 Releases are on [github.com/Kheopsian/Hydranos/releases](https://github.com/Kheopsian/Hydranos/releases). Windows has one build, 64-bit x86 (amd64):
 
-- `hydranos-v4.4.0-windows-amd64.zip`
-- `hydranos-v4.4.0-windows-amd64.zip.sha256`
+- `hydranos-v4.14.0-windows-amd64.zip`
+- `hydranos-v4.14.0-windows-amd64.zip.sha256`
 
 Checking the download is optional but recommended. Open PowerShell in your Downloads folder (in Explorer: right-click an empty spot of the folder › **Open in Terminal**, or type `cd $HOME\Downloads` in PowerShell), then compare the hash with the first word of the `.sha256` file (case does not matter):
 
 ```powershell
-(Get-FileHash .\hydranos-v4.4.0-windows-amd64.zip -Algorithm SHA256).Hash
-Get-Content .\hydranos-v4.4.0-windows-amd64.zip.sha256
+(Get-FileHash .\hydranos-v4.14.0-windows-amd64.zip -Algorithm SHA256).Hash
+Get-Content .\hydranos-v4.14.0-windows-amd64.zip.sha256
 ```
 
-The zip holds one folder, `hydranos-v4.4.0-windows-amd64\`, with:
+The zip holds one folder, `hydranos-v4.14.0-windows-amd64\`, with:
 
 | File | What it is |
 |---|---|
@@ -91,7 +91,7 @@ The log is also written to `hydranos.log` beside the config, unless the environm
 
 **Do this in order:**
 
-1. **Create the admin account first.** Open `http://127.0.0.1:8199` on this PC and follow *First run* on [[Installation and First Run|Installation-and-First-Run]]. Until the account exists, any caller on your local network (a loopback, private or link-local address) who can reach port 8199 can create it; a public address gets 403 (see [[Security and Access|Security-and-Access]]). Connections from this PC to `127.0.0.1` are not filtered by Windows Firewall (Windows behaviour, not tested by the maintainer), so you do not need to answer the firewall prompt to do this.
+1. **Create the admin account first.** Open `http://127.0.0.1:8199` on this PC and follow *First run* on [[Installation and First Run|Installation-and-First-Run]]. Until the account exists, any caller on your local network (a loopback, private or link-local address) who can reach port 8199 and has the setup code from `hydranos.log` can create it; a public address gets 403 (see [[Security and Access|Security-and-Access]]). Connections from this PC to `127.0.0.1` are not filtered by Windows Firewall (Windows behaviour, not tested by the maintainer), so you do not need to answer the firewall prompt to do this.
 2. **Then answer the Windows Firewall prompt.** It appears in the first seconds, when Hydranos opens port 8199 on all interfaces, then the engines' ports. Tick **Private networks** only and click **Allow**. Do not click **Cancel**: Windows may then record a *block* rule for `hydranos.exe`, and a block rule wins over any allow rule you add later (Windows behaviour, not tested by the maintainer; remove it in *Windows Defender Firewall with Advanced Security* › **Inbound Rules**).
 
 Hydranos listens on port 8199 (TCP) for the web UI and APIs, and on 16171 (race) and 16172 (hoard), TCP and UDP, for peers; the full list is on [[Installation and First Run|Installation-and-First-Run]]. To create the rules yourself, open an elevated PowerShell (Start menu, type `PowerShell`, right-click › **Run as administrator**) and run, for the peer ports only:
@@ -217,7 +217,7 @@ Only use `seed_mode=true` when you know the data is complete and in place; other
 ```
 "C:\Hydranos\hydranos-update.exe" --dir "C:\Hydranos" --check
 "C:\Hydranos\hydranos-update.exe" --dir "C:\Hydranos"
-"C:\Hydranos\hydranos-update.exe" --dir "C:\Hydranos" --tag v4.4.0
+"C:\Hydranos\hydranos-update.exe" --dir "C:\Hydranos" --tag v4.14.0
 ```
 
 Its options: `--check`, `--dir <folder>`, `--tag <vX.Y.Z>`, `--yes` and, since 4.4, `--config <file>` (default: `default.toml` in `--dir`). The updater reads that config to send its own requests (GitHub API, the zip) the way the daemon sends its own: `[daemon] egress`, the kill switch and the network mode (see [[VPN and Egress|VPN-and-Egress]]). When that route is not the direct one, or the kill switch is armed, it prints `network: …` first. A missing file means the default route; a file that is not valid TOML stops the updater. The tray never passes `--config`: if your config is not beside `hydranos.exe`, run the updater by hand with `--config`.

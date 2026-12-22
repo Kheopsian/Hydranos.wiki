@@ -2,7 +2,7 @@
 
 # Nodes and Multiple Machines
 
-*Applies to Hydranos 4.4.*
+*Written for Hydranos 4.4, with the main changes up to 4.14 added.*
 
 This page is for you if you run Hydranos on more than one machine and want to see and move torrents between them from one web UI. It covers adding a machine (enrol or declare), what the enrolment script does to it, and which actions work on torrents of another machine. Whether you need several machines at all: [[Deployment Topologies|Deployment-Topologies]].
 
@@ -22,7 +22,7 @@ There are two ways to add a node:
 | | **+ Enrol a machine** | **+ Declare an existing one** |
 |---|---|---|
 | Use it for | a fresh Linux machine with nothing installed | an instance that is already running (any OS, including Windows) |
-| What you type | one `curl … \| sh` command, on the new machine | name, URL and the node's API key, on the controller |
+| What you type | one `curl …` command, on the new machine | name, URL and the node's API key, on the controller |
 | Who installs Hydranos | the script (Docker, a binary with a system unit, or a binary in one user's home) | you, beforehand ([Docker](Docker-Install), [Linux](Bare-Metal-Install), [Windows](Windows-Install)) |
 | Does the controller test the node first | no | yes, it refuses a node that does not answer |
 
@@ -31,12 +31,13 @@ There are two ways to add a node:
 On the controller, open the **Nodes** tab and click **+ Enrol a machine**. The controller creates a one-time token and shows a command like this:
 
 ```sh
-curl -fsSL http://192.0.2.10:8199/install.sh | sh -s -- --register-to http://192.0.2.10:8199 --token 0123456789abcdef0123456789abcdef
+curl -fsSL http://192.0.2.10:8199/install.sh -o hydranos-enrol.sh && echo '<sha256>  hydranos-enrol.sh' | sha256sum -c - && HYDRANOS_VERSION_PIN=v4.14.0 HYDRANOS_ENROL_TOKEN=0123456789abcdef0123456789abcdef sh hydranos-enrol.sh --register-to http://192.0.2.10:8199
 ```
 
 - The token is 32 hex characters, valid for **30 minutes** and usable **once**. The duration is fixed in the code and cannot be changed.
-- The address in the command is the one **your browser** used to reach the controller (HTTP `Host` header). If that is `localhost` or a name the new machine cannot resolve, open the UI by an address it can reach and click again.
-- The command always uses `http://`, even behind an HTTPS reverse proxy: the token and the node's new API key travel unencrypted.
+- The command downloads the script, checks that nobody changed it on the way, then runs it. It installs the same version as the controller.
+- The address in the command is `[daemon] public_url` if you set it, otherwise the one **your browser** used to reach the controller. If that is `localhost` or a name the new machine cannot resolve, set `public_url`, or open the UI by an address it can reach and click again.
+- The node makes its own certificate and answers over HTTPS. The script needs `openssl` for that. It prints the certificate's fingerprint: check that the **Nodes** tab shows the same one, above all if the controller's address starts with `http://`, because the token then travels unencrypted.
 - **Copy** copies the command; **Close** hides the card (the token stays valid).
 
 ### Read this before you pipe the script to `sh`
@@ -51,9 +52,9 @@ The script is the file `install.sh` from the repository root, built into the bin
 
 The Docker mode writes to `/opt/hydranos` by default: run it as root, or pass a `--dir` you can write. Here is what the script does:
 
-1. It reads its options: `--register-to` and `--token` (both required), `--name` (default: the output of `hostname -s`), `--port` (default `8199`), `--dir` (see step 4), `--container` (Docker only, default `hydranos`), `--image` (Docker only, see step 5), `--user` (force the user mode). Any other option stops it with exit code 2.
+1. It reads its options: `--register-to` and `--token` (both required; the token can also come from `HYDRANOS_ENROL_TOKEN`, as in the command above), `--name` (default: the output of `hostname -s`), `--port` (default `8199`), `--dir` (see step 4), `--container` (Docker only, default `hydranos`), `--image` (Docker only, see step 5), `--user` (force the user mode). Any other option stops it with exit code 2.
 2. It finds the address the controller will use to reach this machine: the source address of `ip route get <controller>`. If that fails, it stops.
-3. It picks the release to install: the controller's own version, read from the controller's `/health` (tag `v<version>`), so a node runs the same release as its controller even when enrolled months later. The environment variable `HYDRANOS_VERSION_PIN` overrides it with a tag such as `v4.4.0` (`curl … | HYDRANOS_VERSION_PIN=v4.4.0 sh -s -- …`). If neither gives a version, Docker uses the image `:latest` and the binary modes ask GitHub for the latest release.
+3. It picks the release to install: the controller's own version, named in the command, so a node runs the same release as its controller even when enrolled months later. The environment variable `HYDRANOS_VERSION_PIN` holds that tag. A release older than the one already installed is refused unless you add `--force`. If neither gives a version, Docker uses the image `:latest` and the binary modes ask GitHub for the latest release.
 4. It creates the config and data folders:
 
    | Mode | Config file | Data folder | `data_dir` written in the file |
@@ -95,9 +96,9 @@ The Docker mode writes to `/opt/hydranos` by default: run it as root, or pass a 
 7. **User mode**. It installs the same tarball's binary in `$HOME/.local/bin/hydranos`, then:
    - if `systemctl --user` works in this login, it writes `$XDG_CONFIG_HOME/systemd/user/hydranos.service` (default `$HOME/.config/systemd/user`; `Restart=always`, `TimeoutStopSec=150`; no `LimitNOFILE`, the unit raises the open-file limit to the account's maximum instead), enables and restarts it. It then tries `loginctl enable-linger` for the account. If lingering stays off, it warns `lingering is off for <user>: the node stops when you log out and stays down after a reboot.` and asks you to have the host run `loginctl enable-linger <user>`;
    - otherwise (no user manager, for example an `ssh` login without `pam_systemd`), it starts Hydranos with `nohup`, writes its PID to `<data>/hydranos.pid`, and prints the command to start it again: **nothing restarts it after a crash or a reboot**. A re-run stops the previous process (same binary only) and waits up to 150 s for it.
-8. It polls `http://127.0.0.1:<port>/health` up to 60 times, one second apart, each try allowed 2 s: between about 1 and 3 minutes. A try counts only when `/health` answers and no longer says `"status": "starting"` (the port opens while the catalogue still loads). If the node never gets there, it exits without registering and names where the logs are.
-9. It posts `{token, name, url, api_key}` to the controller's `/api/nodes/register`, with `url` = `http://<address from step 2>:<port>`.
-10. If registration fails, it prints the URL and the API key so you can add the node by hand with **+ Declare an existing one**, and exits with an error. The node stays installed and running.
+8. It polls the node's own `/health` over HTTPS up to 60 times, one second apart, each try allowed 2 s: between about 1 and 3 minutes. A try counts only when `/health` answers and no longer says `"status": "starting"` (the port opens while the catalogue still loads). If the node never gets there, it exits without registering and names where the logs are.
+9. It posts `{token, name, url, api_key, fingerprint}` to the controller's `/api/nodes/register`, with `url` = `https://<address from step 2>:<port>`.
+10. If registration fails, it prints the reason, the node's URL, its certificate fingerprint and the config file that holds its key, then exits with an error. The node stays installed and running. Fix the reason and run the command again with a new token.
 
 A name that is already declared on the controller is refused (HTTP 409) **before** the token is spent, with `a node named <name> already exists; the token is still valid, try --name`: run the same command again with `--name <another name>`.
 
@@ -158,7 +159,7 @@ Use **+ Declare an existing one** for an instance already installed: Docker, Win
 1. On the node, find its API key (Config › **Advanced settings (default.toml)** › General › `api_key`, or `[daemon] api_key` in its `default.toml`). See [[Security and Access|Security-and-Access]].
 2. On the controller, Nodes tab, **+ Declare an existing one**, then fill in:
    - **Name**: no `/` or `..` (see *Node names* above).
-   - **URL**: the node's origin, as other machines reach it, for example `http://198.51.100.5:8199`. A trailing `/` is removed.
+   - **URL**: the node's origin, as other machines reach it, for example `https://198.51.100.5:8199`. A trailing `/` is removed.
    - **API key** (*the remote's own*): the node's key, not the controller's.
 3. Click **Test**. It probes the node without saving anything. On success it shows `Hydranos <version>, <engines>, <n> torrents`. On failure it shows the reason (see the status table below).
 4. Click **Add**. The controller probes again and refuses (HTTP 400) if:
@@ -168,7 +169,23 @@ Use **+ Declare an existing one** for an instance already installed: Docker, Win
 
 **Add** with a name that already exists still **replaces** its URL and key, without asking. To change a node, use **Edit** on its row instead (see below).
 
-An `https://` URL is accepted (for a node behind a reverse proxy). This has not been tested for 4.4, and a handoff to such a node may not reach it (see *Handoff* below).
+**Plain HTTP is refused outside trusted networks.** Since 4.14, a node on `http://` is only accepted on a WireGuard network Hydranos manages, or on a network you list yourself. A node declared before the update stays in the list, with the reason it is not used. You have two ways out:
+
+- give the node a certificate and declare its `https://` address;
+- if the network is really yours (a LAN, Tailscale, your own WireGuard), list it on the controller and restart:
+
+  ```toml
+  [daemon]
+  node_trusted_networks = ["192.0.2.0/24"]
+  ```
+
+A certificate signed by a public authority needs nothing else. For one the node made itself, the controller has to know its fingerprint, which goes through the API, also when the certificate changes:
+
+```sh
+curl -X PATCH http://127.0.0.1:8199/api/nodes/seedboxde \
+  -H "X-Api-Key: YOUR_API_KEY" -H "Content-Type: application/json" \
+  -d '{"url": "https://198.51.100.5:8199", "fingerprint": "<SHA-256 of the certificate>"}'
+```
 
 ## The Nodes tab
 
@@ -352,7 +369,7 @@ These stay per instance, even with nodes declared:
 
 - The controller holds **every node's API key**, in plain text in its store. Anyone with the controller's API key or UI login can act on every node, and **Open** hands a node's key to any browser logged in to the controller. The enrolment card says the controller "never holds a credential" for the node: that is not true in 4.4. What is true: the controller never gets a shell or SSH access to the node. If the controller's key or store leaks, rotate every node's key with **Rotate key**, and the controller's own key ([[Security and Access|Security-and-Access]]).
 - `/install.sh` and `/api/nodes/register` need no API key; register accepts only a valid, unexpired, unused token (expired tokens stay in the store, harmlessly).
-- Enrolment and node calls use plain HTTP by default. Keep nodes on a private network or a VPN between your machines. For HTTPS, put the node behind a reverse proxy and declare it with its `https://` URL (see the handoff caveat above). See [[Security and Access|Security-and-Access]].
+- Since 4.14 an enrolled node answers over HTTPS with its own certificate, and a node on plain HTTP is refused outside trusted networks (see *Plain HTTP is refused* above). See [[Security and Access|Security-and-Access]].
 - Each node exposes its own API on port 8199 (`api_host = "0.0.0.0"` with the enrolment script). Firewall it like any other instance.
 
 ## See also

@@ -48,10 +48,8 @@ Il vous faut deux choses : l'URL `http://<host>:8199/mcp` et la **clé API** de 
 |---|---|
 | En-tête `Authorization: Bearer` (ce qu'envoient les clients MCP) | `Authorization: Bearer YOUR_API_KEY` |
 | En-tête `X-Api-Key` | `X-Api-Key: YOUR_API_KEY` |
-| Paramètre de requête `apikey`, pour les clients qui ne peuvent pas définir d'en-têtes | `http://192.0.2.10:8199/mcp?apikey=YOUR_API_KEY` |
-| Le cookie `SID` posé par la connexion au shim qBittorrent (`POST /api/v2/auth/login`) | inutile pour un client MCP ; l'interface web elle-même n'utilise aucun cookie |
 
-Une clé absente ou erronée reçoit `401` avec `WWW-Authenticate: Bearer` et `{"error": "Invalid or missing API key"}`. Si `api_key` est vide, personne n'entre. La forme en paramètre de requête met la clé dans les URL, qui finissent dans les journaux du proxy : utilisez un en-tête quand votre client le permet.
+Une clé absente ou erronée reçoit `401` avec `WWW-Authenticate: Bearer` et `{"error": "Invalid or missing API key"}`. Si `api_key` est vide, personne n'entre. Pour un client qui ne peut pas définir d'en-têtes, `api_key_in_query = true` sous `[daemon]` autorise `/mcp?apikey=YOUR_API_KEY`, mais la clé finit alors dans les journaux du proxy. Le cookie de session n'ouvre plus `/mcp`.
 
 ### Configuration générique d'un client (HTTP)
 

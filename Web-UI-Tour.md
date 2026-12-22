@@ -146,7 +146,7 @@ On the **Info** tab:
 - **General**: state, progress, size, downloaded, uploaded, ratio, **Save Path**, **Info Hash**.
 - **Speed & Connections**: rates, **Speed limits** (`↑ … · ↓ …`: the torrent's own cap, `… (engine)` when the engine's cap is the tighter one, or `unlimited`), **Share limits** (`ratio … · seeding … min · inactive … min`, `none` for a field with no limit, `(engine)` where the value comes from the engine, then `→` the action, such as `stop`, when a limit is set), averages, connected peers and seeds, pieces and piece size, added, **Seeding Time** (the race panel also shows swarm seeds/leechers).
 - **Connected Peers**: a **Pieces** map and the peer table (**IP**, **Client**, **Progress**, **Down**, **Up**, **Downloaded**, **Uploaded**, **Flags**), which scrolls inside its card. Each row has a **Ban** button: the address is disconnected now and refused from then on. Bans are listed and removed in **Config** › **IP filter** (see [[Networking|Networking-Modes]]).
-- **Trackers**: a line **Announced as** / **Next announce** with the peer id this engine announces, then the table **Tracker / Status / Last / Next / Scrape** and the **Edit trackers** button. The editor takes one URL per line, a blank line starting a new tier. See [[Trackers and Announces|Trackers-and-Announces]].
+- **Trackers**: a line **Announced as** / **Next announce** with the peer id this torrent announces, then the table **Tracker / Status / Last / Next / Scrape** and the **Edit trackers** button. The editor takes one URL per line, a blank line starting a new tier. See [[Trackers and Announces|Trackers-and-Announces]].
 
 On the hoard panel, a torrent whose data cannot be read shows the box *This torrent cannot read its data* with the advice to restore the files and recheck.
 
@@ -169,7 +169,7 @@ Only French is substantially translated. The other five languages cover a few sc
 ## Signing in and out
 
 - **Starting**: while the daemon restores its state, the page shows a startup screen with the phase (**Restoring state…**, **Connecting to the network…**, **Opening the database…**, **Starting…**) and a `{restored} / {total} torrents` counter; it gives way to the UI by itself.
-- **First run**: the **Welcome to Hydranos** screen asks for a language, a username (prefilled `admin`) and a password of at least 8 characters, then **Create account**. Details and the local-network restriction: [[Installation and First Run|Installation-and-First-Run]] and [[Security and Access|Security-and-Access]].
+- **First run**: the **Welcome to Hydranos** screen asks for a language, a username (prefilled `admin`) a password of at least 8 characters and the setup code from the log, then **Create account**. Details and the local-network restriction: [[Installation and First Run|Installation-and-First-Run]] and [[Security and Access|Security-and-Access]].
 - **Later**: the **Hydranos login** dialog (**Sign in**). It trades your username and password for the instance's **API key**, which the browser keeps in `localStorage` (`hydra_api_key`) and sends with every request. The same key opens the REST API, the qBittorrent shim and the MCP server.
 - If any request answers 401 (for example after the key was changed), the login dialog comes back with *Session invalid, please sign in again.*
 - **Open** on the **Nodes** tab logs you into another node by passing its key in the address fragment (`#key=…`); the page stores it and removes it from the address bar.

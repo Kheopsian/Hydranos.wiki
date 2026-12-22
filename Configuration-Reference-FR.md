@@ -116,8 +116,6 @@ Hydranos lit `default.toml` **une seule fois, au démarrage**. Ensuite, le fichi
 
 À part **Réseau** et **Import**, un sous-onglet n'apparaît que si l'une de ses sections existe dans le fichier. `listen_port`, `bind_interface`, `enable_ipv6`, `allow_direct` et les clés de proxy et d'annonce de `[race]`/`[hoard]` sont masquées dans **Session Race** et **Session Hoard** : c'est le sous-onglet **Réseau** qui les gère. Les clés `gluetun_*` et `wireguard_*` ne sont pas masquées : le sous-onglet Réseau les écrit, mais elles restent affichées (et modifiables) dans les deux sous-onglets. Ce masquage ne vaut que pour `[race]`/`[hoard]` : `[daemon] egress`, `bind_interface`, `kill_switch` apparaissent sous **Général**, et `[proxy]` sous **Other** (avec une description héritée de la 3.x, « utilisé par l'orchestrateur (IP publique et test de débit) » (used by the orchestrator (public IP + speedtest)) ; la section est le proxy propre du démon). Chaque clé et section de la liste d'avertissements de démarrage ci-dessous est masquée. Les clés de premier niveau (`auto_port_forward`) et les blocs de moteur ne sont jamais affichés ; les blocs de moteur se gèrent depuis **Nodes** › **This node** › **+ Add an engine**.
 
-> **Bug connu en 4.4 :** l'éditeur masque aussi `[vpn_speedtest] iperf3_port`, `interval_secs` et `duration_secs`, que la 4.4 lit. Modifiez-les à la main dans `default.toml` : [[Config : démon, auth & global|Configuration-Global-FR]].
-
 Comment **Enregistrer les réglages** (Save settings) écrit le fichier :
 
 ```mermaid

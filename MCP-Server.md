@@ -48,10 +48,8 @@ You need two things: the URL `http://<host>:8199/mcp` and the instance's **API k
 |---|---|
 | `Authorization: Bearer` header (what MCP clients send) | `Authorization: Bearer YOUR_API_KEY` |
 | `X-Api-Key` header | `X-Api-Key: YOUR_API_KEY` |
-| `apikey` query parameter, for clients that cannot set headers | `http://192.0.2.10:8199/mcp?apikey=YOUR_API_KEY` |
-| The `SID` cookie set by the qBittorrent shim login (`POST /api/v2/auth/login`) | not useful for an MCP client; the web UI itself uses no cookie |
 
-A missing or wrong key gets `401` with `WWW-Authenticate: Bearer` and `{"error": "Invalid or missing API key"}`. If `api_key` is empty, nobody is let in. The query-parameter form puts the key in URLs, which end up in proxy logs: use a header when your client can.
+A missing or wrong key gets `401` with `WWW-Authenticate: Bearer` and `{"error": "Invalid or missing API key"}`. If `api_key` is empty, nobody is let in. For a client that cannot set headers, `api_key_in_query = true` under `[daemon]` allows `/mcp?apikey=YOUR_API_KEY`, but the key then ends up in proxy logs. The session cookie no longer opens `/mcp`.
 
 ### Generic client configuration (HTTP)
 

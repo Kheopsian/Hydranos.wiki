@@ -215,8 +215,6 @@ Off by default, and best left off. With `choking = true`, each seeding torrent s
 
 > **Not implemented in 4.4:** no queue positions — the priority calls answer 409, and a **Start** over the ceiling is stopped again within 30 s — use **Force download** (`setForceStart` over the shim), a larger `active_downloads` or `dont_count_slow_torrents`.
 
-> **Known bug in 4.4:** the **Advanced settings** editor shows wrong hints for hoard: `max_connections` *default: 8000* (the template has 12000, absent is 0 = no cap), `max_uploads_per_torrent` *default: 20* (the template has -1, absent is 0 = 4 slots) and `inactivity_timeout` *default: 90* (the template has 20, and the key does nothing) — trust the tables on this page.
-
 > **Accepted but ignored in 4.4:** `inactivity_timeout` (in the template, `20` for both engines) is read by nothing and not named at startup; its editor hint "Seconds before an idle peer is considered inactive." describes nothing — the peer idle timeout is `peer_timeout` (absent or `0` = 300 s, under 120 raised to 120, live).
 
 The qBittorrent importer brings neither speed limits nor share limits over ([[Migrating from qBittorrent|Migrating-from-qBittorrent]]).

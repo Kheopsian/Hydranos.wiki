@@ -267,20 +267,20 @@ Procedure:
 
 If `hydra.db` cannot be opened, or its `torrents` table lacks columns, Hydranos logs `the store could not be opened: <why> -- starting in rescue mode` at ERROR and serves a minimal surface on the listener already open, so on your `api_host` and `api_port` (default `0.0.0.0:8199`). The web UI is **not** served: `http://<host>:8199/` answers the text `hydra: the store could not be opened` (a startup screen still open in a browser reloads into it). The engines were started before the store was opened and keep running ([[Architecture]]).
 
-Rescue mode asks for no API key: anyone who reaches the port can run the conversion and the restart. Keep the port reachable only from trusted hosts, as for the normal UI.
+Since 4.6, the repair and the restart need the API key of `default.toml` in the `X-Api-Key` header. The other routes answer without it.
 
-| Route (no API key needed) | Does |
+| Route | Does |
 |---|---|
 | `GET /health` | answers `ok` |
-| `GET /api/store/repair` (same as `GET /api/setup`) | diagnosis: `needed`, `targets` (path), `on_network`, `in_wal`, `hot_wal` |
-| `POST /api/store/repair` | the conversion below, only when `needed` is true |
-| `POST /api/settings/restart` | exit with code 75 after 300 ms (Windows: starts its successor first); no resume flush |
+| `GET /api/store/repair` (same as `GET /api/setup`) | diagnosis: `needed`, `targets`, `on_network`, `in_wal`, `hot_wal` |
+| `POST /api/store/repair` (API key) | the conversion below, only when `needed` is true |
+| `POST /api/settings/restart` (API key) | exit with code 75 after 300 ms (Windows: starts its successor first); no resume flush |
 
-The web UI contains a **Hydranos cannot open its database** screen with a **Back up and convert** button, but in 4.4 it never appears: rescue mode does not serve the UI, and the normal API always reports no repair needed. Use the routes directly:
+The web UI contains a **Hydranos cannot open its database** screen with a **Back up and convert** button, but rescue mode does not serve the UI itself, so you may only see it in a page that was already open. The routes always work:
 
 ```sh
 curl http://127.0.0.1:8199/api/store/repair
-curl -X POST http://127.0.0.1:8199/api/store/repair
+curl -X POST -H "X-Api-Key: YOUR_API_KEY" http://127.0.0.1:8199/api/store/repair
 ```
 
 The only repair is for **a store in WAL mode on a network filesystem** (`needed` = `on_network` and `in_wal`). On Linux "network" means NFS, SMB/CIFS or **FUSE** (mergerfs, Unraid `/mnt/user`); on Windows a UNC path or a mapped network drive. It typically happens when a store created on a local disk is moved to a share.
@@ -307,7 +307,7 @@ In rescue mode a SIGTERM (or Ctrl+C) still stops the HTTP server gracefully and 
 
 ## Updating
 
-Read the release notes first in the [changelog](https://github.com/Kheopsian/Hydranos/blob/v4.4.0/CHANGELOG.md). The **Changelog** tab (and `/changelog.md`) shows the changelog compiled into the version you are running, so it does not list the new release. Take a backup (stopped copy) before every update: it is also your way back.
+Read the release notes first in the [changelog](https://github.com/Kheopsian/Hydranos/blob/main/CHANGELOG.md). The **Changelog** tab (and `/changelog.md`) shows the changelog compiled into the version you are running, so it does not list the new release. Take a backup (stopped copy) before every update: it is also your way back.
 
 ### Docker
 
@@ -315,7 +315,7 @@ Pin a version tag and change it to update:
 
 ```sh
 cd /srv/hydranos
-# edit your compose file: image: ghcr.io/kheopsian/hydranos:v4.4.1 → the new tag
+# edit your compose file: image: ghcr.io/kheopsian/hydranos:v4.14.0 → the new tag
 docker compose pull
 docker compose up -d
 ```
@@ -371,15 +371,15 @@ The **Personalisation** card on the same tab has a button with the same label, *
 
 ## Lost admin password
 
-Signed in, change it under Config › **Account** › **Change password** (8 characters minimum; applies at once). Locked out, set a new one on the host with `hydranos reset-password <password> [path/to/default.toml]`, then restart:
+Signed in, change it under Config › **Account** › **Change password** (8 characters minimum; applies at once). Locked out, set a new one on the host with `hydranos reset-password`, which asks for it, then restart:
 
 ```sh
 # Docker (config at /config/default.toml inside the container; pass the path if you changed HYDRANOS_CONFIG_DIR)
-docker exec hydranos hydranos reset-password 'new-password-here'
+docker exec -it hydranos hydranos reset-password
 docker restart hydranos
 
 # Linux, packaged layout
-sudo /opt/hydranos/hydranos reset-password 'new-password-here' /etc/hydranos/default.toml
+sudo /opt/hydranos/hydranos reset-password - /etc/hydranos/default.toml
 sudo systemctl restart hydranos
 ```
 

@@ -201,7 +201,7 @@ Not configurable: the 30-second worker tick, 4 parallel fetches, 30-second timeo
 
 ## API
 
-All routes need the API key (`X-Api-Key` header or `apikey` parameter) or a logged-in session, like the rest of the API ([[Security and Access|Security-and-Access]]).
+All routes need the API key (`X-Api-Key` header) or a logged-in session, like the rest of the API ([[Security and Access|Security-and-Access]]).
 
 ### Native routes
 

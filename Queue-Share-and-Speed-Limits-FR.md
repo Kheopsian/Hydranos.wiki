@@ -215,8 +215,6 @@ Désactivé par défaut, et mieux vaut le laisser ainsi. Avec `choking = true`, 
 
 > **Non implémenté en 4.4 :** pas de positions dans la file — les appels de priorité répondent 409, et un **Démarrer** au-delà du plafond est de nouveau arrêté dans les 30 s — utilisez **Forcer le téléchargement** (`setForceStart` via le shim), un `active_downloads` plus grand ou `dont_count_slow_torrents`.
 
-> **Bug connu en 4.4 :** l'éditeur **Paramètres avancés** affiche de mauvaises indications pour hoard : `max_connections` *default: 8000* (le modèle a 12000, absente vaut 0 = aucun plafond), `max_uploads_per_torrent` *default: 20* (le modèle a -1, absente vaut 0 = 4 emplacements) et `inactivity_timeout` *default: 90* (le modèle a 20, et la clé ne fait rien) — fiez-vous aux tableaux de cette page.
-
 > **Accepté mais ignoré en 4.4 :** `inactivity_timeout` (dans le modèle, `20` pour les deux moteurs) n'est lue par rien et n'est pas nommée au démarrage ; son indication dans l'éditeur, « Secondes avant qu'un pair au repos soit considéré comme inactif. » (Seconds before an idle peer is considered inactive.), ne décrit rien — le délai d'inactivité d'un pair est `peer_timeout` (absente ou `0` = 300 s, sous 120 relevée à 120, à chaud).
 
 L'importeur qBittorrent ne reprend ni les limites de débit ni les limites de partage ([[Migrer depuis qBittorrent|Migrating-from-qBittorrent-FR]]).

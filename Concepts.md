@@ -10,7 +10,7 @@ This page is the ten-minute mental model of Hydranos for someone who has never r
 
 An **instance** is one running `hydranos` process with its config file and its store. Everything happens inside that one process: the web UI, the APIs and every BitTorrent session. There is no separate engine process to start or supervise.
 
-An **engine** is one BitTorrent session inside the process. Each engine has its own listen port (TCP, and uTP on the same port number), its own outgoing connections, its own DHT node (on unless `enable_dht = false`), its own announce scheduler, its own peer id and its own resume state. Its name is the **engine id**. Each engine also has its own **way out**: everything it sends (peer connections, announces, DHT, LSD) leaves by its interface, its managed WireGuard tunnel or its proxy, so two engines on two tunnels are two separate identities in the swarm (see [[VPN and Egress|VPN-and-Egress]]).
+An **engine** is one BitTorrent session inside the process. Each engine has its own listen port (TCP, and uTP on the same port number), its own outgoing connections, its own DHT node (on unless `enable_dht = false`), its own announce scheduler and its own resume state. Its name is the **engine id**. Each engine also has its own **way out**: everything it sends (peer connections, announces, DHT, LSD) leaves by its interface, its managed WireGuard tunnel or its proxy, so two engines on two tunnels show two different addresses to the swarm (see [[VPN and Egress|VPN-and-Egress]]).
 
 - Every instance always has two engines, `race` and `hoard`, even if the config file has no `[race]` or `[hoard]` section.
 - You can add **extra engines** (for example `vpn1`) with `engine` blocks in the config file (TOML array of tables, see [[Configuration: Engines and Race Drain|Configuration-Engines]]) or Nodes › **This node** › **+ Add an engine**. Engines are built at boot, so a new engine only starts after a restart.
@@ -177,7 +177,7 @@ One name per concept; every page of this wiki uses the **Term** column. "UI labe
 | announce | a request to a tracker | **Reannounce** (context menu) | `/api/torrents/:info_hash/reannounce` |
 | scrape | seeder and leecher counts asked of a tracker for torrents not announced yet; starts and stops nothing ([Trackers and Announces](Trackers-and-Announces)) | column **Scrape** | BEP 48 (HTTP), BEP 15 (UDP) |
 | tier | group of tracker URLs tried together; a blank line separates tiers in the editor | **Edit trackers** | announce-list |
-| peer id | the 20-byte id sent to trackers and peers (`-HY`, the version, `-`, then 12 random characters), one per engine, drawn at every start; announces and handshakes carry the engine's own | **Announced as**, **Next announce** (detail panel) | — |
+| peer id | the 20-byte id sent to trackers and peers (`-HY`, the version, `-`, then 12 random characters). Since 4.14 each torrent has its own and keeps it across restarts and engine moves | **Announced as**, **Next announce** (detail panel) | — |
 | recheck | hash-check of the data on disk | **Recheck** | `verify` routes, qBit `recheck` |
 | seed mode | add that trusts the data on disk without hashing | **Skip the hash check, the data is already on disk** (Add tab); the import wizard applies it to complete torrents | `seed_mode`, `skip_checking` |
 | stop / start | your stop intent, kept across restarts | **Stop** / **Start** | qBit `stop`/`pause`, `start`/`resume` |
@@ -225,7 +225,7 @@ One name per concept; every page of this wiki uses the **Term** column. "UI labe
 | managed WireGuard tunnel | a tunnel `wg-<engine>` Hydranos brings up itself from a provider `.conf`, one per engine ([Managed WireGuard](Managed-WireGuard)) | mode **WireGuard, managed by Hydranos**, **Way out** | `wg-<engine>`, `<data_dir>/wireguard` |
 | kill switch | keeps an engine with no way out of its own off the network instead of letting it use the default route; armed by default in every mode but Direct ([VPN and Egress](VPN-and-Egress)) | card **Kill switch and the daemon's own requests** | `[daemon] kill_switch`, `allow_direct` |
 | egress (daemon) | the route of the daemon's own requests (lists, update check, webhooks, `.torrent` URLs) | **External requests of the daemon** | `[daemon] egress`, `/api/network/egress` |
-| dial queue | the queue that opens an engine's outgoing peer connections; one per engine, with its own binding and peer id | — | — |
+| dial queue | the queue that opens an engine's outgoing peer connections; one per engine, with its own binding | — | — |
 | LSD | local peer discovery (BEP 14) on the engine's network | — | `enable_lsd` |
 | exit IP | public address seen from outside | **Exit IP** | `/api/public-ip`, `/api/network/engines` |
 | port forwarding | automatic NAT-PMP / UPnP mapping, or the port a managed tunnel or gluetun grants | — | `auto_port_forward`, `/api/port-forward` |

@@ -6,7 +6,7 @@
 
 For scripting Hydranos: every native API route (`/api/*`) in 4.4, which work, which are stubs, which were removed, `curl` examples. The qBittorrent-compatible API (`/api/v2/*`) is documented on [[qBittorrent Shim and Automation|qBittorrent-Shim-and-Automation]], and the MCP endpoint on [[MCP Server|MCP-Server]].
 
-This page is the map. Full request and answer bodies are in the repository's [`docs/API.md`](https://github.com/Kheopsian/Hydranos/blob/v4.4.0/docs/API.md); the pages linked from each section explain what the settings do.
+This page is the map. Full request and answer bodies are in the repository's [`docs/API.md`](https://github.com/Kheopsian/Hydranos/blob/main/docs/API.md); the pages linked from each section explain what the settings do.
 
 ## Basics
 
@@ -28,8 +28,8 @@ There is one credential, the **API key** (`[daemon] api_key`, 48 hex characters,
 | How the key travels | Example | Notes |
 |---|---|---|
 | `X-Api-Key` header | `-H "X-Api-Key: $KEY"` | The normal way. |
-| `apikey` query parameter | `"$HY/api/status?apikey=$KEY"` | For clients that cannot set headers. Lands in proxy logs. |
-| `SID` session cookie | from `POST /api/v2/auth/login` | Form `username` + `password` (admin password or API key). Unlocks the **whole** native API. Expires after 3600 s idle; lost on restart. |
+| `apikey` query parameter | `"$HY/api/status?apikey=$KEY"` | Refused since 4.6 unless `[daemon] api_key_in_query = true`. Lands in proxy logs. |
+| `SID` session cookie | from `POST /api/v2/auth/login` | Form `username` + `password` (admin password or API key). Unlocks the **whole** native API, but not `/mcp`. Expires after 3600 s idle or 7 days; lost on restart. |
 | `Authorization: Bearer` | `-H "Authorization: Bearer $KEY"` | Accepted by `/mcp` **only**. |
 
 `POST /api/login` (JSON `{"username","password"}`) does **not** set a cookie: it returns `{"api_key": "..."}`, which the web UI then sends as `X-Api-Key`. An empty `api_key` in the config refuses every caller.
@@ -43,9 +43,11 @@ There is one credential, the **API key** (`[daemon] api_key`, 48 hex characters,
 | `/api/v2/*` (qBittorrent shim) | `403` | plain text `Forbidden.` (Sonarr and Radarr expect 403 before login) |
 | `/mcp` | `401` | JSON as above + header `WWW-Authenticate: Bearer` |
 | `POST /api/nodes/register` | `401` | `{"error":"enrolment token unknown, already used, or expired"}` |
-| `POST /api/setup` | `409` once an admin exists; `403` if the socket peer is not on loopback or a private network, or if a private peer (a reverse proxy) names a public client in `X-Forwarded-For` | JSON |
+| `POST /api/setup` | `409` once an admin exists; `403` if the socket peer is not on loopback or a private network, or if a private peer (a reverse proxy) names a public client in `X-Forwarded-For`, or if the setup code from the log is wrong or missing | JSON |
+| any route | `403` | `{"error":"host not allowed: …"}`: the request used a host name that is not in `[daemon] allowed_hosts` ([Security and Access](Security-and-Access)) |
+| `POST /api/login` | `429` + `Retry-After` | too many failed logins from this address |
 
-**Public routes** (no key): `/health`, `/metrics`, `/`, `/static/*`, `/changelog.md`, `/install.sh`, `GET|POST /api/setup`, `POST /api/login`, `GET /api/startup`, `POST /api/v2/auth/login`, `POST /api/v2/auth/logout`, `POST /api/nodes/register` (enrolment token instead of the key), and `POST /api/auth/api-key/confirm` (the pending key of a rotation instead of the current key, see *Nodes*).
+**Public routes** (no key): `/health` (status and version only), `/`, `/static/*`, `/changelog.md`, `/install.sh`, `GET|POST /api/setup`, `POST /api/login`, `GET /api/startup`, `POST /api/v2/auth/login`, `POST /api/v2/auth/logout`, `POST /api/nodes/register` (enrolment token instead of the key), and `POST /api/auth/api-key/confirm` (the pending key of a rotation instead of the current key, see *Nodes*).
 
 ### While Hydranos starts
 
@@ -183,8 +185,6 @@ What the queue, share limits and speed limits do: [[Queue, Share and Speed Limit
 
 **Paging parameters** of `.../page`: `offset` (default 0), `limit` (default 500, clamped to 1–5000), `sort` (a row field, default `added_time`), `order=asc` (default descending), `facets=1` (adds category/tag/tracker counts), `fields=hash` (hashes only). Filters: `search` (words ANDed, or a hex hash prefix of 6+ characters), `category`, `tag`, `tracker`, `error_class` and their `_not` variants (comma-separated lists, `__none__` = without one), `state` (a row state such as `seeding`, or `__active__`, `__error__`, `__tracker_err__`, `__pinned__`). The answer is `{"total","filtered","offset","limit","rows","facets"}`. A page also merges the other local engines of the same role and the rows of declared nodes. Since 4.4 the same filters also apply to the whole-list routes `GET /api/{hoard,race}/torrents` and `/api/engines/:id/torrents`; without a filter they return the whole engine (`/api/race/torrents`: every race-role engine) and ignore `offset`/`limit`. With a filter, do not send `offset`/`limit`: a `limit` under 5000 cuts the answer to one page.
 
-> **Known bug in 4.4.** On a whole-list route, a filter plus an `offset` (with `limit` absent or 5000 and up) loops forever once 5000 rows match from that offset: the route pages internally by appending its own `offset`, and the caller's comes first and wins, so the window never moves.
-
 ## Selections (bulk actions)
 
 `POST /api/selection/:action` runs one action on many torrents as an in-memory **bulk task** (the web UI's context menu uses it). It answers `202 {"job","total"}`; poll `GET /api/selection/jobs/:id` (kept 1 h after it ends, lost on restart). `POST /api/selection/jobs/:id/cancel` stops between two torrents. These tasks are not the persistent jobs of the **Jobs** tab: see [[Jobs, Bulk Actions and Moving Data|Jobs-and-Moving-Data]].
@@ -310,16 +310,16 @@ Rules, filters and what happens to an article: [[RSS and Automatic Downloads|RSS
 | `/api/ipfilter` | GET, PUT | Status / `{"enabled","sources":[...],"refresh_hours"}`. | ✓ |
 | `/api/ipfilter/bans`, `/api/ipfilter/reload` | POST, DELETE | Ban `{"ip","reason"}` / unban `{"ip"}`; POST reload reloads block lists. | ✓ |
 
-Bodies: [`docs/API.md`](https://github.com/Kheopsian/Hydranos/blob/v4.4.0/docs/API.md#network-and-ip-filter). Modes and the Network tab: [[Networking|Networking-Modes]]; kill switch and the daemon's way out: [[VPN and Egress|VPN-and-Egress]]; tunnels: [[Managed WireGuard|Managed-WireGuard]].
+Bodies: [`docs/API.md`](https://github.com/Kheopsian/Hydranos/blob/main/docs/API.md#network-and-ip-filter). Modes and the Network tab: [[Networking|Networking-Modes]]; kill switch and the daemon's way out: [[VPN and Egress|VPN-and-Egress]]; tunnels: [[Managed WireGuard|Managed-WireGuard]].
 
 ## Settings, setup, restart
 
 | Route | Method | Purpose | Status |
 |---|---|---|---|
-| `/api/setup` | GET, POST | First run: `{"needs_setup",...}` / create the admin `{"username","password"}` (8+ chars) → API key. Public. | ✓ |
+| `/api/setup` | GET, POST | First run: `{"needs_setup",...}` / create the admin `{"username","password","setup_code"}` (8+ chars) → API key. Public. | ✓ |
 | `/api/login` | POST | `{"username","password"}` → `{"api_key"}`. Public. | ✓ |
 | `/api/auth/password` | POST | `{"password"}` (8+ chars): stored hashed in `[auth] password_hash`. | ✓ |
-| `/api/settings` | GET, POST | Whole config as JSON, the API key included. SOCKS5 passwords and the gluetun API key read `********` (posting the mask back keeps the stored value); an `announce_proxy` URL (with any `user:pass` in it) is still returned in clear / `{"changes":[{"section","key","value"}]}` edits existing keys only, except the live engine keys of `[race]`/`[hoard]` (rates, choker, queue, share limits; `enable_lsd` at next start), created when absent. Answers `applied_live`, `restart_required`. | ✓ |
+| `/api/settings` | GET, POST | Whole config as JSON, the API key included. SOCKS5 passwords, the password of an `announce_proxy` URL and the gluetun API key read `********` (posting the mask back keeps the stored value) / `{"changes":[{"section","key","value"}]}` edits existing keys only, except the live engine keys of `[race]`/`[hoard]` (rates, choker, queue, share limits; `enable_lsd` at next start), created when absent. Answers `applied_live`, `restart_required`. | ✓ |
 | `/api/settings/reset` | POST | Reset to defaults (keeps login, key, data dir). | ✓ |
 | `/api/settings/restart`, `/api/restart` | POST | Answer, then stop cleanly (as on SIGTERM: `stopped` to trackers, resume data flushed) and exit with code **75** for the supervisor to restart ([Operating Hydranos](Operating-Hydranos)). | ✓ |
 | `/api/fs/browse?path=` | GET | List folders on the Hydranos host. | ✓ |
@@ -331,8 +331,8 @@ A forgotten password: `hydranos reset-password` on the host ([[Security and Acce
 
 | Route | Method | Purpose | Status |
 |---|---|---|---|
-| `/health` | GET | Public. `status` `healthy` (200), `degraded` (200: an engine without a listener, held by `start_paused` or blocked by the kill switch), `unhealthy` (**503**: the store does not answer, or no online engine listens), `starting` (200); plus `checks` and `problems`. | ✓ |
-| `/metrics` | GET | Public, Prometheus, per engine (series: [Prometheus Metrics](Prometheus-Metrics)). | ✓ |
+| `/health` | GET | Public for `status` and `version`; the rest needs the key since 4.14. `status` `healthy` (200), `degraded` (200: an engine without a listener, held by `start_paused` or blocked by the kill switch), `unhealthy` (**503**: the store does not answer, or no online engine listens), `starting` (200); plus `checks` and `problems`. | ✓ |
+| `/metrics` | GET | Needs the key since 4.14. Prometheus, per engine (series: [Prometheus Metrics](Prometheus-Metrics)). | ✓ |
 | `/api/startup` | GET | Public. `{"ready","phase","total","restored","engines","uptime"}` (*While Hydranos starts*). | ✓ |
 | `/api/status` | GET | Header and Overview figures. | ✓ |
 | `/api/events` | GET | SSE stream of status snapshots. Ends itself when the daemon stops. | ✓ |
@@ -343,7 +343,7 @@ A forgotten password: `hydranos reset-password` on the host ([[Security and Acce
 | `/api/benchmark/{engines,compare}`, `.../race-snapshots/:info_hash` | GET | Extra engines' samples; A/B comparison; race timeline snapshots. | ✓ |
 | `/api/vpn-speedtest/run`, `.../{latest,history}` | POST, GET | iperf3 test (400 unconfigured, 409 one running, 502 iperf3 error); stored results. | ✓ |
 
-Fields of `/api/status`, `/api/benchmark/current`, `.../trackers/current` and `/api/health/anomalies`: [`docs/API.md` › Monitoring](https://github.com/Kheopsian/Hydranos/blob/v4.4.0/docs/API.md#monitoring). `/api/status` covers `race` and `hoard` only (extra engines: `/api/engines` `stats`); in `/api/benchmark/current`, `*_announce_rate`, `*_announce_fail_rate`, `race_avg_share` and `hoard_session_uploaded` are always 0.
+Fields of `/api/status`, `/api/benchmark/current`, `.../trackers/current` and `/api/health/anomalies`: [`docs/API.md` › Monitoring](https://github.com/Kheopsian/Hydranos/blob/main/docs/API.md#monitoring). `/api/status` covers `race` and `hoard` only (extra engines: `/api/engines` `stats`); in `/api/benchmark/current`, `*_announce_rate`, `*_announce_fail_rate`, `race_avg_share` and `hoard_session_uploaded` are always 0.
 
 What each monitoring route reports: [[Monitoring and Logs|Monitoring-and-Logs]].
 

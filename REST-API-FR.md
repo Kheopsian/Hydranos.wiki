@@ -6,7 +6,7 @@
 
 Pour scripter Hydranos : toutes les routes de l'API native (`/api/*`) en 4.4, celles qui fonctionnent, celles qui sont des bouchons, celles qui ont été retirées, des exemples `curl`. L'API compatible qBittorrent (`/api/v2/*`) est documentée sur [[Shim qBittorrent & automatisation|qBittorrent-Shim-and-Automation-FR]], et l'endpoint MCP sur [[Serveur MCP|MCP-Server-FR]].
 
-Cette page est la carte. Les corps complets des requêtes et des réponses sont dans le fichier [`docs/API.md`](https://github.com/Kheopsian/Hydranos/blob/v4.4.0/docs/API.md) du dépôt ; les pages liées depuis chaque section expliquent ce que font les réglages.
+Cette page est la carte. Les corps complets des requêtes et des réponses sont dans le fichier [`docs/API.md`](https://github.com/Kheopsian/Hydranos/blob/main/docs/API.md) du dépôt ; les pages liées depuis chaque section expliquent ce que font les réglages.
 
 ## Bases
 
@@ -28,8 +28,8 @@ Il n'existe qu'un seul identifiant, la **clé API** (`[daemon] api_key`, 48 cara
 | Comment la clé circule | Exemple | Remarques |
 |---|---|---|
 | En-tête `X-Api-Key` | `-H "X-Api-Key: $KEY"` | La méthode normale. |
-| Paramètre de requête `apikey` | `"$HY/api/status?apikey=$KEY"` | Pour les clients qui ne peuvent pas définir d'en-têtes. Finit dans les journaux du proxy. |
-| Cookie de session `SID` | issu de `POST /api/v2/auth/login` | Formulaire `username` + `password` (mot de passe admin ou clé API). Ouvre **toute** l'API native. Expire après 3600 s d'inactivité ; perdu au redémarrage. |
+| Paramètre de requête `apikey` | `"$HY/api/status?apikey=$KEY"` | Refusé depuis la 4.6 sauf avec `[daemon] api_key_in_query = true`. Finit dans les journaux du proxy. |
+| Cookie de session `SID` | issu de `POST /api/v2/auth/login` | Formulaire `username` + `password` (mot de passe admin ou clé API). Ouvre **toute** l'API native, mais pas `/mcp`. Expire après 3600 s d'inactivité ou 7 jours ; perdu au redémarrage. |
 | `Authorization: Bearer` | `-H "Authorization: Bearer $KEY"` | Accepté par `/mcp` **uniquement**. |
 
 `POST /api/login` (JSON `{"username","password"}`) ne pose **pas** de cookie : il renvoie `{"api_key": "..."}`, que l'interface web envoie ensuite en `X-Api-Key`. Un `api_key` vide dans la configuration refuse tous les appelants.
@@ -43,9 +43,11 @@ Il n'existe qu'un seul identifiant, la **clé API** (`[daemon] api_key`, 48 cara
 | `/api/v2/*` (shim qBittorrent) | `403` | texte brut `Forbidden.` (Sonarr et Radarr attendent un 403 avant la connexion) |
 | `/mcp` | `401` | JSON comme ci-dessus + en-tête `WWW-Authenticate: Bearer` |
 | `POST /api/nodes/register` | `401` | `{"error":"enrolment token unknown, already used, or expired"}` |
-| `POST /api/setup` | `409` dès qu'un admin existe ; `403` si le pair de la socket n'est ni en loopback ni sur un réseau privé, ou si un pair privé (un reverse proxy) désigne un client public dans `X-Forwarded-For` | JSON |
+| `POST /api/setup` | `409` dès qu'un admin existe ; `403` si le pair de la socket n'est ni en loopback ni sur un réseau privé, ou si un pair privé (un reverse proxy) désigne un client public dans `X-Forwarded-For`, ou si le code de configuration du journal est faux ou absent | JSON |
+| toute route | `403` | `{"error":"host not allowed: …"}` : la requête utilise un nom d'hôte absent de `[daemon] allowed_hosts` ([Sécurité & accès](Security-and-Access-FR)) |
+| `POST /api/login` | `429` + `Retry-After` | trop d'échecs de connexion depuis cette adresse |
 
-**Routes publiques** (sans clé) : `/health`, `/metrics`, `/`, `/static/*`, `/changelog.md`, `/install.sh`, `GET|POST /api/setup`, `POST /api/login`, `GET /api/startup`, `POST /api/v2/auth/login`, `POST /api/v2/auth/logout`, `POST /api/nodes/register` (jeton d'enrôlement à la place de la clé), et `POST /api/auth/api-key/confirm` (la clé en attente d'une rotation à la place de la clé actuelle, voir *Nœuds*).
+**Routes publiques** (sans clé) : `/health` (statut et version seulement), `/`, `/static/*`, `/changelog.md`, `/install.sh`, `GET|POST /api/setup`, `POST /api/login`, `GET /api/startup`, `POST /api/v2/auth/login`, `POST /api/v2/auth/logout`, `POST /api/nodes/register` (jeton d'enrôlement à la place de la clé), et `POST /api/auth/api-key/confirm` (la clé en attente d'une rotation à la place de la clé actuelle, voir *Nœuds*).
 
 ### Pendant le démarrage d'Hydranos
 
@@ -183,8 +185,6 @@ Ce que font la file d'attente, les limites de partage et les limites de débit :
 
 **Paramètres de pagination** de `.../page` : `offset` (par défaut 0), `limit` (par défaut 500, borné entre 1 et 5000), `sort` (un champ de ligne, par défaut `added_time`), `order=asc` (décroissant par défaut), `facets=1` (ajoute les comptes par catégorie/tag/tracker), `fields=hash` (hashes seulement). Filtres : `search` (mots combinés en ET, ou un préfixe de hash hexadécimal de 6 caractères ou plus), `category`, `tag`, `tracker`, `error_class` et leurs variantes `_not` (listes séparées par des virgules, `__none__` = sans valeur), `state` (un état de ligne comme `seeding`, ou `__active__`, `__error__`, `__tracker_err__`, `__pinned__`). La réponse est `{"total","filtered","offset","limit","rows","facets"}`. Une page fusionne aussi les autres moteurs locaux du même rôle et les lignes des nœuds déclarés. Depuis la 4.4, les mêmes filtres s'appliquent aussi aux routes de liste complète `GET /api/{hoard,race}/torrents` et `/api/engines/:id/torrents` ; sans filtre, elles renvoient le moteur entier (`/api/race/torrents` : tous les moteurs de rôle race) et ignorent `offset`/`limit`. Avec un filtre, n'envoyez pas `offset`/`limit` : un `limit` inférieur à 5000 réduit la réponse à une seule page.
 
-> **Bug connu en 4.4.** Sur une route de liste complète, un filtre plus un `offset` (avec `limit` absent ou à 5000 et plus) boucle sans fin dès que 5000 lignes correspondent à partir de cet offset : la route pagine en interne en ajoutant son propre `offset`, celui de l'appelant vient en premier et l'emporte, donc la fenêtre n'avance jamais.
-
 ## Sélections (actions groupées)
 
 `POST /api/selection/:action` exécute une action sur de nombreux torrents sous forme de **tâche groupée** en mémoire (le menu contextuel de l'interface web l'utilise). Elle répond `202 {"job","total"}` ; interrogez `GET /api/selection/jobs/:id` (conservé 1 h après la fin, perdu au redémarrage). `POST /api/selection/jobs/:id/cancel` arrête entre deux torrents. Ces tâches ne sont pas les jobs persistants de l'onglet **Jobs** : voir [[Jobs, actions groupées & déplacement|Jobs-and-Moving-Data-FR]].
@@ -310,16 +310,16 @@ Règles, filtres et sort d'un article : [[RSS et téléchargements automatiques|
 | `/api/ipfilter` | GET, PUT | État / `{"enabled","sources":[...],"refresh_hours"}`. | ✓ |
 | `/api/ipfilter/bans`, `/api/ipfilter/reload` | POST, DELETE | Bannir `{"ip","reason"}` / débannir `{"ip"}` ; POST reload recharge les listes de blocage. | ✓ |
 
-Corps : [`docs/API.md`](https://github.com/Kheopsian/Hydranos/blob/v4.4.0/docs/API.md#network-and-ip-filter). Les modes et l'onglet Réseau : [[Réseau : ports & redirection|Networking-Modes-FR]] ; kill switch et sortie du démon : [[VPN & sortie réseau|VPN-and-Egress-FR]] ; tunnels : [[WireGuard géré|Managed-WireGuard-FR]].
+Corps : [`docs/API.md`](https://github.com/Kheopsian/Hydranos/blob/main/docs/API.md#network-and-ip-filter). Les modes et l'onglet Réseau : [[Réseau : ports & redirection|Networking-Modes-FR]] ; kill switch et sortie du démon : [[VPN & sortie réseau|VPN-and-Egress-FR]] ; tunnels : [[WireGuard géré|Managed-WireGuard-FR]].
 
 ## Réglages, installation initiale, redémarrage
 
 | Route | Méthode | Rôle | Statut |
 |---|---|---|---|
-| `/api/setup` | GET, POST | Premier démarrage : `{"needs_setup",...}` / créer l'admin `{"username","password"}` (8 caractères ou plus) → clé API. Public. | ✓ |
+| `/api/setup` | GET, POST | Premier démarrage : `{"needs_setup",...}` / créer l'admin `{"username","password","setup_code"}` (8 caractères ou plus) → clé API. Public. | ✓ |
 | `/api/login` | POST | `{"username","password"}` → `{"api_key"}`. Public. | ✓ |
 | `/api/auth/password` | POST | `{"password"}` (8 caractères ou plus) : enregistré haché dans `[auth] password_hash`. | ✓ |
-| `/api/settings` | GET, POST | Toute la configuration en JSON, clé API comprise. Les mots de passe SOCKS5 et la clé d'API gluetun valent `********` (renvoyer le masque garde la valeur enregistrée) ; une URL `announce_proxy` (avec un éventuel `user:pass`) est encore renvoyée en clair / `{"changes":[{"section","key","value"}]}` ne modifie que des clés existantes, sauf les clés de moteur à chaud de `[race]`/`[hoard]` (débits, choker, file d'attente, limites de partage ; `enable_lsd` au prochain démarrage), créées si elles manquent. Répond `applied_live`, `restart_required`. | ✓ |
+| `/api/settings` | GET, POST | Toute la configuration en JSON, clé API comprise. Les mots de passe SOCKS5, celui d'une URL `announce_proxy` et la clé d'API gluetun valent `********` (renvoyer le masque garde la valeur enregistrée) / `{"changes":[{"section","key","value"}]}` ne modifie que des clés existantes, sauf les clés de moteur à chaud de `[race]`/`[hoard]` (débits, choker, file d'attente, limites de partage ; `enable_lsd` au prochain démarrage), créées si elles manquent. Répond `applied_live`, `restart_required`. | ✓ |
 | `/api/settings/reset` | POST | Remet les valeurs par défaut (garde l'identifiant de connexion, la clé, le dossier de données). | ✓ |
 | `/api/settings/restart`, `/api/restart` | POST | Répond, puis s'arrête proprement (comme sur SIGTERM : `stopped` envoyé aux trackers, état de reprise écrit) et quitte avec le code **75** pour que le superviseur redémarre ([Exploiter Hydranos](Operating-Hydranos-FR)). | ✓ |
 | `/api/fs/browse?path=` | GET | Liste les dossiers sur l'hôte Hydranos. | ✓ |
@@ -331,8 +331,8 @@ Mot de passe oublié : `hydranos reset-password` sur l'hôte ([[Sécurité & acc
 
 | Route | Méthode | Rôle | Statut |
 |---|---|---|---|
-| `/health` | GET | Public. `status` `healthy` (200), `degraded` (200 : un moteur sans listener, retenu par `start_paused` ou bloqué par le kill switch), `unhealthy` (**503** : le store ne répond pas, ou aucun moteur en ligne n'écoute), `starting` (200) ; plus `checks` et `problems`. | ✓ |
-| `/metrics` | GET | Public, Prometheus, par moteur (séries : [Métriques Prometheus](Prometheus-Metrics-FR)). | ✓ |
+| `/health` | GET | Public pour `status` et `version` ; le reste demande la clé depuis la 4.14. `status` `healthy` (200), `degraded` (200 : un moteur sans listener, retenu par `start_paused` ou bloqué par le kill switch), `unhealthy` (**503** : le store ne répond pas, ou aucun moteur en ligne n'écoute), `starting` (200) ; plus `checks` et `problems`. | ✓ |
+| `/metrics` | GET | Demande la clé depuis la 4.14. Prometheus, par moteur (séries : [Métriques Prometheus](Prometheus-Metrics-FR)). | ✓ |
 | `/api/startup` | GET | Public. `{"ready","phase","total","restored","engines","uptime"}` (*Pendant le démarrage d'Hydranos*). | ✓ |
 | `/api/status` | GET | Chiffres de l'en-tête et de la Vue d'ensemble. | ✓ |
 | `/api/events` | GET | Flux SSE d'instantanés de statut. Se termine de lui-même quand le démon s'arrête. | ✓ |
@@ -343,7 +343,7 @@ Mot de passe oublié : `hydranos reset-password` sur l'hôte ([[Sécurité & acc
 | `/api/benchmark/{engines,compare}`, `.../race-snapshots/:info_hash` | GET | Échantillons des moteurs supplémentaires ; comparaison A/B ; instantanés de la chronologie race. | ✓ |
 | `/api/vpn-speedtest/run`, `.../{latest,history}` | POST, GET | Test iperf3 (400 non configuré, 409 un test en cours, 502 erreur iperf3) ; résultats enregistrés. | ✓ |
 
-Champs de `/api/status`, `/api/benchmark/current`, `.../trackers/current` et `/api/health/anomalies` : [`docs/API.md` › Monitoring](https://github.com/Kheopsian/Hydranos/blob/v4.4.0/docs/API.md#monitoring). `/api/status` ne couvre que `race` et `hoard` (moteurs supplémentaires : `stats` de `/api/engines`) ; dans `/api/benchmark/current`, `*_announce_rate`, `*_announce_fail_rate`, `race_avg_share` et `hoard_session_uploaded` valent toujours 0.
+Champs de `/api/status`, `/api/benchmark/current`, `.../trackers/current` et `/api/health/anomalies` : [`docs/API.md` › Monitoring](https://github.com/Kheopsian/Hydranos/blob/main/docs/API.md#monitoring). `/api/status` ne couvre que `race` et `hoard` (moteurs supplémentaires : `stats` de `/api/engines`) ; dans `/api/benchmark/current`, `*_announce_rate`, `*_announce_fail_rate`, `race_avg_share` et `hoard_session_uploaded` valent toujours 0.
 
 Ce que rapporte chaque route de supervision : [[Supervision & journaux|Monitoring-and-Logs-FR]].
 

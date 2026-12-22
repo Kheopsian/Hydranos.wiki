@@ -174,7 +174,9 @@ Each instance has its own config dir, store, API key and published ports (two in
 
 ## Remote access
 
-Hydranos serves plain HTTP on port 8199 and has no TLS of its own. To reach it from outside your LAN, put a reverse proxy (or a private VPN) in front of port 8199. Things to know:
+To reach Hydranos from outside your LAN, use a private VPN, a reverse proxy in front of port 8199, or the built-in HTTPS ([[Security and Access|Security-and-Access#https]]). Things to know:
+
+- **Declare your public name.** Since 4.14, Hydranos answers 403 under a public domain name until you add it to `allowed_hosts` under `[daemon]`.
 
 - **Create the admin account before you expose anything.** Until it exists, the first caller from a loopback, private or link-local address can claim the instance. A public address gets 403 when it reaches Hydranos directly (or through a proxy that itself has a public address), or through a proxy whose `X-Forwarded-For` starts with the real client address (Hydranos reads the first entry; a proxy that appends to a header the client sent lets the client pick it). A reverse proxy on a private address that sends no `X-Forwarded-For` makes every caller look local. Details and the full auth model are on [[Security and Access|Security-and-Access]].
 - Serve Hydranos at the root of its own host name (for example `https://hydranos.example.org/`). The UI loads `/static/…` and calls `/api/…` with absolute paths, so a sub-path such as `/hydranos/` does not work.
@@ -207,7 +209,7 @@ The engine ports (16171, 16172 and any extra engine's port) are BitTorrent, not 
 
 ## Sizing
 
-All figures below come from the project's own measurement, [`docs/scale-290k.md`](https://github.com/Kheopsian/Hydranos/blob/v4.4.0/docs/scale-290k.md): **Hydranos 4.2, production, 21–24 September 2026**, one machine, about 293,000 torrents plus the race engine, six real trackers. The document calls them "single, sequential runs against live trackers: read them as orders of magnitude, not decimals". The document reports Hydranos 4.2; no 4.3 or 4.4 figures are published, and **no measurement of a larger catalogue has been published**.
+All figures below come from the project's own measurement, [`docs/scale-290k.md`](https://github.com/Kheopsian/Hydranos/blob/main/docs/scale-290k.md): **Hydranos 4.2, production, 21–24 September 2026**, one machine, about 293,000 torrents plus the race engine, six real trackers. The document calls them "single, sequential runs against live trackers: read them as orders of magnitude, not decimals". The document reports Hydranos 4.2; a more recent measurement at about a million torrents is summed up below.
 
 | Measure (Hydranos 4.2, 21–24 Sept 2026) | Value |
 |---|---|
@@ -219,9 +221,9 @@ All figures below come from the project's own measurement, [`docs/scale-290k.md`
 
 The same document says that "the figure that matters most at this size is the announce rate": a 293,000-torrent catalogue on a 30-minute interval "needs about **163 announces per second** for every torrent to stay visible to its tracker". The measured 146–155 per second is a little below that figure; the document does not say whether some torrents were announced late, and no higher sustained rate has been published. The rate a catalogue needs grows in proportion to its size, so treat anything well above 293,000 torrents on one instance as untested: nothing published says whether memory, cold start or the announce rate scale linearly beyond it.
 
-The README's line "Holding 290,000 torrents takes 2.8 GiB of RAM (about 10 KiB per torrent)" is this same measurement. The README also says Hydranos "runs over a million torrents in a single instance in production today"; no memory, start-up, announce-rate or shutdown figure is published for that size.
+**At a million torrents.** [`docs/scale-1m.md`](https://github.com/Kheopsian/Hydranos/blob/main/docs/scale-1m.md) reports one production server on Hydranos 4.11, read on 1 December 2026: 1,053,565 torrents in hoard, 6.6 GiB of memory (about 6.6 KiB per torrent), 2.5 CPU cores, and 380 announces per second on average for 365 needed.
 
-> **A million torrents: not measured.** Nothing published gives the memory, cold start, flush time at stop or announce rate of a catalogue that size, of an extra engine, or of a torrent held by two engines. What the code fixes: the announce rate needed is published per engine as `hydra_announce_needed_per_second` (it grows with the catalogue and shrinks with longer tracker intervals); each engine's scheduler allows at most 4096 announces in flight (2048 per tracker host), so several engines each have their own ceiling; the admission quota spreads the first announces after a start over about 30 minutes; at a clean stop only what leaves in 5 s gets its `stopped`. Watch `hydra_announce_late`, `hydra_announce_needed_per_second` against `rate(hydra_announces_total[5m])`, and `hydra_memory_resident_bytes` ([[Prometheus Metrics|Prometheus-Metrics]]) as the catalogue grows.
+> **Still not measured:** cold start and stop time at a million torrents, and the cost of an extra engine or of a torrent held by two engines. What the code fixes: the announce rate needed is published per engine as `hydra_announce_needed_per_second` (it grows with the catalogue and shrinks with longer tracker intervals); each engine's scheduler allows at most 4096 announces in flight (2048 per tracker host), so several engines each have their own ceiling; the admission quota spreads the first announces after a start over about 30 minutes; at a clean stop only what leaves in 5 s gets its `stopped`. Watch `hydra_announce_late`, `hydra_announce_needed_per_second` against `rate(hydra_announces_total[5m])`, and `hydra_memory_resident_bytes` ([[Prometheus Metrics|Prometheus-Metrics]]) as the catalogue grows.
 
 Practical sizing rules (from the code, not from a benchmark):
 

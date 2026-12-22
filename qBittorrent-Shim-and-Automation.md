@@ -28,9 +28,9 @@ While Hydranos is still loading its torrents at startup, every `/api/v2/*` route
 
 The answer is always HTTP 200: `Ok.` with a `Set-Cookie: SID=…` header, or `Fails.` (same answer for any wrong credential). A JSON body is not read: send a form.
 
-The `SID` session expires after **1 hour without a request** (each authenticated request renews it), at most 256 exist at once (the oldest is dropped), and all are lost when Hydranos restarts, so clients log in again. The cookie is `Path=/; HttpOnly; SameSite=Lax`, without `Secure`, so it works over plain HTTP. It also opens the **whole** native REST API: treat it like the API key.
+The `SID` session expires after **1 hour without a request** (each authenticated request renews it) and 7 days after the login in any case, at most 256 exist at once (the oldest is dropped), and all are lost when Hydranos restarts, so clients log in again. The cookie is `Path=/; HttpOnly; SameSite=Lax`, with `Secure` added only when the login came over HTTPS, so it still works over plain HTTP. It also opens the **whole** native REST API: treat it like the API key.
 
-Every other shim route requires authentication; a script can instead send the API key as an `X-Api-Key` header or an `apikey` query parameter. An unauthenticated shim call gets **`403 Forbidden.`** (plain text) like real qBittorrent (the native REST API answers 401). `POST /api/v2/auth/logout` ends the session and needs no credentials.
+Every other shim route requires authentication; a script can instead send the API key as an `X-Api-Key` header. An unauthenticated shim call gets **`403 Forbidden.`** (plain text) like real qBittorrent (the native REST API answers 401). `POST /api/v2/auth/logout` ends the session and needs no credentials.
 
 Account, API key and exposure rules are on [[Security and Access|Security-and-Access]].
 
@@ -105,7 +105,9 @@ Notes:
 
 These routes are not registered. They answer **HTTP 404** (a wrong verb on an existing route answers 405):
 
-`torrents/` `setSuperSeeding`, `setAutoManagement`, `renameFile`, `renameFolder`, `editTracker`, `pieceStates`, `pieceHashes`, `webseeds`; `app/shutdown`; `transfer/` `banPeers`, `toggleSpeedLimitsMode`, `speedLimitsMode`; `sync/torrentPeers`; `log/*`, `search/*`.
+`torrents/` `setSuperSeeding`, `setAutoManagement`, `editTracker`, `pieceStates`, `pieceHashes`, `webseeds`; `app/shutdown`; `transfer/` `banPeers`, `toggleSpeedLimitsMode`, `speedLimitsMode`; `sync/torrentPeers`; `log/*`, `search/*`.
+
+`renameFile` (since 4.6) and `renameFolder` (since 4.10) exist now. The torrent has to be stopped, and nothing moves on disk: they are for data already stored under the new name.
 
 The shim still reports WebAPI 2.9.3, so a tool may try them. For search, keep Prowlarr or autobrr.
 

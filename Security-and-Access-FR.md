@@ -2,7 +2,7 @@
 
 # Sécurité et accès
 
-*S'applique à Hydranos 4.4.*
+*Écrit pour Hydranos 4.4, avec les principaux changements jusqu'à la 4.14.*
 
 Cette page s'adresse à quiconque fait tourner Hydranos à un endroit que d'autres peuvent joindre : sur un réseau local, derrière un reverse proxy, ou avec d'autres machines enrôlées comme nœuds. Elle explique comment Hydranos contrôle chaque requête et quelles adresses répondent sans clé. Elle explique aussi comment récupérer un mot de passe perdu ou faire la rotation de la clé API, et comment exposer l'interface web sans la livrer à des inconnus.
 
@@ -17,9 +17,7 @@ Hydranos a exactement deux identifiants, tous deux stockés dans le fichier de c
 
 La clé API est générée au démarrage quand `api_key` est vide ou contient encore la valeur d'exemple publiée `change-me-in-production`. La nouvelle clé fait 48 caractères hexadécimaux (24 octets aléatoires) et est réécrite sur place dans le TOML, donc vos commentaires sont préservés. Si le fichier ne peut être ni lu ni écrit, rien n'est remplacé, et le journal indique « the API stays closed ». Ce n'est vrai que pour une clé **vide** : elle reste vide et **toutes** les requêtes authentifiées sont refusées, puisqu'une clé vide n'autorise personne. Une clé **d'exemple** reste `change-me-in-production` et continue de fonctionner, donc quiconque connaît la valeur publiée entre. Dans les deux cas, corrigez les permissions du fichier et redémarrez.
 
-L'interface web affiche la clé à un seul endroit : Config › **Paramètres avancés (default.toml)** (Advanced settings (default.toml)) › **Général** (General) › `api_key`, avec les boutons ↻ (générer) et ⧉ (copier). La même page liste les lignes `[auth]` sous le sous-onglet **Other**, `password_hash` compris. `GET /api/settings` renvoie tout le TOML à quiconque détient la clé, clé API et `password_hash` compris. Les mots de passe de proxy (`[proxy] socks5_pass`, et `socks5_outbound_pass` dans `[race]`, `[hoard]` ou la `session` d'un moteur) et la clé API de gluetun y valent `********`, comme dans les routes de l'onglet **Réseau** (Network) (`GET /api/network/mode`, `GET /api/network/egress`). Un enregistrement qui renvoie le masque garde la valeur enregistrée.
-
-> **Bug connu en 4.4 :** tous les secrets ne sont pas masqués — une URL `announce_proxy` qui contient `user:pass` (`[race]`, `[hoard]` ou la `session` d'un moteur) est renvoyée en clair par `GET /api/settings` — considérez que la clé API livre aussi cet identifiant.
+L'interface web affiche la clé à un seul endroit : Config › **Paramètres avancés (default.toml)** (Advanced settings (default.toml)) › **Général** (General) › `api_key`, avec les boutons ↻ (générer) et ⧉ (copier). La même page liste les lignes `[auth]` sous le sous-onglet **Other**, `password_hash` compris. `GET /api/settings` renvoie tout le TOML à quiconque détient la clé, clé API et `password_hash` compris. Les mots de passe de proxy (`[proxy] socks5_pass`, et `socks5_outbound_pass` dans `[race]`, `[hoard]` ou la `session` d'un moteur), la clé API de gluetun et, depuis la 4.4.2, le mot de passe d'une URL `announce_proxy` y valent `********`, comme dans les routes de l'onglet **Réseau** (Network) (`GET /api/network/mode`, `GET /api/network/egress`). Un enregistrement qui renvoie le masque garde la valeur enregistrée.
 
 Les fichiers WireGuard gérés font exception : chaque `.conf` de fournisseur est écrit dans `<data dir>/wireguard/` (dossier en mode 0700) avec le mode 0600 dès le premier octet, et l'API ne renvoie jamais ses clés. La liste ne donne que le nom du fichier, l'adresse, l'endpoint et la clé publique du pair ([[WireGuard géré|Managed-WireGuard-FR]]). Sous Windows, les modes ne s'appliquent pas, et WireGuard géré n'y tourne de toute façon pas.
 
@@ -27,24 +25,32 @@ Les fichiers WireGuard gérés font exception : chaque `.conf` de fournisseur es
 
 | Appelant | Ce qu'il envoie | Comment il l'obtient |
 |---|---|---|
-| Interface web | en-tête `X-Api-Key` (et `?apikey=` sur les flux en direct et les envois de formulaire) | `POST /api/login` avec le nom d'utilisateur et le mot de passe admin renvoie la clé dans son corps JSON ; il ne pose aucun cookie. Le navigateur garde la clé dans `localStorage` sous `hydra_api_key`. |
-| Scripts, clients REST | en-tête `X-Api-Key: YOUR_API_KEY`, ou `?apikey=YOUR_API_KEY` | Copiée depuis le fichier de configuration ou l'onglet Config. |
+| Interface web | en-tête `X-Api-Key`, et un cookie de session pour les flux en direct | `POST /api/login` avec le nom d'utilisateur et le mot de passe admin renvoie la clé. Le navigateur la garde dans `localStorage` sous `hydra_api_key`. |
+| Scripts, clients REST | en-tête `X-Api-Key: YOUR_API_KEY`. `?apikey=YOUR_API_KEY` dans l'adresse est refusé depuis la 4.6, sauf si vous mettez `api_key_in_query = true` sous `[daemon]`. | Copiée depuis le fichier de configuration ou l'onglet Config. |
 | Sonarr, Radarr, autobrr, cross-seed (shim qBittorrent) | cookie de session `SID` | `POST /api/v2/auth/login`, la seule route qui pose ce cookie, avec soit le nom d'utilisateur et le mot de passe admin, **soit la clé API saisie comme mot de passe (n'importe quel nom d'utilisateur)**. |
-| Clients MCP | `Authorization: Bearer YOUR_API_KEY` (les formes en-tête, paramètre de requête et cookie fonctionnent aussi) | Copiée depuis la configuration. |
+| Clients MCP | `Authorization: Bearer YOUR_API_KEY` (ou l'en-tête `X-Api-Key` ; le cookie de session ne fonctionne plus ici) | Copiée depuis la configuration. |
 | Un nœud en cours d'enrôlement | jeton d'enrôlement à usage unique | `POST /api/nodes/register` uniquement ; voir *Nœuds et identifiants* ci-dessous. |
 
 Règles qui s'appliquent à tous :
 
-- La clé est comparée en temps constant. L'en-tête l'emporte sur le paramètre de requête.
-- Un cookie `SID` déverrouille **toute** l'API native, pas seulement `/api/v2`. Les sessions vivent uniquement en mémoire. Une session expire après 1 heure sans requête (chaque requête la prolonge), il en existe 256 au plus (la plus ancienne est supprimée), et un redémarrage les termine toutes.
-- `/api/login` et `/api/v2/auth/login` n'ont ni limitation de débit ni verrouillage. Un mauvais nom d'utilisateur et un mauvais mot de passe reçoivent la même réponse.
+- La clé est comparée en temps constant. Une adresse finit dans les journaux du proxy et l'historique du navigateur : gardez la clé dans l'en-tête.
+- Un cookie `SID` déverrouille **toute** l'API native, pas seulement `/api/v2`, mais pas `/mcp`. Les sessions vivent uniquement en mémoire. Une session expire après 1 heure sans requête (chaque requête la prolonge) et au bout de 7 jours dans tous les cas, il en existe 256 au plus (la plus ancienne est supprimée), et un redémarrage les termine toutes.
+- Cinq échecs de connexion depuis une même adresse en 15 minutes la bloquent une minute, puis de plus en plus longtemps, jusqu'à une heure. `/api/login` répond 429 et `/api/v2/auth/login` répond 403, même avec le bon mot de passe. Un redémarrage lève le blocage. Derrière un reverse proxy, tout le monde partage l'adresse du proxy : les échecs d'une personne peuvent donc bloquer les autres ; les *arr qui se connectent avec la clé API ne sont pas touchés.
+- Une page web d'un autre site ne peut pas se servir de votre cookie de session pour modifier quoi que ce soit : une telle requête est refusée.
+- Depuis la 4.14, Hydranos ne répond que sous un nom d'hôte qu'il connaît. Les adresses IP, `localhost`, les noms sans point et ceux qui finissent par `.local`, `.lan`, `.home.arpa` ou `.internal` fonctionnent toujours. Tout autre nom, comme un domaine public, reçoit un 403 tant que vous ne l'ajoutez pas :
+
+  ```toml
+  [daemon]
+  allowed_hosts = ["hydranos.example.org"]
+  ```
+
+  L'hôte de `public_url` est accepté aussi. Redémarrez après avoir modifié le fichier.
 
 Ces chemins répondent **sans aucun identifiant** :
 
 | Chemin | Ce qu'il révèle ou fait |
 |---|---|
-| `GET /health` | statut, version, durée de fonctionnement, et par moteur : identifiant, nombre de torrents, s'il écoute, s'il est retenu par `start_paused` ou bloqué par le kill switch (avec la raison) |
-| `GET /metrics` | toutes les séries de [Métriques Prometheus](Prometheus-Metrics-FR) : identifiants de moteur, nombres de torrents, débits, mémoire, la version (`hydra_build_info`), et **le nom d'hôte de chaque tracker auquel vous annoncez** (`hydra_tracker_announces_total{engine,tracker,result}`, `hydra_tracker_errors_last_hour{engine,tracker,class}`) |
+| `GET /health` | le statut et la version. La durée de fonctionnement, les moteurs et les problèmes demandent la clé depuis la 4.14 (`health_detail_requires_key = false` rétablit l'ancienne réponse). Pendant le démarrage, la progression du chargement est publique. |
 | `GET /api/startup` | totaux de torrents, par moteur pendant leur chargement |
 | `GET /api/setup`, `POST /api/setup` | état du premier démarrage et création du compte (protégée, voir la section suivante) |
 | `POST /api/login`, `POST /api/v2/auth/login`, `POST /api/v2/auth/logout` | connexion, et déconnexion du shim |
@@ -53,17 +59,21 @@ Ces chemins répondent **sans aucun identifiant** :
 | `POST /api/nodes/register` | exige un jeton d'enrôlement valide à la place de la clé |
 | `POST /api/auth/api-key/confirm` | exige la clé en attente d'une rotation à la place de la clé (voir *Rotation de la clé API*) |
 
+`GET /metrics` demande la clé depuis la 4.14, car elle nomme tous les trackers que vous utilisez. `metrics_require_key = false` la rend de nouveau publique.
+
 Toutes les autres routes passent par le contrôle ci-dessous, `POST /mcp` compris. `GET /mcp` et `DELETE /mcp` évitent le contrôle mais ne renvoient rien : ils répondent toujours 405 avec `Allow: POST`.
 
 ```mermaid
 flowchart TD
-    R["Requête entrante"] --> P{"Chemin public ?<br/>/health, /metrics, /, /static/*, /changelog.md,<br/>/install.sh, /api/setup, /api/login, /api/startup,<br/>/api/nodes/register, /api/auth/api-key/confirm,<br/>/api/v2/auth/login, /api/v2/auth/logout"}
+    R["Requête entrante"] --> N{"Nom d'hôte connu ?"}
+    N -->|non| Y["403, host not allowed"]
+    N -->|oui| P{"Chemin public ?<br/>/health, /, /static/*, /changelog.md,<br/>/install.sh, /api/setup, /api/login, /api/startup,<br/>/api/nodes/register, /api/auth/api-key/confirm,<br/>/api/v2/auth/login, /api/v2/auth/logout"}
     P -->|oui| H["Le handler s'exécute<br/>setup, les deux logins, register et confirm<br/>font leurs propres contrôles"]
     P -->|non| E{"api_key vide dans la config ?"}
     E -->|oui| X["Refusée"]
-    E -->|non| K{"En-tête X-Api-Key ou paramètre apikey<br/>égal à la clé ?"}
+    E -->|non| K{"En-tête X-Api-Key égal à la clé ?"}
     K -->|oui| OK["Autorisée"]
-    K -->|non| C{"Cookie SID d'une session active ?"}
+    K -->|non| C{"Cookie SID d'une session active,<br/>chemin autre que /mcp ?"}
     C -->|oui| OK
     C -->|non| M{"Chemin /mcp et<br/>Authorization Bearer égal à la clé ?"}
     M -->|oui| OK
@@ -83,7 +93,17 @@ Il n'y a pas de prise en charge de CORS : Hydranos n'envoie aucun en-tête `Acce
 
 Tant que `[auth] password_hash` ne contient pas de hash, l'interface web affiche **Bienvenue dans Hydranos** (Welcome to Hydranos) et **Créer le compte** (Create account). `POST /api/setup` crée le compte (mot de passe d'au moins 8 caractères, un nom d'utilisateur vide devient `admin`) et **renvoie la clé API**. Elle répond 409 dès qu'un compte existe. Tant que les moteurs se chargent, le routeur de démarrage ne route que `GET /api/setup`, donc un `POST` est refusé : créez le compte une fois l'écran de démarrage disparu.
 
-La route de configuration ne répond qu'à un **appelant local**, jugé ainsi :
+Depuis la 4.6, l'écran demande aussi un **code de configuration** (*setup code*), affiché dans le journal au démarrage. Il change à chaque démarrage et ne sert plus une fois le compte créé :
+
+```bash
+docker logs hydranos | grep 'setup code'          # Docker
+journalctl -u hydranos | grep 'setup code'        # systemd
+grep 'setup code' hydranos.log                    # le journal à côté de default.toml
+```
+
+Un script qui appelle `POST /api/setup` l'envoie dans `setup_code`. Un nœud enrôlé avec le script n'a pas d'écran de configuration : donnez-lui un mot de passe avec `hydranos reset-password` si vous voulez ouvrir sa propre interface web.
+
+La route de configuration ne répond aussi qu'à un **appelant local**, jugé ainsi :
 
 1. L'adresse du pair TCP décide d'abord. Si ce n'est ni le loopback ni un réseau privé, la requête est refusée, quels que soient ses en-têtes.
 2. Si ce pair est privé et que la requête porte `X-Forwarded-For` (un reverse proxy sur votre réseau local), la première adresse de cet en-tête doit être privée elle aussi.
@@ -120,15 +140,15 @@ Quand la configuration répond 403, faites-la depuis le réseau local sur le por
 
 ```bash
 # Docker (config at /config/default.toml in the container; add the path if you changed HYDRANOS_CONFIG_DIR)
-docker exec hydranos hydranos reset-password 'your-new-password'
+docker exec -it hydranos hydranos reset-password
 docker restart hydranos
 
 # Linux, packaged layout
-sudo /opt/hydranos/hydranos reset-password 'your-new-password' /etc/hydranos/default.toml
+sudo /opt/hydranos/hydranos reset-password - /etc/hydranos/default.toml
 sudo systemctl restart hydranos
 ```
 
-La commande exige au moins 8 caractères (`hydranos: the password must be at least 8 characters`, code de sortie 2), écrit le hash dans `[auth] password_hash`, vérifie que le fichier se lit encore (sinon `… would not parse after the edit; nothing written`), affiche `hydranos: password set in <path>. Restart Hydranos for it to apply.` et se termine. Sans chemin, elle modifie `/config/default.toml` (Windows : `default.toml` à côté de `hydranos.exe`, ou le `\config\default.toml` laissé par une installation 4.3 quand il n'y en a pas). Le démon en cours garde l'ancien hash jusqu'à son redémarrage. `username` et `api_key` ne changent pas. Le mot de passe est un argument de ligne de commande : il reste dans l'historique de votre shell et apparaît dans `ps` pendant l'exécution. Plus de détails : [[Exploiter Hydranos|Operating-Hydranos-FR#mot-de-passe-admin-perdu]].
+Depuis la 4.14, la commande demande le mot de passe, qui ne reste donc pas dans l'historique de votre shell. Le `-` veut dire « demande-le-moi » et il est nécessaire quand vous donnez aussi un chemin. Elle exige au moins 8 caractères (`hydranos: the password must be at least 8 characters`, code de sortie 2), écrit le hash dans `[auth] password_hash`, vérifie que le fichier se lit encore (sinon `… would not parse after the edit; nothing written`), affiche `hydranos: password set in <path>. Restart Hydranos for it to apply.` et se termine. Sans chemin, elle modifie `/config/default.toml` (Windows : `default.toml` à côté de `hydranos.exe`, ou le `\config\default.toml` laissé par une installation 4.3 quand il n'y en a pas). Le démon en cours garde l'ancien hash jusqu'à son redémarrage. `username` et `api_key` ne changent pas. Vous pouvez toujours passer le mot de passe en argument (`reset-password 'your-new-password'`), mais il reste alors dans l'historique de votre shell. Plus de détails : [[Exploiter Hydranos|Operating-Hydranos-FR#mot-de-passe-admin-perdu]].
 
 **Sous Windows**, `hydranos.exe` est un programme fenêtré et, d'après le code, la sortie de `reset-password` et de `hash-password` n'atteint pas la console (non testé sous Windows). `reset-password` écrit quand même le fichier, donc préférez-la là : quittez Hydranos depuis la zone de notification, lancez `hydranos.exe reset-password "your-new-password"` dans le dossier de `hydranos.exe`, redémarrez Hydranos et connectez-vous.
 
@@ -193,15 +213,33 @@ Se déconnecter retire la clé de ce navigateur seulement ; la clé elle-même r
 
 ## Exposer Hydranos
 
-Le port 8199 sert du HTTP simple : l'interface web, l'API REST, le shim qBittorrent et `/mcp` sur un seul port d'écoute (tableau des ports : [[Installation & premier démarrage|Installation-and-First-Run-FR]]). Hydranos n'a pas de TLS propre.
+Le port 8199 sert l'interface web, l'API REST, le shim qBittorrent et `/mcp` sur un seul port d'écoute (tableau des ports : [[Installation & premier démarrage|Installation-and-First-Run-FR]]). Il parle HTTP simple tant que vous ne lui donnez pas de certificat.
+
+### HTTPS
+
+Depuis la 4.14, Hydranos peut répondre lui-même en HTTPS. Donnez-lui les chemins d'une chaîne de certificats et de sa clé privée, deux fichiers PEM qu'il peut lire, puis redémarrez :
+
+```toml
+[daemon]
+tls_cert = "/config/tls/cert.pem"
+tls_key = "/config/tls/key.pem"
+```
+
+- Le port 8199 ne répond alors plus qu'en `https://`. Changez l'adresse dans Sonarr, Radarr, autobrr, vos scripts et tout contrôle de santé Docker.
+- Si un fichier manque ou si la clé ne correspond pas au certificat, Hydranos s'arrête au démarrage et dit pourquoi. Il ne revient jamais au HTTP.
+- Pour le joindre par un nom public, ajoutez ce nom à `allowed_hosts` (voir plus haut).
+
+Un reverse proxy qui gère le HTTPS convient aussi ; un exemple est donné plus bas.
+
+### Avant de l'ouvrir à d'autres
 
 Recommandations, dans l'ordre :
 
 1. **Gardez le 8199 hors d'Internet.** Utilisez-le depuis votre réseau local, un VPN entre vos machines, ou un tunnel SSH. Mettez `api_host = "127.0.0.1"` quand seuls des clients locaux en ont besoin.
 2. **Créez d'abord le compte admin** (voir *La fenêtre de configuration au premier démarrage*).
-3. **Si vous avez besoin d'un accès distant, placez devant un reverse proxy TLS, à la racine** de son propre nom d'hôte (`https://hydranos.example.org/`). L'interface charge `/static/…` et appelle `/api/…` avec des chemins absolus, donc un sous-chemin comme `/hydranos/` ne fonctionne pas.
-4. **Pensez à ce qui reste public :** `/metrics`, `/health`, `/api/startup` et `/install.sh` ne demandent pas de clé. `/metrics` nomme chaque tracker auquel vous annoncez (noms d'hôte dans le label `tracker`) et `/health` donne vos moteurs, leurs nombres de torrents et l'état de leur kill switch : quiconque les atteint apprend quels trackers vous utilisez. Bloquez-les au niveau du proxy si vous ne voulez pas qu'ils soient joignables, et ne laissez que votre hôte Prometheus collecter `/metrics`.
-5. **Pensez aux journaux :** l'interface envoie la clé sous forme de `?apikey=` dans certaines requêtes, donc les journaux d'accès du proxy peuvent la contenir.
+3. **Si vous avez besoin d'un accès distant, utilisez le HTTPS : celui d'Hydranos, ou un reverse proxy à la racine** de son propre nom d'hôte (`https://hydranos.example.org/`). L'interface charge `/static/…` et appelle `/api/…` avec des chemins absolus, donc un sous-chemin comme `/hydranos/` ne fonctionne pas.
+4. **Pensez à ce qui reste public :** `/health` (statut et version seulement), `/api/startup` et `/install.sh` ne demandent pas de clé.
+5. **Limitez les dossiers que l'API peut utiliser.** Listez ceux de vos torrents et de vos catégories avec `download_roots = ["/data"]` sous `[daemon]`, puis redémarrez. Les ajouts, déplacements et listages en dehors sont refusés. Sans cette liste, l'API peut nommer n'importe quel dossier sauf ceux des fichiers d'Hydranos, et l'interface web affiche un avertissement.
 
 Un exemple nginx minimal :
 
@@ -216,26 +254,28 @@ server {
         proxy_pass http://192.0.2.10:8199;
         proxy_set_header Host $host;
         proxy_set_header X-Forwarded-For $remote_addr;   # overwrite, never append
+        proxy_set_header X-Forwarded-Proto $scheme;      # marks the session cookie Secure
         proxy_http_version 1.1;
         proxy_buffering off;          # live progress streams
         proxy_read_timeout 1h;
         client_max_body_size 4g;      # Transmission import uploads its folder
-        proxy_cookie_flags SID secure;
     }
-    location = /metrics { deny all; }
 }
 ```
 
-Le cookie `SID` est posé avec `Path=/; HttpOnly; SameSite=Lax` et **sans** `Secure`, délibérément : les clients *arr parlent au shim en HTTP simple sur le réseau local, et un cookie `Secure` ne leur reviendrait jamais. Derrière TLS, `proxy_cookie_flags` ajoute l'attribut pour les clients qui passent par le proxy. Faites pointer vos applications *arr vers le port 8199 sur le réseau local plutôt qu'à travers le proxy (réglages : [[Shim qBittorrent & automatisation|qBittorrent-Shim-and-Automation-FR]]).
+Ajoutez `hydranos.example.org` à `[daemon] allowed_hosts`, sinon Hydranos répond 403 à tout ce qui passe par le proxy.
 
-Si le store ne peut pas être ouvert, Hydranos démarre en mode de secours sur le port d'écoute qu'il a déjà ouvert, donc sur vos `api_host` et `api_port`. Il sert alors `/health`, `/`, `GET /api/setup`, `GET`/`POST /api/store/repair` et `POST /api/settings/restart`, tous **sans clé** ([[Exploiter Hydranos|Operating-Hydranos-FR#mode-de-secours]]). Quiconque atteint le port peut lancer la conversion du store et redémarrer Hydranos, donc la même règle s'applique : ne laissez le 8199 joignable que depuis des hôtes de confiance.
+Le cookie `SID` est marqué `Secure` quand la connexion est arrivée en HTTPS (c'est ce que `X-Forwarded-Proto` indique à Hydranos) et pas en HTTP simple, donc les *arr du réseau local continuent de fonctionner. Vous pouvez les faire pointer vers le port 8199 sur le réseau local plutôt qu'à travers le proxy (réglages : [[Shim qBittorrent & automatisation|qBittorrent-Shim-and-Automation-FR]]).
+
+Si le store ne peut pas être ouvert, Hydranos démarre en mode de secours sur le port d'écoute qu'il a déjà ouvert, donc sur vos `api_host` et `api_port`. Il sert alors `/health`, `/`, `GET /api/setup` et `GET /api/store/repair` sans clé. Depuis la 4.6, `POST /api/store/repair` et `POST /api/settings/restart` demandent la clé API dans `X-Api-Key` ([[Exploiter Hydranos|Operating-Hydranos-FR#mode-de-secours]]).
 
 Le point d'accès MCP utilise la même clé ; ses deux outils destructeurs sont masqués sauf si `[mcp] allow_destructive = true` ([[Serveur MCP|MCP-Server-FR]]).
 
 ## Nœuds et identifiants
 
 - Un contrôleur stocke l'URL et la **clé API en clair** de chaque nœud dans son store (`hydra.db`, table `nodes`). Traitez les sauvegardes de `hydra.db` comme des secrets.
-- L'enrôlement distribue un jeton à usage unique valable 30 minutes. La commande d'enrôlement utilise du `http://` simple, donc le jeton puis la clé du nœud circulent en clair. Enrôlez et faites tourner les nœuds sur un réseau privé ou un VPN. Pour du HTTPS, placez le nœud derrière un reverse proxy et déclarez-le avec son URL `https://`.
+- L'enrôlement distribue un jeton à usage unique valable 30 minutes. Depuis la 4.14, le nouveau nœud crée son propre certificat, répond en HTTPS, et le contrôleur n'accepte que ce certificat. Si vous ouvrez le contrôleur en HTTP simple, le jeton lui-même circule encore en clair : enrôlez sur un réseau privé, un VPN ou un contrôleur en HTTPS.
+- Un nœud en `http://` simple est refusé, sauf s'il est sur un réseau WireGuard géré par Hydranos ou sur un réseau listé dans `[daemon] node_trusted_networks`.
 - Le nœud envoie sa propre clé au contrôleur ; il ne reçoit jamais la clé du contrôleur.
 - Le bouton **Open** de l'onglet **Nodes** vous connecte à un nœud en passant la clé du nœud dans le fragment de l'URL (`#key=…`). La page stocke la clé, puis la retire de la barre d'adresse.
 

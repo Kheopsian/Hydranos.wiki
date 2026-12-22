@@ -2,11 +2,11 @@
 
 # Métriques Prometheus
 
-*S'applique à Hydranos 4.4.*
+*Écrit pour Hydranos 4.4, avec les principaux changements jusqu'à la 4.14.*
 
 Cette page est la référence de `GET /metrics` : chaque famille, ses labels, ce qui est servi pendant le démarrage d'Hydranos, une configuration de collecte et des règles d'alerte. Les points de santé, les journaux et les autres surfaces de supervision sont sur [[Supervision & journaux|Monitoring-and-Logs-FR]].
 
-`GET /metrics` ne demande pas de clé API et renvoie `Content-Type: text/plain; version=0.0.4`. Chaque famille a ses lignes `# HELP` et `# TYPE`. Les chiffres viennent de compteurs qu'Hydranos tient déjà (le passage de débit une fois par seconde, les compteurs de l'annonceur, le dernier passage trackers de 30 s) : une collecte ne parcourt jamais le catalogue, donc son coût ne croît pas avec le nombre de torrents.
+`GET /metrics` demande la clé API depuis la 4.14 (en-tête `X-Api-Key`) et renvoie `Content-Type: text/plain; version=0.0.4`. Chaque famille a ses lignes `# HELP` et `# TYPE`. Les chiffres viennent de compteurs qu'Hydranos tient déjà (le passage de débit une fois par seconde, les compteurs de l'annonceur, le dernier passage trackers de 30 s) : une collecte ne parcourt jamais le catalogue, donc son coût ne croît pas avec le nombre de torrents.
 
 Les familles par moteur ont un échantillon par moteur local, **moteurs supplémentaires compris** (`engine="vpn1"`). Une famille sans aucun échantillon n'est pas affichée (par exemple `hydra_seed_size_bytes` avant le premier passage trackers, ou `hydra_tracker_errors_last_hour` quand aucune annonce n'a échoué dans la dernière heure).
 
@@ -94,11 +94,16 @@ scrape_configs:
   - job_name: hydranos
     metrics_path: /metrics
     scrape_interval: 30s
+    http_headers:
+      X-Api-Key:
+        secrets: ["YOUR_API_KEY"]
     static_configs:
       - targets: ["hydranos.example.org:8199"]
 ```
 
-Si Prometheus tourne dans le même projet compose, utilisez plutôt le nom du service : `targets: ["hydranos:8199"]`.
+`http_headers` demande un Prometheus récent. Avec un plus ancien, mettez `metrics_require_key = false` sous `[daemon]` et gardez le port 8199 sur un réseau privé. Si Hydranos sert du HTTPS, ajoutez `scheme: https`.
+
+Si Prometheus tourne dans le même projet compose, utilisez plutôt le nom du service : `targets: ["hydranos:8199"]`. Si Prometheus joint Hydranos par un nom de domaine public, ajoutez ce nom à `[daemon] allowed_hosts`.
 
 **Plusieurs instances** (par exemple une seconde dans gluetun, déclarée comme nœud) : collectez chacune comme sa propre cible. Hydranos n'ajoute aucun label d'instance ni de nœud à ses séries ; Prometheus ajoute `instance` (l'adresse de la cible), et vous pouvez ajouter votre propre label par cible. Chaque instance a besoin de son propre port hôte : publiez le 8199 de la seconde sur un autre port hôte (`"18199:8199"`, sur le conteneur gluetun quand elle partage le réseau de gluetun), ou changez son `api_port` ([[Config : démon, auth & global|Configuration-Global-FR#clés-de-premier-niveau]]).
 
@@ -110,7 +115,7 @@ Si Prometheus tourne dans le même projet compose, utilisez plutôt le nom du se
         labels: { hydranos: "gluetun" }
 ```
 
-Comme la page est publique, quiconque peut joindre le port 8199 peut la lire — y compris, dans le label `tracker`, **les noms d'hôte de tous les trackers que vous utilisez**, et vos volumes de transfert. Gardez le port 8199 hors d'internet ou derrière un reverse proxy qui restreint `/metrics` ; voir [[Sécurité & accès|Security-and-Access-FR]].
+Si vous rendez la page publique avec `metrics_require_key = false`, quiconque peut joindre le port 8199 peut la lire, y compris, dans le label `tracker`, **les noms d'hôte de tous les trackers que vous utilisez**, et vos volumes de transfert. Gardez le port 8199 hors d'internet ou derrière un reverse proxy qui restreint `/metrics` ; voir [[Sécurité & accès|Security-and-Access-FR]].
 
 ## Alertes
 

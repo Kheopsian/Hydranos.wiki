@@ -9,7 +9,7 @@ Pour vous si vous voulez faire passer le trafic d'Hydranos par un VPN ou un prox
 ## En bref
 
 - **Les cinq modes de l'onglet Réseau sont réels.** **Direct**, **WireGuard, managed by Hydranos**, **Gluetun**, **Proxy SOCKS5** (SOCKS5 proxy) et **Proxy SOCKS5 + relais PROXY-v2** (SOCKS5 + PROXY-v2 relay) changent chacun ce que font les moteurs. Le mode est stocké dans `[network] mode` (voir [[Réseau|Networking-Modes-FR]]).
-- **Tout ce qu'envoie un moteur suit sa propre sortie.** Sous Linux, `bind_interface` épingle chaque socket du moteur : écoute, uTP, connexions sortantes vers les pairs, annonces HTTP et UDP, DHT, LSD, webseeds, scrapes. Chaque moteur se connecte avec son propre rattachement et son propre peer id. Derrière un proxy SOCKS5, les pairs, les annonces et les webseeds passent par le proxy, et ce que l'UDP ne peut pas transporter est désactivé.
+- **Tout ce qu'envoie un moteur suit sa propre sortie.** Sous Linux, `bind_interface` épingle chaque socket du moteur : écoute, uTP, connexions sortantes vers les pairs, annonces HTTP et UDP, DHT, LSD, webseeds, scrapes. Chaque moteur se connecte avec son propre rattachement. Derrière un proxy SOCKS5, les pairs, les annonces et les webseeds passent par le proxy, et ce que l'UDP ne peut pas transporter est désactivé.
 - **Un kill switch suit le mode.** Il est désarmé en mode Direct et armé dans les quatre autres. Armé, il **tient hors du réseau** un moteur sans tunnel, sans interface et sans proxy, sauf si vous le marquez direct délibérément.
 - **Les requêtes propres au démon ont leur propre route.** Les listes de trackers, les listes du filtre IP, la vérification de mise à jour, les webhooks et les URL `.torrent` suivent ce que dit `[daemon] egress`. Par défaut, c'est la sortie qu'implique le mode ; quand le kill switch est armé et que cette sortie manque, elles sont refusées plutôt qu'envoyées par la route par défaut.
 - **Certains trafics ne sont jamais couverts :** le trafic local, les paquets chiffrés de WireGuard lui-même, les *noms* de trackers résolus par l'hôte pour une interface qu'Hydranos n'a pas créée, et les pairs entrants sur le port de l'hôte derrière un proxy SOCKS5. La liste figure sous *Ce qui reste en dehors*.
@@ -36,7 +36,7 @@ Enregistrer un mode retire les clés des autres modes de `[race]`, `[hoard]` et 
 |---|---|---|
 | Écoute des pairs, TCP (et `[::]` avec `enable_ipv6 = true`) | ✓ | Les réponses sortent par la même interface. |
 | Socket uTP (UDP, même port que TCP) | ✓ | Désactivée si elle ne peut pas être épinglée. |
-| Connexions sortantes vers les pairs | ✓ celle du moteur | Une file de connexions sortantes par moteur, avec l'interface, le peer id, la socket uTP et les limites de ce moteur. |
+| Connexions sortantes vers les pairs | ✓ celle du moteur | Une file de connexions sortantes par moteur, avec l'interface, la socket uTP et les limites de ce moteur. |
 | Annonces HTTP/HTTPS, magnets | ✓ | Noms des trackers : le DNS du tunnel pour un tunnel géré, sinon le résolveur de l'hôte (voir *DNS*). |
 | Annonces et scrapes UDP | ✓ | Une socket UDP qui ne peut pas être épinglée n'est pas ouverte. |
 | DHT | ✓ | Liée au périphérique. Désactivée derrière un proxy SOCKS5. |
@@ -159,8 +159,6 @@ socks5_pass = ""
 
 Les mots de passe SOCKS5 valent `********` dans `GET /api/network/mode` (`fields.socks5_pass`), `GET /api/network/egress` (`daemon.socks5_pass`) et `GET /api/settings` ; renvoyer le masque garde le mot de passe enregistré.
 
-> **Bug connu en 4.4 :** une URL `announce_proxy` semble aussi privée que les mots de passe — elle n'est pas masquée, donc un `user:pass` qu'elle contient est renvoyé en clair par `GET /api/settings` à quiconque détient la clé API — considérez que la clé API donne accès à cet identifiant ([[Sécurité & accès|Security-and-Access-FR]]).
-
 ## DNS
 
 | Qui résout | Où sont résolus les noms des trackers et des hôtes |
@@ -241,7 +239,7 @@ services:
     restart: unless-stopped
 
   hydranos:
-    image: ghcr.io/kheopsian/hydranos:v4.4.1
+    image: ghcr.io/kheopsian/hydranos:v4.14.0
     container_name: hydranos
     network_mode: "service:gluetun"   # share gluetun's network namespace
     depends_on:
@@ -348,6 +346,21 @@ L'onglet Réseau ne les affiche que dans les modes SOCKS5 (**Proxy d'annonce (fa
 - **Les trackers UDP sont refusés** tant que les annonces d'un moteur passent par un proxy. Leur état affiche `UDP trackers do not go through a SOCKS5 proxy (no UDP ASSOCIATE): they will not be announced while this proxy is active`. Les torrents dont les seuls trackers sont en `udp://` ne sont alors pas annoncés du tout.
 - **Une URL inutilisable fait échouer l'annonce** (`announce proxy … is not usable`) ; elle ne part jamais en direct à la place.
 - **Non couvert par un proxy d'annonces seul** : connexions aux pairs, DHT, LSD. Pour cela, utilisez le mode SOCKS5 ou une interface.
+
+## Moteurs I2P (expérimental)
+
+Depuis la 4.14, un moteur peut passer uniquement par [I2P](https://i2p.net/en/). Il n'utilise jamais votre connexion normale, même quand I2P est en panne.
+
+Il vous faut un routeur I2P déjà en marche, avec son interface SAM activée. Ensuite :
+
+1. Dans l'onglet **Nodes**, sous *This node*, cliquez sur **+ Add an engine**, choisissez Race ou Hoard, puis **I2P only (SAM, experimental)**.
+2. Entrez l'adresse SAM du routeur sous forme numérique, par exemple `127.0.0.1:7656`. Sous Docker, `127.0.0.1` désigne le conteneur lui-même : utilisez l'adresse du routeur sur votre réseau.
+3. Redémarrez Hydranos.
+4. Ajoutez un `.torrent` qui a un tracker I2P et choisissez ce moteur.
+
+Les magnets, le DHT, PEX, les trackers UDP, le RSS et les transferts vers un autre nœud ne fonctionnent pas, et un torrent ne peut pas passer d'un moteur I2P à un moteur normal. Si le routeur redémarre, redémarrez aussi Hydranos. N'exposez jamais le port SAM sur Internet : ce lien n'est pas chiffré.
+
+La clé de configuration et les détails techniques sont dans [docs/I2P.md](https://github.com/Kheopsian/Hydranos/blob/main/docs/I2P.md).
 
 ## Windows et macOS
 

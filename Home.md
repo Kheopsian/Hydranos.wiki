@@ -2,7 +2,7 @@
 
 # Hydranos Wiki
 
-*Applies to Hydranos 4.4.*
+*Written for Hydranos 4.4, with the main changes up to 4.14 added.*
 
 Hydranos is a BitTorrent client built to keep a very large library seeding. One program (`hydranos`) runs two engines out of the box: **race** for torrents that come and go (racing new releases, then letting them leave), and **hoard** for the torrents you keep (if unsure, file your categories as Hoard). You drive it from a web UI, a native REST API, a qBittorrent-compatible API (so Sonarr, Radarr, autobrr and cross-seed keep working) and an MCP endpoint for AI clients. All four answer on one port (8199 by default) and accept the same API key. Hydranos can also follow a tracker's RSS feed, queue and limit torrents per engine, and put each engine behind its own VPN tunnel. The words are explained in [[Concepts and Glossary|Concepts]]. This page sends you to the right page.
 
@@ -28,7 +28,11 @@ Hydranos is a BitTorrent client built to keep a very large library seeding. One 
 | Scraping it with Prometheus, alert rules | [Prometheus Metrics](Prometheus-Metrics) |
 | Automating seeding rules | [[Workflows]] |
 | Scripting it, or plugging in an AI client | [REST API](REST-API) · [MCP Server](MCP-Server) |
-| Fixing a problem | [[Troubleshooting]], then [Known Limitations in 4.4](Known-Limitations) |
+| Running Hydranos 4.4 to 4.13 today | [Upgrading from 4.4 to 4.14](Upgrading-from-3x#upgrading-from-44-to-414) |
+| Serving the web UI over HTTPS | [Security and Access](Security-and-Access#https) |
+| Seeding over I2P (experimental) | [VPN and Egress](VPN-and-Egress#i2p-engines-experimental) |
+| Bringing over a qBittorrent or Transmission library | [Adding Torrents and Existing Data](Adding-Torrents-and-Existing-Data) |
+| Fixing a problem | [[Troubleshooting]], then [Known Limitations](Known-Limitations) |
 
 New install, step by step:
 
@@ -48,11 +52,21 @@ flowchart TD
     M --> V{"VPN in front?"}
     C --> V
     V -- yes --> E["VPN and Egress"]
-    V -- no --> K["Known Limitations in 4.4"]
+    V -- no --> K["Known Limitations"]
     E --> K
 ```
 
-## What is new in 4.4
+## What is new since 4.4
+
+The changes you are most likely to notice up to 4.14. What to do before upgrading is on [[Upgrading from 4.4 to 4.14|Upgrading-from-3x#upgrading-from-44-to-414]].
+
+- **HTTPS**: Hydranos can serve the web UI and the API over HTTPS with your own certificate. See [[Security and Access|Security-and-Access#https]].
+- **Safer by default**: creating the first account asks for a code from the log, repeated failed logins are blocked, `/metrics` needs the API key, and a public host name has to be declared. See [[Security and Access|Security-and-Access]].
+- **Nodes over HTTPS**: a machine enrolled with the script gets its own certificate, and Hydranos refuses to send a key over plain HTTP on an untrusted network. See [[Nodes and Multiple Machines|Nodes-and-Multiple-Machines]].
+- **One peer id per torrent**: each torrent keeps its own identity across restarts and moves between engines. See [[Trackers and Announces|Trackers-and-Announces]].
+- **I2P** (experimental): an engine can run over I2P only. See [[VPN and Egress|VPN-and-Egress#i2p-engines-experimental]].
+
+## What was new in 4.4
 
 For someone coming from 4.3. What changes for an existing install (keys now read, new defaults, restart exit code) is on [[Upgrading from 4.3 to 4.4|Upgrading-from-3x#upgrading-from-43-to-44]]; the full history is in the changelog (*Project links*).
 
@@ -72,12 +86,12 @@ The sidebar follows the order a newcomer reads in.
 - **Use**: [[Categories and Routing|Categories-and-Routing]], [[Adding Torrents and Existing Data|Adding-Torrents-and-Existing-Data]], [[RSS and Automatic Downloads|RSS-and-Automatic-Downloads]], [[Queue, Share and Speed Limits|Queue-Share-and-Speed-Limits]], [[Engines: Race and Hoard|Engines-Race-and-Hoard]], [[Race Drain, Graduation and Seed Obligations|Race-Drain-and-Graduation]], [[Trackers and Announces|Trackers-and-Announces]], [[Jobs, Bulk Actions and Moving Data|Jobs-and-Moving-Data]], [[Workflows]].
 - **Integrate**: [[qBittorrent Shim and Automation|qBittorrent-Shim-and-Automation]], [[REST API|REST-API]], [[MCP Server|MCP-Server]].
 - **Network & machines**: [[Deployment Topologies|Deployment-Topologies]], [[Networking: Ports and Port Forwarding|Networking-Modes]], [[VPN and Egress|VPN-and-Egress]], [[Managed WireGuard|Managed-WireGuard]], [[Nodes and Multiple Machines|Nodes-and-Multiple-Machines]].
-- **Operate**: [[Operating Hydranos|Operating-Hydranos]] (stop, restart, backup, updates), [[Monitoring and Logs|Monitoring-and-Logs]], [[Prometheus Metrics|Prometheus-Metrics]], [[Security and Access|Security-and-Access]], [[Troubleshooting]], [[Known Limitations in 4.4|Known-Limitations]].
+- **Operate**: [[Operating Hydranos|Operating-Hydranos]] (stop, restart, backup, updates), [[Monitoring and Logs|Monitoring-and-Logs]], [[Prometheus Metrics|Prometheus-Metrics]], [[Security and Access|Security-and-Access]], [[Troubleshooting]], [[Known Limitations|Known-Limitations]].
 - **Reference**: [[Architecture]], [[Configuration Reference|Configuration-Reference]], [[Configuration: Daemon, Auth and Global Sections|Configuration-Global]], [[Configuration: Engines and Race Drain|Configuration-Engines]], [[Configuration: Environment Variables, CLI and Signals|Configuration-Environment-and-CLI]].
 
-## What 4.4 does not do yet
+## What Hydranos does not do yet
 
-The gaps you are most likely to hit. Each is explained on the page linked; the full list is on [[Known Limitations in 4.4|Known-Limitations]].
+The gaps you are most likely to hit. Each is explained on the page linked; the full list is on [[Known Limitations|Known-Limitations]].
 
 - No search, no selective download (every file is always downloaded: priority 0 is refused), no alternative or scheduled speed limits, one user only. See [[Migrating from qBittorrent|Migrating-from-qBittorrent]] and [[Queue, Share and Speed Limits|Queue-Share-and-Speed-Limits]].
 - No queue positions: the priority calls answer 409. To run a torrent past the queue, use **Force download** (Sonarr's or Radarr's **Force Start** does the same). See [[Queue, Share and Speed Limits|Queue-Share-and-Speed-Limits]].
@@ -88,6 +102,6 @@ The gaps you are most likely to hit. Each is explained on the page linked; the f
 
 - Repository: [github.com/Kheopsian/Hydranos](https://github.com/Kheopsian/Hydranos)
 - Releases: [github.com/Kheopsian/Hydranos/releases](https://github.com/Kheopsian/Hydranos/releases)
-- Changelog: [CHANGELOG.md](https://github.com/Kheopsian/Hydranos/blob/v4.4.1/CHANGELOG.md)
-- BitTorrent conformance (what the client sends to trackers, with the tests that check it): [docs/BITTORRENT-CONFORMANCE.md](https://github.com/Kheopsian/Hydranos/blob/v4.4.0/docs/BITTORRENT-CONFORMANCE.md)
+- Changelog: [CHANGELOG.md](https://github.com/Kheopsian/Hydranos/blob/main/CHANGELOG.md)
+- BitTorrent conformance (what the client sends to trackers, with the tests that check it): [docs/BITTORRENT-CONFORMANCE.md](https://github.com/Kheopsian/Hydranos/blob/main/docs/BITTORRENT-CONFORMANCE.md)
 - Licence: GNU Affero General Public License v3.0 (AGPL-3.0)

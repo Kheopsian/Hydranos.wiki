@@ -78,7 +78,7 @@ Installez avec la page de votre plateforme : [[Docker|Docker-Install-FR]], [[Lin
 ```yaml
 services:
   hydranos:
-    image: ghcr.io/kheopsian/hydranos:v4.4.1
+    image: ghcr.io/kheopsian/hydranos:v4.14.0
     volumes:
       - ./hydranos-config:/config
       - /srv/media/downloads:/downloads   # same host folder, same container path as qBittorrent
@@ -86,7 +86,7 @@ services:
 
 Vous n'avez alors besoin d'aucune correspondance de chemins nulle part. Si les chemins ne peuvent pas être identiques, l'assistant d'import a une correspondance de chemins (étape 3) et Sonarr/Radarr ont besoin d'un remote path mapping (étape 5) ; les deux ont un exemple complet plus bas.
 
-**Premier démarrage, en trois lignes.** Ouvrez `http://<host>:8199` depuis votre réseau local, avant d'ouvrir le moindre port vers Internet. Créez le compte admin sur l'écran **Bienvenue dans Hydranos** (Welcome to Hydranos) (**Créer le compte** (Create account), mot de passe de 8 caractères ou plus), et notez la clé API sous **Config** › **Paramètres avancés (default.toml)** (Advanced settings (default.toml)) › **Général** (General) › `api_key`. Détails : [[Installation & premier démarrage|Installation-and-First-Run-FR]].
+**Premier démarrage, en trois lignes.** Ouvrez `http://<host>:8199` depuis votre réseau local, avant d'ouvrir le moindre port vers Internet. Créez le compte admin sur l'écran **Bienvenue dans Hydranos** (Welcome to Hydranos) (**Créer le compte** (Create account), mot de passe de 8 caractères ou plus, et le code de configuration affiché dans le journal), et notez la clé API sous **Config** › **Paramètres avancés (default.toml)** (Advanced settings (default.toml)) › **Général** (General) › `api_key`. Détails : [[Installation & premier démarrage|Installation-and-First-Run-FR]].
 
 Juste après la connexion, une fenêtre **Import an existing library** peut s'ouvrir d'elle-même. Cliquez sur **Passer** (Skip) pour l'instant : créez d'abord les catégories (étape 2). L'assistant reste accessible sous **Config** › **Paramètres avancés (default.toml)** › **Import** › **Importer…** (Import…) : malgré le nom « Paramètres avancés », c'est là que commence l'étape 3.
 
@@ -288,7 +288,7 @@ Si un grab échoue avec `Fails.`, la catégorie manque en général ou n'a pas d
 - **`setCategory` ne change que l'étiquette** : la catégorie post-import de Sonarr ne déplace pas les fichiers et ne change pas de moteur.
 - **Un torrent détenu par deux moteurs est listé une seule fois**, comme la copie de son premier moteur (race avant hoard, puis les moteurs supplémentaires).
 - **`setPreferences` applique une partie de ce qu'il reçoit** : limites de partage, plafonds de débit, `max_active_downloads`, la règle des torrents lents, `save_path`, et `dht`/`pex`/`lsd` (au prochain démarrage) ; les autres clés répondent 200 et sont journalisées comme sans effet. `queueing` lui-même ne se bascule que dans Hydranos. Certains champs restent constants (`seeds` dans les propriétés, `availability`, la version de qBittorrent). Le tableau de fidélité complet est sur [[Shim qBittorrent & automatisation|qBittorrent-Shim-and-Automation-FR]].
-- **Appels refusés ou manquants** : la priorité 0 dans `filePrio`, `rename` et les appels de position dans la file (`topPrio`, `bottomPrio`, `increasePrio`, `decreasePrio`) répondent 409 ; `sync/maindata` envoie toujours une mise à jour complète ; la recherche, `renameFile`, `renameFolder`, `editTracker`, `setSuperSeeding`, `setAutoManagement`, les limites de vitesse alternatives et `log/*` répondent 404.
+- **Appels refusés ou manquants** : la priorité 0 dans `filePrio`, `rename` et les appels de position dans la file (`topPrio`, `bottomPrio`, `increasePrio`, `decreasePrio`) répondent 409 ; `sync/maindata` envoie toujours une mise à jour complète ; la recherche, `editTracker`, `setSuperSeeding`, `setAutoManagement`, les limites de vitesse alternatives et `log/*` répondent 404.
 
 ## Revenir en arrière
 

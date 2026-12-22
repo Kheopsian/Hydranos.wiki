@@ -2,7 +2,7 @@
 
 # Nœuds et plusieurs machines
 
-*S'applique à Hydranos 4.4.*
+*Écrit pour Hydranos 4.4, avec les principaux changements jusqu'à la 4.14.*
 
 Cette page vous concerne si vous faites tourner Hydranos sur plusieurs machines et voulez voir et déplacer les torrents entre elles depuis une seule interface web. Elle explique comment ajouter une machine (enrôler ou déclarer), ce que le script d'enrôlement lui fait, et quelles actions fonctionnent sur les torrents d'une autre machine. Pour savoir si vous avez vraiment besoin de plusieurs machines : [[Topologies de déploiement|Deployment-Topologies-FR]].
 
@@ -22,7 +22,7 @@ Il existe deux façons d'ajouter un nœud :
 | | **+ Enrol a machine** | **+ Declare an existing one** |
 |---|---|---|
 | À utiliser pour | une machine Linux neuve sans rien d'installé | une instance qui tourne déjà (tout OS, Windows compris) |
-| Ce que vous tapez | une commande `curl … \| sh`, sur la nouvelle machine | nom, URL et clé API du nœud, sur le contrôleur |
+| Ce que vous tapez | une commande `curl …`, sur la nouvelle machine | nom, URL et clé API du nœud, sur le contrôleur |
 | Qui installe Hydranos | le script (Docker, un binaire avec une unité système, ou un binaire dans le home d'un utilisateur) | vous, au préalable ([Docker](Docker-Install-FR), [Linux](Bare-Metal-Install-FR), [Windows](Windows-Install-FR)) |
 | Le contrôleur teste-t-il d'abord le nœud | non | oui, il refuse un nœud qui ne répond pas |
 
@@ -31,12 +31,13 @@ Il existe deux façons d'ajouter un nœud :
 Sur le contrôleur, ouvrez l'onglet **Nodes** et cliquez sur **+ Enrol a machine**. Le contrôleur crée un jeton à usage unique et affiche une commande comme celle-ci :
 
 ```sh
-curl -fsSL http://192.0.2.10:8199/install.sh | sh -s -- --register-to http://192.0.2.10:8199 --token 0123456789abcdef0123456789abcdef
+curl -fsSL http://192.0.2.10:8199/install.sh -o hydranos-enrol.sh && echo '<sha256>  hydranos-enrol.sh' | sha256sum -c - && HYDRANOS_VERSION_PIN=v4.14.0 HYDRANOS_ENROL_TOKEN=0123456789abcdef0123456789abcdef sh hydranos-enrol.sh --register-to http://192.0.2.10:8199
 ```
 
 - Le jeton fait 32 caractères hexadécimaux, est valable **30 minutes** et utilisable **une seule fois**. La durée est fixée dans le code et ne peut pas être modifiée.
-- L'adresse dans la commande est celle que **votre navigateur** a utilisée pour joindre le contrôleur (en-tête HTTP `Host`). Si c'est `localhost` ou un nom que la nouvelle machine ne sait pas résoudre, ouvrez l'interface par une adresse qu'elle peut joindre et cliquez à nouveau.
-- La commande utilise toujours `http://`, même derrière un reverse proxy HTTPS : le jeton et la nouvelle clé API du nœud circulent en clair.
+- La commande télécharge le script, vérifie que personne ne l'a modifié en route, puis le lance. Elle installe la même version que le contrôleur.
+- L'adresse dans la commande est `[daemon] public_url` si vous l'avez définie, sinon celle que **votre navigateur** a utilisée pour joindre le contrôleur. Si c'est `localhost` ou un nom que la nouvelle machine ne sait pas résoudre, définissez `public_url`, ou ouvrez l'interface par une adresse qu'elle peut joindre et cliquez à nouveau.
+- Le nœud crée son propre certificat et répond en HTTPS. Le script a besoin d'`openssl` pour cela. Il affiche l'empreinte du certificat : vérifiez que l'onglet **Nodes** montre la même, surtout si l'adresse du contrôleur commence par `http://`, car le jeton circule alors en clair.
 - **Copier** (Copy) copie la commande ; **Fermer** (Close) masque la carte (le jeton reste valable).
 
 ### Lisez ceci avant de rediriger le script vers `sh`
@@ -51,9 +52,9 @@ Le script est le fichier `install.sh` à la racine du dépôt, intégré au bina
 
 Le mode Docker écrit par défaut dans `/opt/hydranos` : lancez-le en root, ou passez un `--dir` où vous pouvez écrire. Voici ce que fait le script :
 
-1. Il lit ses options : `--register-to` et `--token` (toutes deux obligatoires), `--name` (par défaut : la sortie de `hostname -s`), `--port` (par défaut `8199`), `--dir` (voir l'étape 4), `--container` (Docker seulement, par défaut `hydranos`), `--image` (Docker seulement, voir l'étape 5), `--user` (force le mode utilisateur). Toute autre option l'arrête avec le code de sortie 2.
+1. Il lit ses options : `--register-to` et `--token` (toutes deux obligatoires ; le jeton peut aussi venir de `HYDRANOS_ENROL_TOKEN`, comme dans la commande ci-dessus), `--name` (par défaut : la sortie de `hostname -s`), `--port` (par défaut `8199`), `--dir` (voir l'étape 4), `--container` (Docker seulement, par défaut `hydranos`), `--image` (Docker seulement, voir l'étape 5), `--user` (force le mode utilisateur). Toute autre option l'arrête avec le code de sortie 2.
 2. Il trouve l'adresse que le contrôleur utilisera pour joindre cette machine : l'adresse source de `ip route get <controller>`. En cas d'échec, il s'arrête.
-3. Il choisit la version à installer : celle du contrôleur, lue sur le `/health` du contrôleur (tag `v<version>`), pour qu'un nœud tourne sur la même version que son contrôleur même s'il est enrôlé des mois plus tard. La variable d'environnement `HYDRANOS_VERSION_PIN` la remplace par un tag comme `v4.4.0` (`curl … | HYDRANOS_VERSION_PIN=v4.4.0 sh -s -- …`). Si aucune des deux ne donne de version, Docker utilise l'image `:latest` et les modes binaires demandent à GitHub la dernière version.
+3. Il choisit la version à installer : celle du contrôleur, nommée dans la commande, pour qu'un nœud tourne sur la même version que son contrôleur même s'il est enrôlé des mois plus tard. La variable d'environnement `HYDRANOS_VERSION_PIN` contient ce tag. Une version plus ancienne que celle déjà installée est refusée, sauf avec `--force`. Si aucune des deux ne donne de version, Docker utilise l'image `:latest` et les modes binaires demandent à GitHub la dernière version.
 4. Il crée les dossiers de configuration et de données :
 
    | Mode | Fichier de configuration | Dossier de données | `data_dir` écrit dans le fichier |
@@ -95,9 +96,9 @@ Le mode Docker écrit par défaut dans `/opt/hydranos` : lancez-le en root, ou p
 7. **Mode utilisateur**. Il installe le binaire de la même archive dans `$HOME/.local/bin/hydranos`, puis :
    - si `systemctl --user` fonctionne dans cette session, il écrit `$XDG_CONFIG_HOME/systemd/user/hydranos.service` (par défaut `$HOME/.config/systemd/user` ; `Restart=always`, `TimeoutStopSec=150` ; pas de `LimitNOFILE`, l'unité relève à la place la limite de fichiers ouverts au maximum du compte), l'active et la redémarre. Il tente ensuite `loginctl enable-linger` pour le compte. Si le lingering reste désactivé, il avertit `lingering is off for <user>: the node stops when you log out and stays down after a reboot.` et vous demande de faire lancer `loginctl enable-linger <user>` par l'administrateur de l'hôte ;
    - sinon (pas de gestionnaire utilisateur, par exemple une session `ssh` sans `pam_systemd`), il démarre Hydranos avec `nohup`, écrit son PID dans `<data>/hydranos.pid` et affiche la commande pour le relancer : **rien ne le redémarre après un plantage ou un redémarrage de la machine**. Une nouvelle exécution arrête le processus précédent (même binaire seulement) et l'attend jusqu'à 150 s.
-8. Il interroge `http://127.0.0.1:<port>/health` jusqu'à 60 fois, à une seconde d'intervalle, chaque essai disposant de 2 s : entre 1 et 3 minutes environ. Un essai ne compte que si `/health` répond et n'indique plus `"status": "starting"` (le port s'ouvre alors que le catalogue se charge encore). Si le nœud n'y arrive jamais, il s'arrête sans s'enregistrer et indique où se trouvent les journaux.
-9. Il envoie `{token, name, url, api_key}` à `/api/nodes/register` sur le contrôleur, avec `url` = `http://<address from step 2>:<port>`.
-10. Si l'enregistrement échoue, il affiche l'URL et la clé API pour que vous puissiez ajouter le nœud à la main avec **+ Declare an existing one**, et se termine en erreur. Le nœud reste installé et en marche.
+8. Il interroge le `/health` du nœud en HTTPS jusqu'à 60 fois, à une seconde d'intervalle, chaque essai disposant de 2 s : entre 1 et 3 minutes environ. Un essai ne compte que si `/health` répond et n'indique plus `"status": "starting"` (le port s'ouvre alors que le catalogue se charge encore). Si le nœud n'y arrive jamais, il s'arrête sans s'enregistrer et indique où se trouvent les journaux.
+9. Il envoie `{token, name, url, api_key, fingerprint}` à `/api/nodes/register` sur le contrôleur, avec `url` = `https://<address from step 2>:<port>`.
+10. Si l'enregistrement échoue, il affiche la raison, l'URL du nœud, l'empreinte de son certificat et le fichier de configuration qui contient sa clé, puis se termine en erreur. Le nœud reste installé et en marche. Corrigez la cause et relancez la commande avec un nouveau jeton.
 
 Un nom déjà déclaré sur le contrôleur est refusé (HTTP 409) **avant** que le jeton soit consommé, avec `a node named <name> already exists; the token is still valid, try --name` : relancez la même commande avec `--name <another name>`.
 
@@ -158,7 +159,7 @@ Utilisez **+ Declare an existing one** pour une instance déjà installée : Doc
 1. Sur le nœud, trouvez sa clé API (Config › **Paramètres avancés (default.toml)** (Advanced settings (default.toml)) › **Général** (General) › `api_key`, ou `[daemon] api_key` dans son `default.toml`). Voir [[Sécurité & accès|Security-and-Access-FR]].
 2. Sur le contrôleur, onglet **Nodes**, **+ Declare an existing one**, puis remplissez :
    - **Nom** (Name) : sans `/` ni `..` (voir *Noms des nœuds* plus haut).
-   - **URL** : l'origine du nœud, telle que les autres machines la joignent, par exemple `http://198.51.100.5:8199`. Un `/` final est retiré.
+   - **URL** : l'origine du nœud, telle que les autres machines la joignent, par exemple `https://198.51.100.5:8199`. Un `/` final est retiré.
    - **API key** (*the remote's own*) : la clé du nœud, pas celle du contrôleur.
 3. Cliquez sur **Test**. Il sonde le nœud sans rien enregistrer. En cas de succès, il affiche `Hydranos <version>, <engines>, <n> torrents`. En cas d'échec, il affiche la raison (voir le tableau des statuts ci-dessous).
 4. Cliquez sur **Ajouter** (Add). Le contrôleur sonde à nouveau et refuse (HTTP 400) si :
@@ -168,7 +169,23 @@ Utilisez **+ Declare an existing one** pour une instance déjà installée : Doc
 
 **Ajouter** (Add) avec un nom qui existe déjà **remplace** quand même son URL et sa clé, sans demander. Pour modifier un nœud, utilisez plutôt **Modifier** (Edit) sur sa ligne (voir plus bas).
 
-Une URL `https://` est acceptée (pour un nœud derrière un reverse proxy). Ce cas n'a pas été testé pour la 4.4, et un handoff vers un tel nœud risque de ne pas l'atteindre (voir *Handoff* ci-dessous).
+**Le HTTP simple est refusé hors des réseaux de confiance.** Depuis la 4.14, un nœud en `http://` n'est accepté que sur un réseau WireGuard géré par Hydranos ou sur un réseau que vous listez vous-même. Un nœud déclaré avant la mise à jour reste dans la liste, avec la raison pour laquelle il n'est pas utilisé. Deux solutions :
+
+- donnez un certificat au nœud et déclarez son adresse `https://` ;
+- si le réseau est vraiment le vôtre (réseau local, Tailscale, votre propre WireGuard), listez-le sur le contrôleur et redémarrez :
+
+  ```toml
+  [daemon]
+  node_trusted_networks = ["192.0.2.0/24"]
+  ```
+
+Un certificat signé par une autorité publique ne demande rien de plus. Pour un certificat créé par le nœud lui-même, le contrôleur doit connaître son empreinte, qui se déclare par l'API, y compris quand le certificat change :
+
+```sh
+curl -X PATCH http://127.0.0.1:8199/api/nodes/seedboxde \
+  -H "X-Api-Key: YOUR_API_KEY" -H "Content-Type: application/json" \
+  -d '{"url": "https://198.51.100.5:8199", "fingerprint": "<SHA-256 du certificat>"}'
+```
 
 ## L'onglet Nodes
 
@@ -352,7 +369,7 @@ Ces éléments restent propres à chaque instance, même avec des nœuds déclar
 
 - Le contrôleur détient **la clé API de chaque nœud**, en clair dans son store. Quiconque possède la clé API ou l'identifiant de l'interface du contrôleur peut agir sur tous les nœuds, et **Open** remet la clé d'un nœud à tout navigateur connecté au contrôleur. La carte d'enrôlement affirme que le contrôleur « never holds a credential » (ne détient jamais d'identifiant) pour le nœud : c'est faux en 4.4. Ce qui est vrai : le contrôleur n'obtient jamais de shell ni d'accès SSH au nœud. Si la clé ou le store du contrôleur fuit, changez la clé de chaque nœud avec **Changer la clé** (Rotate key), ainsi que la clé du contrôleur lui-même ([[Sécurité & accès|Security-and-Access-FR]]).
 - `/install.sh` et `/api/nodes/register` ne demandent pas de clé API ; register n'accepte qu'un jeton valide, non expiré et non utilisé (les jetons expirés restent dans le store, sans danger).
-- L'enrôlement et les appels aux nœuds passent en HTTP simple par défaut. Gardez les nœuds sur un réseau privé ou un VPN entre vos machines. Pour du HTTPS, placez le nœud derrière un reverse proxy et déclarez-le avec son URL `https://` (voir la réserve sur le handoff plus haut). Voir [[Sécurité & accès|Security-and-Access-FR]].
+- Depuis la 4.14, un nœud enrôlé répond en HTTPS avec son propre certificat, et un nœud en HTTP simple est refusé hors des réseaux de confiance (voir *Le HTTP simple est refusé* plus haut). Voir [[Sécurité & accès|Security-and-Access-FR]].
 - Chaque nœud expose sa propre API sur le port 8199 (`api_host = "0.0.0.0"` avec le script d'enrôlement). Protégez-le par un pare-feu comme n'importe quelle autre instance.
 
 ## Voir aussi

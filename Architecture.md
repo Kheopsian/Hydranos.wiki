@@ -157,12 +157,11 @@ Each engine's dials, announces, scrapes, DHT and LSD leave by that engine's own 
 An engine is one BitTorrent session inside the process. Every instance has `race` and `hoard`; extra engines come from engine blocks in the config file (see [[Engines: Race and Hoard|Engines-Race-and-Hoard]]). Each engine owns:
 
 - a **listen port**: TCP peer listener plus a uTP socket on the same UDP port (16171 for race and 16172 for hoard in the shipped `default.toml`; a missing key means 16171 for the race role and 16172 for the hoard role, and a port another engine already holds is replaced by a free one at start, with a warning: set it explicitly for every extra engine);
-- its own **outbound dial queue**, with its own binding, peer id, uTP socket and connection limits;
+- its own **outbound dial queue**, with its own binding, uTP socket and connection limits;
 - an optional **interface pin** (`bind_interface`, Linux only) that carries **every** socket of the engine: listener, uTP, dials, HTTP and UDP announces, scrapes, DHT, LSD, webseeds. Outside Linux an engine with `bind_interface` stays off the network;
 - a **DHT node**, unless `enable_dht = false` for that engine (absent means on), bound to the engine's interface when it has one (off behind a SOCKS5 proxy);
 - **LSD** (local peer discovery), if `enable_lsd` is on for it (absent: on for the race role, off otherwise);
 - an **announce scheduler**, in Race mode if the engine's role is `race`, else Hoard mode, with its own tracker clients on the engine's way out;
-- its own **peer id** (`-HY`, the version, `-`, then 12 random characters, drawn again at every start), in its announces and in every handshake;
 - its own **resume DB**, `<config dir>/<engine id>/state.db`;
 - its own read cache; the file-handle cache is shared by all engines.
 

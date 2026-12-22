@@ -2,7 +2,7 @@
 
 # Installation and First Run
 
-*Applies to Hydranos 4.4.*
+*Written for Hydranos 4.4, with the main changes up to 4.14 added.*
 
 This page is for anyone installing Hydranos for the first time, on any platform. It lists what you need and which ports to open, helps you pick between Docker, Linux and Windows, and then walks through the first run, which is the same everywhere: create the admin account, find your API key, create a category, add a torrent and check that it works.
 
@@ -32,7 +32,7 @@ All three run the same `hydranos` binary, with the same web UI, APIs and engines
 
 | | Docker | Linux (bare metal) | Windows |
 |---|---|---|---|
-| Artefact | image `ghcr.io/kheopsian/hydranos` (tag `v4.4.0`), linux/amd64 and linux/arm64 | `hydranos-v4.4.0-linux-<amd64\|arm64>.tar.gz` + `.sha256` | `hydranos-v4.4.0-windows-amd64.zip` + `.sha256` |
+| Artefact | image `ghcr.io/kheopsian/hydranos` (tag `v4.14.0`), linux/amd64 and linux/arm64 | `hydranos-v4.14.0-linux-<amd64\|arm64>.tar.gz` + `.sha256` | `hydranos-v4.14.0-windows-amd64.zip` + `.sha256` |
 | Config file | `/config/default.toml` (inside the container) | `/etc/hydranos/default.toml` (bundled install script) | `default.toml` beside `hydranos.exe` (e.g. `C:\Hydranos\default.toml`), or the path you pass with `--config` |
 | Store (`hydra.db`) | `/config` (the image sets `data_dir` to the config folder) | `/var/lib/hydranos` | `data` next to the config file (e.g. `C:\Hydranos\data`) |
 | Torrent data | a host folder you mount, e.g. `/data` | any local path | any local path |
@@ -54,7 +54,7 @@ Come back here for *First run* once the process is running.
 
 ## First run
 
-The first time Hydranos starts, it writes a starting config file if none exists, generates an API key and stores it in that file, and opens port 8199 at once. While the engines load their torrents, the page shows a startup screen (`HYDRANOS`, a phase such as **Restoring state…**, **Connecting to the network…**, **Opening the database…** or **Starting…**, and `<restored> / <total> torrents`) and gives way to the normal page by itself; on a fresh install this takes seconds. Until then, login answers 503 with `Retry-After: 5`, and account creation (`POST /api/setup`) is refused: the startup router only routes `GET /api/setup` while the torrents load. If **Create account** fails during the startup screen (an error such as `Setup failed (<status>)` or `Hydranos is starting …`), wait for the startup screen to go and try again. **No admin account and no password exist yet.** Nothing prints a "temporary admin password": you create the account yourself in the browser.
+The first time Hydranos starts, it writes a starting config file if none exists, generates an API key and stores it in that file, and opens port 8199 at once. While the engines load their torrents, the page shows a startup screen (`HYDRANOS`, a phase such as **Restoring state…**, **Connecting to the network…**, **Opening the database…** or **Starting…**, and `<restored> / <total> torrents`) and gives way to the normal page by itself; on a fresh install this takes seconds. Until then, login answers 503 with `Retry-After: 5`, and account creation (`POST /api/setup`) is refused: the startup router only routes `GET /api/setup` while the torrents load. If **Create account** fails during the startup screen (an error such as `Setup failed (<status>)` or `Hydranos is starting …`), wait for the startup screen to go and try again. **No admin account and no password exist yet.** You create the account yourself in the browser, with a one-time setup code that Hydranos prints in its log.
 
 Open `http://<host>:8199` (for example `http://192.0.2.10:8199`, or `http://localhost:8199` on the same machine).
 
@@ -67,12 +67,14 @@ sequenceDiagram
     B->>H: GET /api/setup
     H-->>B: needs_setup = true (no password_hash yet)
     Note over B: Welcome to Hydranos screen
-    B->>H: POST /api/setup with username and password
+    B->>H: POST /api/setup with username, password and setup code
     alt torrents still loading
         H-->>B: refused, the startup router only routes GET /api/setup
     else caller not on loopback or a private network
         Note over H: socket peer first, then the first X-Forwarded-For address
         H-->>B: 403 first-run setup only answers a local caller, run hydranos reset-password on the host
+    else wrong or missing setup code
+        H-->>B: refused, the code is in the Hydranos log
     else password under 8 characters
         H-->>B: 400 password must be at least 8 characters
     else accepted
@@ -92,7 +94,8 @@ The page shows **Welcome to Hydranos** with the text **Create your admin account
 1. Pick a **Language** if you want (it reloads the page).
 2. **Username** is prefilled with `admin`; change it if you like. An empty name also becomes `admin`.
 3. Type a password in **Password (min 8 characters)** and again in **Confirm password**. Fewer than 8 characters is refused.
-4. Click **Create account**.
+4. Type the **Setup code**. Hydranos prints it in its log at every start: `docker logs hydranos | grep 'setup code'` with Docker, `journalctl -u hydranos | grep 'setup code'` with systemd, or `hydranos.log` beside `default.toml` on Windows.
+5. Click **Create account**.
 
 If `data_dir` (where the store lives) is on network storage, the same screen shows a warning (**Config on network storage detected …**): the database cannot use its safest journal mode there; keep backups of your `data_dir`, or move it to a local disk.
 
@@ -100,7 +103,7 @@ Hydranos writes the username and a bcrypt hash of the password into the `[auth]`
 
 On a fresh instance a window **Import an existing library** (qBittorrent / Transmission) may open by itself after the reload. Click **Skip** in both cases. If you are migrating from qBittorrent, read *Your API key* and *Do not expose port 8199* below, then follow [[Migrating from qBittorrent|Migrating-from-qBittorrent]] instead of the *Create your first category* and *Add your first torrent* sections: that page tells you which categories to create so that they match your old client.
 
-> Want another password later? Use the **Change password** card under **Config** (at least 8 characters; you stay signed in). Lost it? Run `hydranos reset-password '<password>' [path/to/default.toml]` on the host, then restart Hydranos. Details per platform on [[Security and Access|Security-and-Access]].
+> Want another password later? Use the **Change password** card under **Config** (at least 8 characters; you stay signed in). Lost it? Run `hydranos reset-password` on the host (`hydranos reset-password - path/to/default.toml` if the config is elsewhere), then restart Hydranos. Details per platform on [[Security and Access|Security-and-Access]].
 
 ### Your API key
 
@@ -118,7 +121,7 @@ If Hydranos cannot write the config file, the key stays as it was: empty (every 
 
 ### Do not expose port 8199 before this step
 
-Until the admin account exists, the first caller who passes the "local callers only" check can create it and receive the API key. The check looks at the address the connection comes from first: a public address is refused (403) whatever headers it sends. A connection from loopback or a private network passes, unless it carries an `X-Forwarded-For` header whose first address is public. Two consequences:
+Until the admin account exists, the first caller who passes the "local callers only" check can create it and receive the API key if they also have the setup code from the log. The check looks at the address the connection comes from first: a public address is refused (403) whatever headers it sends. A connection from loopback or a private network passes, unless it carries an `X-Forwarded-For` header whose first address is public. Two consequences:
 
 - a reverse proxy on your network that does **not** send `X-Forwarded-For` (or anything else that rewrites the source to a private address) makes every caller look local;
 - a client on a VPN address outside the private ranges, such as Tailscale's `100.64.0.0/10`, is refused: create the account from the LAN or the machine itself, or use `hydranos reset-password` on the host.

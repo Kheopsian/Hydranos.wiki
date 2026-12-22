@@ -16,10 +16,10 @@ Releases ship one static (musl) tarball per architecture, each with a SHA-256 fi
 | `x86_64` | `hydranos-<tag>-linux-amd64.tar.gz` + `.sha256` |
 | `aarch64` | `hydranos-<tag>-linux-arm64.tar.gz` + `.sha256` |
 
-`<tag>` keeps its `v` (`v4.4.0`). Download, check, unpack:
+`<tag>` keeps its `v` (`v4.14.0`). Download, check, unpack:
 
 ```sh
-VER=v4.4.1
+VER=v4.14.0
 ARCH=amd64        # arm64 on aarch64
 curl -fLO https://github.com/Kheopsian/Hydranos/releases/download/$VER/hydranos-$VER-linux-$ARCH.tar.gz
 curl -fLO https://github.com/Kheopsian/Hydranos/releases/download/$VER/hydranos-$VER-linux-$ARCH.tar.gz.sha256
@@ -227,7 +227,7 @@ sudo /opt/hydranos/hydranos-update --dir /opt/hydranos --config /etc/hydranos/de
 sudo systemctl restart hydranos
 ```
 
-`--config` lets its downloads leave the way the daemon's own requests do (`[daemon] egress`, the kill switch, the network mode); it then prints a `network: …` line when that route is not the direct one or the kill switch is armed. Without it, the updater looks for `default.toml` in `--dir`, which in this layout does not exist, and uses the default route. A config that does not parse is refused. It picks the `linux-amd64` or `linux-arm64` tarball of the latest GitHub release (`--tag v4.4.0` for a specific one, `--yes` to skip the prompt), refuses to install if the `.sha256` is missing or does not match, and replaces only the binaries already present in `--dir`. On Linux it does **not** restart anything: the old version keeps running until `systemctl restart`.
+`--config` lets its downloads leave the way the daemon's own requests do (`[daemon] egress`, the kill switch, the network mode); it then prints a `network: …` line when that route is not the direct one or the kill switch is armed. Without it, the updater looks for `default.toml` in `--dir`, which in this layout does not exist, and uses the default route. A config that does not parse is refused. It picks the `linux-amd64` or `linux-arm64` tarball of the latest GitHub release (`--tag v4.14.0` for a specific one, `--yes` to skip the prompt), refuses to install if the `.sha256` is missing or does not match, and replaces only the binaries already present in `--dir`. On Linux it does **not** restart anything: the old version keeps running until `systemctl restart`.
 
 **With a new tarball:** download and verify it as above, run `sudo ./install.sh` from the new folder, then `sudo systemctl restart hydranos` (the script's `enable --now` does not restart a running service). The script keeps your unit file; if the shipped one changed, compare it with `hydranos.service.new`.
 

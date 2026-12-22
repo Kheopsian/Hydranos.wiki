@@ -157,12 +157,11 @@ Les connexions sortantes, annonces, scrapes, DHT et LSD de chaque moteur sortent
 Un moteur est une session BitTorrent à l'intérieur du processus. Toute instance a `race` et `hoard` ; les moteurs supplémentaires viennent de blocs engine dans le fichier de configuration (voir [[Moteurs : race & hoard|Engines-Race-and-Hoard-FR]]). Chaque moteur possède :
 
 - un **port d'écoute** : écoute TCP des pairs plus une socket uTP sur le même port UDP (16171 pour race et 16172 pour hoard dans le `default.toml` livré ; une clé absente signifie 16171 pour le rôle race et 16172 pour le rôle hoard, et un port qu'un autre moteur détient déjà est remplacé au démarrage par un port libre, avec un avertissement : définissez-le explicitement pour chaque moteur supplémentaire) ;
-- sa propre **file de connexions sortantes**, avec sa propre attache, son peer id, sa socket uTP et ses limites de connexions ;
+- sa propre **file de connexions sortantes**, avec sa propre attache, sa socket uTP et ses limites de connexions ;
 - un **épinglage d'interface** facultatif (`bind_interface`, Linux uniquement) qui porte **toutes** les sockets du moteur : écoute, uTP, connexions sortantes, annonces HTTP et UDP, scrapes, DHT, LSD, webseeds. Hors Linux, un moteur avec `bind_interface` reste hors du réseau ;
 - un **nœud DHT**, sauf si `enable_dht = false` pour ce moteur (absent signifie actif), attaché à l'interface du moteur quand il en a une (désactivé derrière un proxy SOCKS5) ;
 - **LSD** (découverte de pairs locale), si `enable_lsd` est actif pour lui (absent : actif pour le rôle race, inactif sinon) ;
 - un **planificateur d'annonces**, en mode Race si le rôle du moteur est `race`, sinon en mode Hoard, avec ses propres clients tracker sur la sortie du moteur ;
-- son propre **peer id** (`-HY`, la version, `-`, puis 12 caractères aléatoires, tirés à nouveau à chaque démarrage), dans ses annonces et dans chaque handshake ;
 - sa propre **base de reprise**, `<config dir>/<engine id>/state.db` ;
 - son propre cache de lecture ; le cache des descripteurs de fichiers est partagé par tous les moteurs.
 

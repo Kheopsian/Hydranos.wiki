@@ -2,7 +2,7 @@
 
 # Installation et premier démarrage
 
-*S'applique à Hydranos 4.4.*
+*Écrit pour Hydranos 4.4, avec les principaux changements jusqu'à la 4.14.*
 
 Cette page s'adresse à toute personne qui installe Hydranos pour la première fois, quelle que soit la plateforme. Elle liste ce dont vous avez besoin et les ports à ouvrir, vous aide à choisir entre Docker, Linux et Windows, puis déroule le premier démarrage, identique partout : créer le compte admin, trouver votre clé API, créer une catégorie, ajouter un torrent et vérifier que tout fonctionne.
 
@@ -32,7 +32,7 @@ Les trois font tourner le même binaire `hydranos`, avec la même interface web,
 
 | | Docker | Linux (bare metal) | Windows |
 |---|---|---|---|
-| Artefact | image `ghcr.io/kheopsian/hydranos` (tag `v4.4.0`), linux/amd64 et linux/arm64 | `hydranos-v4.4.0-linux-<amd64\|arm64>.tar.gz` + `.sha256` | `hydranos-v4.4.0-windows-amd64.zip` + `.sha256` |
+| Artefact | image `ghcr.io/kheopsian/hydranos` (tag `v4.14.0`), linux/amd64 et linux/arm64 | `hydranos-v4.14.0-linux-<amd64\|arm64>.tar.gz` + `.sha256` | `hydranos-v4.14.0-windows-amd64.zip` + `.sha256` |
 | Fichier de configuration | `/config/default.toml` (dans le conteneur) | `/etc/hydranos/default.toml` (script d'installation fourni) | `default.toml` à côté de `hydranos.exe` (par ex. `C:\Hydranos\default.toml`), ou le chemin que vous passez avec `--config` |
 | Store (`hydra.db`) | `/config` (l'image règle `data_dir` sur le dossier de configuration) | `/var/lib/hydranos` | `data` à côté du fichier de configuration (par ex. `C:\Hydranos\data`) |
 | Données des torrents | un dossier de l'hôte que vous montez, par ex. `/data` | n'importe quel chemin local | n'importe quel chemin local |
@@ -54,7 +54,7 @@ Revenez ici pour le *Premier démarrage* une fois le processus lancé.
 
 ## Premier démarrage
 
-Au tout premier lancement, Hydranos écrit un fichier de configuration de départ s'il n'en existe pas, génère une clé API et la stocke dans ce fichier, et ouvre aussitôt le port 8199. Pendant que les moteurs chargent leurs torrents, la page affiche un écran de démarrage (`HYDRANOS`, une phase comme **Restauration de l'état…** (*Restoring state…*), **Connexion au réseau…** (*Connecting to the network…*), **Ouverture de la base…** (*Opening the database…*) ou **Démarrage…** (*Starting…*), et `<restored> / <total> torrents`) et laisse la place à la page normale d'elle-même ; sur une installation neuve, cela prend quelques secondes. D'ici là, la connexion répond 503 avec `Retry-After: 5`, et la création du compte (`POST /api/setup`) est refusée : le routeur de démarrage ne route que `GET /api/setup` pendant le chargement des torrents. Si **Créer le compte** (*Create account*) échoue pendant l'écran de démarrage (une erreur comme `Setup failed (<status>)` ou `Hydranos is starting …`), attendez que l'écran de démarrage disparaisse et réessayez. **Aucun compte admin et aucun mot de passe n'existent encore.** Rien n'affiche de « mot de passe admin temporaire » : vous créez le compte vous-même dans le navigateur.
+Au tout premier lancement, Hydranos écrit un fichier de configuration de départ s'il n'en existe pas, génère une clé API et la stocke dans ce fichier, et ouvre aussitôt le port 8199. Pendant que les moteurs chargent leurs torrents, la page affiche un écran de démarrage (`HYDRANOS`, une phase comme **Restauration de l'état…** (*Restoring state…*), **Connexion au réseau…** (*Connecting to the network…*), **Ouverture de la base…** (*Opening the database…*) ou **Démarrage…** (*Starting…*), et `<restored> / <total> torrents`) et laisse la place à la page normale d'elle-même ; sur une installation neuve, cela prend quelques secondes. D'ici là, la connexion répond 503 avec `Retry-After: 5`, et la création du compte (`POST /api/setup`) est refusée : le routeur de démarrage ne route que `GET /api/setup` pendant le chargement des torrents. Si **Créer le compte** (*Create account*) échoue pendant l'écran de démarrage (une erreur comme `Setup failed (<status>)` ou `Hydranos is starting …`), attendez que l'écran de démarrage disparaisse et réessayez. **Aucun compte admin et aucun mot de passe n'existent encore.** Vous créez le compte vous-même dans le navigateur, avec un code de configuration à usage unique qu'Hydranos affiche dans son journal.
 
 Ouvrez `http://<host>:8199` (par exemple `http://192.0.2.10:8199`, ou `http://localhost:8199` sur la même machine).
 
@@ -67,12 +67,14 @@ sequenceDiagram
     B->>H: GET /api/setup
     H-->>B: needs_setup = true (pas encore de password_hash)
     Note over B: écran Bienvenue dans Hydranos
-    B->>H: POST /api/setup avec nom d'utilisateur et mot de passe
+    B->>H: POST /api/setup avec nom d'utilisateur, mot de passe et code de configuration
     alt torrents encore en chargement
         H-->>B: refusé, le routeur de démarrage ne route que GET /api/setup
     else appelant hors loopback et hors réseau privé
         Note over H: d'abord le pair de la socket, puis la première adresse X-Forwarded-For
         H-->>B: 403 first-run setup only answers a local caller, run hydranos reset-password on the host
+    else code de configuration absent ou faux
+        H-->>B: refusé, le code est dans le journal
     else mot de passe de moins de 8 caractères
         H-->>B: 400 password must be at least 8 characters
     else accepté
@@ -92,7 +94,8 @@ La page affiche **Bienvenue dans Hydranos** (*Welcome to Hydranos*) avec le text
 1. Choisissez une **Langue** (*Language*) si vous le souhaitez (cela recharge la page).
 2. **Nom d'utilisateur** (*Username*) est prérempli avec `admin` ; changez-le si vous voulez. Un nom vide devient aussi `admin`.
 3. Tapez un mot de passe dans **Mot de passe (8 caractères min.)** (*Password (min 8 characters)*) puis à nouveau dans **Confirmer le mot de passe** (*Confirm password*). Moins de 8 caractères est refusé.
-4. Cliquez sur **Créer le compte** (*Create account*).
+4. Tapez le **code de configuration** (*Setup code*). Hydranos l'affiche dans son journal à chaque démarrage : `docker logs hydranos | grep 'setup code'` avec Docker, `journalctl -u hydranos | grep 'setup code'` avec systemd, ou `hydranos.log` à côté de `default.toml` sous Windows.
+5. Cliquez sur **Créer le compte** (*Create account*).
 
 Si `data_dir` (là où vit le store) est sur un stockage réseau, le même écran affiche un avertissement (**Configuration détectée sur un stockage réseau …** (*Config on network storage detected …*)) : la base ne peut pas y utiliser son mode de journal le plus sûr ; gardez des sauvegardes de votre `data_dir`, ou déplacez-le sur un disque local.
 
@@ -100,7 +103,7 @@ Hydranos écrit le nom d'utilisateur et un hachage bcrypt du mot de passe dans l
 
 Sur une instance neuve, une fenêtre **Import an existing library** (qBittorrent / Transmission) peut s'ouvrir d'elle-même après le rechargement. Cliquez sur **Passer** (*Skip*) dans les deux cas. Si vous migrez depuis qBittorrent, lisez *Votre clé API* et *N'exposez pas le port 8199* ci-dessous, puis suivez [[Migrer depuis qBittorrent|Migrating-from-qBittorrent-FR]] au lieu des sections *Créer votre première catégorie* et *Ajouter votre premier torrent* : cette page vous dit quelles catégories créer pour qu'elles correspondent à votre ancien client.
 
-> Envie d'un autre mot de passe plus tard ? Utilisez la carte **Changer le mot de passe** (*Change password*) sous **Config** (8 caractères au moins ; vous restez connecté). Mot de passe perdu ? Lancez `hydranos reset-password '<password>' [path/to/default.toml]` sur l'hôte, puis redémarrez Hydranos. Détails par plateforme sur [[Sécurité & accès|Security-and-Access-FR]].
+> Envie d'un autre mot de passe plus tard ? Utilisez la carte **Changer le mot de passe** (*Change password*) sous **Config** (8 caractères au moins ; vous restez connecté). Mot de passe perdu ? Lancez `hydranos reset-password` sur l'hôte (`hydranos reset-password - chemin/vers/default.toml` si la configuration est ailleurs), puis redémarrez Hydranos. Détails par plateforme sur [[Sécurité & accès|Security-and-Access-FR]].
 
 ### Votre clé API
 
@@ -118,7 +121,7 @@ Si Hydranos ne peut pas écrire le fichier de configuration, la clé reste telle
 
 ### N'exposez pas le port 8199 avant cette étape
 
-Tant que le compte admin n'existe pas, le premier appelant qui passe la vérification « appelants locaux uniquement » peut le créer et recevoir la clé API. La vérification regarde d'abord l'adresse d'où vient la connexion : une adresse publique est refusée (403), quels que soient les en-têtes envoyés. Une connexion depuis le loopback ou un réseau privé passe, sauf si elle porte un en-tête `X-Forwarded-For` dont la première adresse est publique. Deux conséquences :
+Tant que le compte admin n'existe pas, le premier appelant qui passe la vérification « appelants locaux uniquement » peut le créer et recevoir la clé API s'il a aussi le code de configuration du journal. La vérification regarde d'abord l'adresse d'où vient la connexion : une adresse publique est refusée (403), quels que soient les en-têtes envoyés. Une connexion depuis le loopback ou un réseau privé passe, sauf si elle porte un en-tête `X-Forwarded-For` dont la première adresse est publique. Deux conséquences :
 
 - un reverse proxy sur votre réseau qui n'envoie **pas** `X-Forwarded-For` (ou tout autre élément qui réécrit la source en adresse privée) fait passer chaque appelant pour local ;
 - un client sur une adresse VPN hors des plages privées, comme le `100.64.0.0/10` de Tailscale, est refusé : créez le compte depuis le réseau local ou la machine elle-même, ou utilisez `hydranos reset-password` sur l'hôte.
