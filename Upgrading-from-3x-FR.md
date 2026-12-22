@@ -44,7 +44,7 @@ flowchart LR
 | Usurpation de client (`[announce_clients]`, peer id / user agent par tracker) | Supprimée. Hydranos annonce toujours sous sa propre identité. Une migration unique arrête les torrents concernés (voir plus bas). |
 | WireGuard géré | Réimplémenté en 4.4, Linux uniquement : mode réseau **WireGuard, managed by Hydranos**, un tunnel par moteur à partir du `.conf` de votre fournisseur. Voir [WireGuard géré](Managed-WireGuard-FR). |
 | Sous-commande `hydra set-listen-port` | `POST /api/race/listen-port`, `POST /api/hoard/listen-port` ou `POST /api/engines/:id/listen-port` (rebind à chaud, enregistré dans la config). |
-| `hydra hash-password` / `hydra reset-password` | `hydranos hash-password <password>` et `hydranos reset-password <password> [path/to/default.toml]` (depuis la 4.4). Voir [Sécurité & accès](Security-and-Access-FR). |
+| `hydra hash-password` / `hydra reset-password` | `hydranos hash-password` et `hydranos reset-password [- [path/to/default.toml]]` (depuis la 4.4). Voir [Sécurité & accès](Security-and-Access-FR). |
 | `hoard_pinned.json` | Déjà remplacé en 3.x par la colonne `pinned` du store ; le fichier n'est pas lu. |
 | Fichiers `.torrent` dans `<data_dir>/uploads/` | Les octets des `.torrent` sont dans le store (`hydra.db`). À chaque démarrage, `uploads/` est consulté pour tout torrent dont la metainfo manque encore dans le store ; une fois que tout est dans le store, plus rien n'y est lu. |
 | Avant 3.94.0 uniquement : JSON de reprise par torrent dans `<engine>/resume/` | Un `state.db` SQLite par moteur (la 3.94.0 et les suivantes l'utilisent déjà) ; le JSON est importé une fois puis n'est plus écrit (sauf si `TYPHON_RESUME_JSON=1` le garde en miroir, ou si `TYPHON_STATE_DB=0` garde le moteur sur le JSON seul). |

@@ -4,7 +4,7 @@
 
 *Écrit pour Hydranos 4.4, avec les principaux changements jusqu'à la 4.14.*
 
-Cette page liste ce qui, dans Hydranos, est un bouchon (stub), ignoré, cassé ou absent. Elle a été écrite pour la 4.4. Les lignes que nous avons trouvées corrigées en 4.14 ont été retirées et figurent dans [Corrigé depuis la 4.4.1](#corrigé-depuis-la-441) ; les autres n'ont pas toutes été testées à nouveau, une ligne peut donc être dépassée. Elle s'adresse à qui veut savoir, avant de compter sur un contrôle ou un réglage, s'il fait vraiment quelque chose.
+Regardez ici avant de compter sur un bouton ou un réglage : cette page liste ce qui ne fonctionne pas, est ignoré ou manque dans Hydranos. La plupart des lignes ont été vérifiées sur la 4.4 et toutes n'ont pas été testées à nouveau : l'une d'elles peut donc être dépassée. Ce que nous savons corrigé est sous [Corrigé depuis la 4.4.1](#corrigé-depuis-la-441).
 Chaque ligne tient en une ligne. L'explication complète, avec ce qui se passe réellement et le contournement, est sur la page liée. Ce que la 4.4.1 a corrigé dans la liste de la 4.4.0 est résumé à la fin, dans [Corrigé en 4.4.1](#corrigé-en-441), et ce que la 4.4 a corrigé dans la liste de la 4.3 dans [Corrigé en 4.4](#corrigé-en-44).
 
 ## Comment lire la colonne Statut
@@ -139,7 +139,7 @@ Les entrées de cette page qui ne valent plus en 4.14. Tous les autres changemen
 - Le mot de passe d'une URL `announce_proxy` est masqué.
 - Les appels qBittorrent `renameFile` et `renameFolder` fonctionnent sur un torrent arrêté.
 - Lister les torrents avec un filtre et un `offset` ne boucle plus sans fin.
-- L'installateur Linux affiche la commande de mise à jour complète.
+- La commande de mise à jour affichée par l'installateur Linux indique maintenant quel dossier mettre à jour.
 - Des chiffres de mémoire et d'annonces sont publiés pour un million de torrents ([[Topologies de déploiement|Deployment-Topologies-FR#dimensionnement]]).
 
 ## Corrigé en 4.4.1

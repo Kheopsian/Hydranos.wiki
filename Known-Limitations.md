@@ -4,7 +4,7 @@
 
 *Written for Hydranos 4.4, with the main changes up to 4.14 added.*
 
-This page lists what is stubbed, ignored, broken or missing in Hydranos. It was written for 4.4. The rows we found fixed by 4.14 were removed and are listed in [Fixed since 4.4.1](#fixed-since-441); the others were not all tested again, so a row may be out of date. It is for anyone who wants to know, before relying on a control or a setting, whether it really does something.
+Check here before you rely on a button or a setting: this page lists what does not work, is ignored or is missing in Hydranos. Most rows were checked on 4.4 and not all were tested again, so one may be out of date. What we know is fixed is under [Fixed since 4.4.1](#fixed-since-441).
 Each row is one line. The full explanation, with what really happens and the workaround, is on the linked page. What 4.4.1 fixed from the 4.4.0 list is summed up at the end, in [Fixed in 4.4.1](#fixed-in-441), and what 4.4 fixed from the 4.3 list in [Fixed in 4.4](#fixed-in-44).
 
 ## How to read the status column
@@ -139,7 +139,7 @@ Entries of this page that no longer apply in 4.14. Everything else that changed 
 - The password in an `announce_proxy` URL is masked.
 - The qBittorrent calls `renameFile` and `renameFolder` work on a stopped torrent.
 - Listing torrents with a filter and an `offset` no longer loops forever.
-- The Linux installer prints the full update command.
+- The Linux installer's update command now says which folder to update.
 - Memory and announce figures are published for a million torrents ([[Deployment Topologies|Deployment-Topologies#sizing]]).
 
 ## Fixed in 4.4.1

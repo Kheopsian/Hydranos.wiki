@@ -33,7 +33,7 @@ Managed WireGuard files are the exception: each provider `.conf` is written to `
 
 Rules that apply to all of them:
 
-- The key is compared in constant time. An address ends up in proxy logs and browser history, so keep it in the header.
+- Send the key in the header, never in the address: addresses end up in proxy logs and browser history.
 - A `SID` cookie unlocks the **whole** native API, not just `/api/v2`, but not `/mcp`. Sessions live in memory only. One expires after 1 hour without a request (each request refreshes it) and after 7 days in any case, at most 256 exist (the oldest is dropped), and a restart ends them all.
 - Five failed logins from one address within 15 minutes block it for a minute, then longer each time, up to an hour. `/api/login` answers 429 and `/api/v2/auth/login` answers 403, even with the right password. A restart lifts the block. Behind a reverse proxy, everyone shares the proxy's address, so one person's failures can block the others; *arr apps that log in with the API key are not affected.
 - A web page from another site cannot use your session cookie to change anything: such a request is refused.
@@ -109,7 +109,7 @@ The setup route also only answers a **local caller**, judged this way:
 2. If that peer is private and the request carries `X-Forwarded-For` (a reverse proxy on your LAN), the first address in that header must be private too.
 3. A private peer without `X-Forwarded-For` counts as local.
 
-"Private" means `127.0.0.0/8`, `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16` and `169.254.0.0/16` in IPv4; `::1`, `fc00::/7` and `fe80::/10` in IPv6. A refused caller gets 403 ``first-run setup only answers a local caller; run `hydranos reset-password <password>` on the host``.
+"Private" means `127.0.0.0/8`, `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16` and `169.254.0.0/16` in IPv4; `::1`, `fc00::/7` and `fe80::/10` in IPv6. A refused caller gets 403 ``first-run setup only answers a local caller; run `hydranos reset-password` on the host``.
 
 Two consequences follow from the code (not tested):
 
@@ -130,7 +130,7 @@ ssh -L 8199:127.0.0.1:8199 you@hydranos.example.org
 
 In Docker, leave `api_host` alone (loopback inside the container is unreachable from the host) and publish the port on the host's loopback instead: `"127.0.0.1:8199:8199/tcp"`.
 
-When the setup answers 403, do it from the LAN on port 8199, or follow its message: `hydranos reset-password <password>` on the host writes the account's password into the file (recipe below). It does not touch `[auth] username`, which the shipped template sets to `admin`.
+When the setup answers 403, do it from the LAN on port 8199, or follow its message: `hydranos reset-password` on the host writes the account's password into the file (recipe below). It does not touch `[auth] username`, which the shipped template sets to `admin`.
 
 ## Changing or recovering the password
 
@@ -148,7 +148,7 @@ sudo /opt/hydranos/hydranos reset-password - /etc/hydranos/default.toml
 sudo systemctl restart hydranos
 ```
 
-Since 4.14 the command asks for the password, so it stays out of your shell history. The `-` means "ask me" and is needed when you also give a path. The password needs 8 characters at least (`hydranos: the password must be at least 8 characters`, exit 2), writes the hash into `[auth] password_hash`, checks that the file still parses (otherwise `… would not parse after the edit; nothing written`), prints `hydranos: password set in <path>. Restart Hydranos for it to apply.` and exits. Without a path it edits `/config/default.toml` (Windows: `default.toml` beside `hydranos.exe`, or the `\config\default.toml` a 4.3 install left when there is none there). The running daemon keeps the old hash until it restarts. `username` and `api_key` do not change. You can still pass the password as an argument (`reset-password 'your-new-password'`), but it then stays in your shell history. More detail: [[Operating Hydranos|Operating-Hydranos#lost-admin-password]].
+Since 4.14 the command asks for the password, so it stays out of your shell history. The `-` means "ask me" and is needed when you also give a path. The password needs at least 8 characters. When it is saved, the command prints `hydranos: password set in <path>. Restart Hydranos for it to apply.` If the file would no longer be valid, it changes nothing and says `… would not parse after the edit; nothing written`. On Windows the command cannot ask: see *First start* on [[Install on Windows|Windows-Install]]. Without a path it edits `/config/default.toml` (Windows: `default.toml` beside `hydranos.exe`, or the `\config\default.toml` a 4.3 install left when there is none there). The running daemon keeps the old hash until it restarts. `username` and `api_key` do not change. You can still pass the password as an argument (`reset-password 'your-new-password'`), but it then stays in your shell history. More detail: [[Operating Hydranos|Operating-Hydranos#lost-admin-password]].
 
 **On Windows**, `hydranos.exe` is a windowed program and, from the code, the output of `reset-password` and `hash-password` does not reach the console (not tested on Windows). `reset-password` still writes the file, so prefer it there: quit Hydranos from the tray, run `hydranos.exe reset-password "your-new-password"` in the folder of `hydranos.exe`, start Hydranos again and sign in.
 

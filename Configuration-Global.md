@@ -123,9 +123,9 @@ The tab writes it; editing it alone (it shows under Advanced settings › Other 
 | `password_hash` | string (bcrypt) | `""` | `""` | Works | bcrypt hash of the admin password. Empty = first run: `GET /api/setup` reports `needs_setup: true` and the **Welcome to Hydranos** screen creates the account (8 characters minimum) and hands the browser the API key. | Live | first-run **Create account**; Advanced settings › Other |
 
 - The qBittorrent shim (`/api/v2/auth/login`) accepts either this username and password, or any username with the **API key as the password**.
-- `password_hash` must be a bcrypt hash. Typing a plain password into this field makes every login fail (the API key keeps working). `hydranos hash-password <password>` prints one (8 characters minimum); the template comment still calls it `hydra hash-password`.
+- `password_hash` must be a bcrypt hash. Typing a plain password into this field makes every login fail (the API key keeps working). `hydranos hash-password` prints one (8 characters minimum); the template comment still calls it `hydra hash-password`.
 - **Config** › **Account** › **Change password** (`POST /api/auth/password`) writes a new hash into `password_hash` at once, 8 characters minimum; the old password is refused from the next login and this browser stays signed in (the API key does not change).
-- `hydranos reset-password <password> [path/to/default.toml]` writes the hash into the file from the command line, for a locked-out admin; restart Hydranos for it to apply.
+- `hydranos reset-password [- [path/to/default.toml]]` writes the hash into the file from the command line, for a locked-out admin; restart Hydranos for it to apply.
 - There is one account. Lost-password recovery and the first-run exposure rules are on [[Security and Access|Security-and-Access]], which owns them.
 
 ```toml

@@ -15,8 +15,9 @@ No environment variable or flag overrides a config key. The only way to change a
 ```text
 usage: hydranos [--config <path/to/default.toml>] [--console]
        hydranos --version
-       hydranos reset-password <password> [path/to/default.toml]
-       hydranos hash-password <password>
+       hydranos reset-password [- [path/to/default.toml]]
+       hydranos hash-password [-]
+The two password commands ask for the password, or read it from standard input.
 ```
 
 | Option | Effect | Default |
@@ -30,8 +31,8 @@ Two subcommands work on the config file without starting the daemon. They must b
 
 | Subcommand | Effect | Exit code |
 |---|---|---|
-| `reset-password <password> [path]` | Hashes the password (bcrypt) and writes it as `[auth] password_hash` in the file, then checks the file still parses and prints `hydranos: password set in <path>. Restart Hydranos for it to apply.` The path is the first argument after the password other than `--config` (so `reset-password '<pw>' --config /etc/hydranos/default.toml` works too); without one, the default path above. `username` is not changed. A running daemon keeps the old hash until it restarts. | `0`; `2` for a missing or short password; `1` if the file cannot be read, written, or would not parse |
-| `hash-password <password>` | Prints the bcrypt hash, for pasting into `password_hash` by hand. | `0`; `2` for a missing or short password |
+| `reset-password [- [path]]` | Asks for the password (on Windows it has to be piped in), hashes it (bcrypt) and writes it as `[auth] password_hash` in the file, then checks the file still parses and prints `hydranos: password set in <path>. Restart Hydranos for it to apply.` The `-` stands for the password and is needed before a path (`reset-password --config /etc/hydranos/default.toml` works too); without a path, the default one above. A password given in place of `-` still works, but stays in your shell history. `username` is not changed. A running daemon keeps the old hash until it restarts. | `0`; `2` for a missing or short password; `1` if the file cannot be read, written, or would not parse |
+| `hash-password [-]` | Prints the bcrypt hash, for pasting into `password_hash` by hand. | `0`; `2` for a missing or short password |
 
 Both refuse a password shorter than 8 characters (`hydranos: the password must be at least 8 characters`). The password is a command-line argument: it is visible to other users in the process list while the command runs and stays in your shell history. Recovery procedures: [[Security and Access|Security-and-Access]].
 

@@ -123,9 +123,9 @@ L'onglet l'écrit ; la modifier seule (elle apparaît sous Paramètres avancés 
 | `password_hash` | string (bcrypt) | `""` | `""` | Fonctionne | Hash bcrypt du mot de passe admin. Vide = premier lancement : `GET /api/setup` renvoie `needs_setup: true` et l'écran **Bienvenue dans Hydranos** (Welcome to Hydranos) crée le compte (8 caractères minimum) et transmet la clé API au navigateur. | À chaud | premier lancement **Créer le compte** ; Paramètres avancés › Other |
 
 - Le shim qBittorrent (`/api/v2/auth/login`) accepte soit ce nom d'utilisateur et ce mot de passe, soit n'importe quel nom d'utilisateur avec la **clé API comme mot de passe**.
-- `password_hash` doit être un hash bcrypt. Saisir un mot de passe en clair dans ce champ fait échouer toutes les connexions (la clé API continue de fonctionner). `hydranos hash-password <password>` en affiche un (8 caractères minimum) ; le commentaire du modèle l'appelle encore `hydra hash-password`.
+- `password_hash` doit être un hash bcrypt. Saisir un mot de passe en clair dans ce champ fait échouer toutes les connexions (la clé API continue de fonctionner). `hydranos hash-password` en affiche un (8 caractères minimum) ; le commentaire du modèle l'appelle encore `hydra hash-password`.
 - **Config** › **Compte** (Account) › **Changer le mot de passe** (Change password) (`POST /api/auth/password`) écrit aussitôt un nouveau hash dans `password_hash`, 8 caractères minimum ; l'ancien mot de passe est refusé dès la connexion suivante et ce navigateur reste connecté (la clé API ne change pas).
-- `hydranos reset-password <password> [path/to/default.toml]` écrit le hash dans le fichier depuis la ligne de commande, pour un admin bloqué dehors ; redémarrez Hydranos pour qu'il s'applique.
+- `hydranos reset-password [- [path/to/default.toml]]` écrit le hash dans le fichier depuis la ligne de commande, pour un admin bloqué dehors ; redémarrez Hydranos pour qu'il s'applique.
 - Il n'y a qu'un compte. La récupération d'un mot de passe perdu et les règles d'exposition au premier lancement sont sur [[Sécurité & accès|Security-and-Access-FR]], qui en est la référence.
 
 ```toml

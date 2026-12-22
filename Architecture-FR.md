@@ -15,7 +15,7 @@ Pour qui veut savoir comment Hydranos est construit : ce qui tourne dans le proc
 
 Les versions publiées ne livrent plus l'ancien binaire `hydranos-engine`.
 
-`hydranos` accepte `--config <path>` (par défaut `/config/default.toml` ; sous Windows, `default.toml` à côté de `hydranos.exe`), `--console` (Windows : ouvre une fenêtre de console), `--version` (affiche `hydranos` et la version) et `--help`, plus deux commandes, `hydranos reset-password <password> [config]` et `hydranos hash-password <password>`. Tout autre argument est nommé dans un avertissement sur stderr (`ignoring unknown argument …; starting anyway`), et les options 3.x `--agent-*` / `--front-*` reçoivent un avertissement qui renvoie vers les nœuds ; ni l'un ni l'autre n'empêche le démarrage. Liste complète avec les variables d'environnement et les signaux : [[Config : environnement, CLI & signaux|Configuration-Environment-and-CLI-FR]].
+`hydranos` accepte `--config <path>` (par défaut `/config/default.toml` ; sous Windows, `default.toml` à côté de `hydranos.exe`), `--console` (Windows : ouvre une fenêtre de console), `--version` (affiche `hydranos` et la version) et `--help`, plus deux commandes, `hydranos reset-password [- [config]]` et `hydranos hash-password [-]`. Tout autre argument est nommé dans un avertissement sur stderr (`ignoring unknown argument …; starting anyway`), et les options 3.x `--agent-*` / `--front-*` reçoivent un avertissement qui renvoie vers les nœuds ; ni l'un ni l'autre n'empêche le démarrage. Liste complète avec les variables d'environnement et les signaux : [[Config : environnement, CLI & signaux|Configuration-Environment-and-CLI-FR]].
 
 ## Ce qui tourne dans le processus
 
@@ -380,4 +380,4 @@ Les torrents ajoutés avant un plantage du démon ou un `kill -9` ne sont jamais
 
 ## Plusieurs machines
 
-Chaque machine fait tourner son propre `hydranos` complet, avec son store et ses moteurs. Les instances communiquent en HTTP simple, chacune via l'API normale de l'autre, authentifiées avec la clé API de l'autre instance. La seule exception est l'enrôlement : la nouvelle machine s'enregistre une fois auprès du contrôleur avec un jeton à usage unique. Voir [[Nœuds & plusieurs machines|Nodes-and-Multiple-Machines-FR]].
+Chaque machine fait tourner son propre `hydranos` complet, avec son store et ses moteurs. Les instances communiquent en HTTPS (en HTTP simple seulement sur les réseaux de confiance), chacune via l'API normale de l'autre, authentifiées avec la clé API de l'autre instance. La seule exception est l'enrôlement : la nouvelle machine s'enregistre une fois auprès du contrôleur avec un jeton à usage unique. Voir [[Nœuds & plusieurs machines|Nodes-and-Multiple-Machines-FR]].

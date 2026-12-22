@@ -15,7 +15,7 @@ For readers who want to know how Hydranos is built: what runs inside the process
 
 Releases no longer ship the legacy `hydranos-engine` binary.
 
-`hydranos` accepts `--config <path>` (default `/config/default.toml`; on Windows `default.toml` beside `hydranos.exe`), `--console` (Windows: open a console window), `--version` (prints `hydranos` and the version) and `--help`, plus two commands, `hydranos reset-password <password> [config]` and `hydranos hash-password <password>`. Any other argument is named in a warning on stderr (`ignoring unknown argument …; starting anyway`), and the 3.x `--agent-*` / `--front-*` flags get a warning pointing to nodes; neither stops the start. Full list with environment variables and signals: [[Configuration: Environment Variables, CLI and Signals|Configuration-Environment-and-CLI]].
+`hydranos` accepts `--config <path>` (default `/config/default.toml`; on Windows `default.toml` beside `hydranos.exe`), `--console` (Windows: open a console window), `--version` (prints `hydranos` and the version) and `--help`, plus two commands, `hydranos reset-password [- [config]]` and `hydranos hash-password [-]`. Any other argument is named in a warning on stderr (`ignoring unknown argument …; starting anyway`), and the 3.x `--agent-*` / `--front-*` flags get a warning pointing to nodes; neither stops the start. Full list with environment variables and signals: [[Configuration: Environment Variables, CLI and Signals|Configuration-Environment-and-CLI]].
 
 ## What runs inside the process
 
@@ -380,4 +380,4 @@ Torrents added before a daemon crash or `kill -9` are never lost (a power cut ca
 
 ## Multiple machines
 
-Each machine runs its own complete `hydranos` with its own store and engines. Instances talk to each other over plain HTTP, through each other's normal API, authenticated with the other instance's API key. The one exception is enrolment: the new machine registers once with the controller using a one-time token. See [[Nodes and Multiple Machines|Nodes-and-Multiple-Machines]].
+Each machine runs its own complete `hydranos` with its own store and engines. Instances talk to each other over HTTPS (plain HTTP only on networks you trust), through each other's normal API, authenticated with the other instance's API key. The one exception is enrolment: the new machine registers once with the controller using a one-time token. See [[Nodes and Multiple Machines|Nodes-and-Multiple-Machines]].

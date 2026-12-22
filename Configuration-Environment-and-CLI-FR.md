@@ -15,8 +15,9 @@ Aucune variable d'environnement ni option ne remplace une clé de configuration.
 ```text
 usage: hydranos [--config <path/to/default.toml>] [--console]
        hydranos --version
-       hydranos reset-password <password> [path/to/default.toml]
-       hydranos hash-password <password>
+       hydranos reset-password [- [path/to/default.toml]]
+       hydranos hash-password [-]
+The two password commands ask for the password, or read it from standard input.
 ```
 
 | Option | Effet | Par défaut |
@@ -30,8 +31,8 @@ Deux sous-commandes agissent sur le fichier de configuration sans démarrer le d
 
 | Sous-commande | Effet | Code de sortie |
 |---|---|---|
-| `reset-password <password> [path]` | Hache le mot de passe (bcrypt) et l'écrit comme `[auth] password_hash` dans le fichier, puis vérifie que le fichier s'analyse toujours et affiche `hydranos: password set in <path>. Restart Hydranos for it to apply.` Le chemin est le premier argument après le mot de passe autre que `--config` (donc `reset-password '<pw>' --config /etc/hydranos/default.toml` fonctionne aussi) ; sans chemin, le chemin par défaut ci-dessus. `username` n'est pas modifié. Un démon en cours garde l'ancien hash jusqu'à son redémarrage. | `0` ; `2` pour un mot de passe manquant ou trop court ; `1` si le fichier ne peut pas être lu, écrit, ou ne s'analyserait plus |
-| `hash-password <password>` | Affiche le hash bcrypt, à coller à la main dans `password_hash`. | `0` ; `2` pour un mot de passe manquant ou trop court |
+| `reset-password [- [path]]` | Demande le mot de passe (sous Windows, il faut l'envoyer par un pipe), le hache (bcrypt) et l'écrit comme `[auth] password_hash` dans le fichier, puis vérifie que le fichier s'analyse toujours et affiche `hydranos: password set in <path>. Restart Hydranos for it to apply.` Le `-` tient la place du mot de passe et il est nécessaire avant un chemin (`reset-password --config /etc/hydranos/default.toml` fonctionne aussi) ; sans chemin, celui par défaut ci-dessus. Un mot de passe donné à la place du `-` fonctionne toujours, mais reste dans l'historique de votre shell. `username` n'est pas modifié. Un démon en cours garde l'ancien hash jusqu'à son redémarrage. | `0` ; `2` pour un mot de passe manquant ou trop court ; `1` si le fichier ne peut pas être lu, écrit, ou ne s'analyserait plus |
+| `hash-password [-]` | Affiche le hash bcrypt, à coller à la main dans `password_hash`. | `0` ; `2` pour un mot de passe manquant ou trop court |
 
 Les deux refusent un mot de passe de moins de 8 caractères (`hydranos: the password must be at least 8 characters`). Le mot de passe est un argument de ligne de commande : il est visible des autres utilisateurs dans la liste des processus pendant que la commande tourne, et reste dans l'historique de votre shell. Procédures de récupération : [[Sécurité & accès|Security-and-Access-FR]].
 

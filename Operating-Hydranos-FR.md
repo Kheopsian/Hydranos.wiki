@@ -389,7 +389,7 @@ Sous Windows : `hydranos.exe reset-password "new-password-here"` dans `cmd`, dan
 - Sans chemin, elle utilise `/config/default.toml` (Windows : `default.toml` à côté de `hydranos.exe`, ou le `\config\default.toml` laissé par une installation 4.3 quand il n'y en a pas là). Refus : moins de 8 caractères (`hydranos: the password must be at least 8 characters`, code de sortie 2), un fichier qu'elle ne peut ni lire ni écrire, ou une modification qui ne se lirait plus (`… would not parse after the edit; nothing written`).
 - Le mot de passe est un argument de ligne de commande : il reste dans l'historique de votre shell et apparaît dans `ps` pendant l'exécution de la commande.
 
-`hydranos hash-password <password>` ne fait qu'afficher un hash bcrypt, pour modifier `password_hash` à la main. Plus sur les comptes et les clés : [[Sécurité & accès|Security-and-Access-FR]].
+`hydranos hash-password` ne fait qu'afficher un hash bcrypt, pour modifier `password_hash` à la main. Plus sur les comptes et les clés : [[Sécurité & accès|Security-and-Access-FR]].
 
 ## Voir aussi
 

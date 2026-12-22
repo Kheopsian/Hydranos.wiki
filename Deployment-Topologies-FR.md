@@ -135,7 +135,7 @@ Les nœuds sont des instances indépendantes. Si le contrôleur s'arrête, chaqu
 
 Prérequis réseau :
 
-- Le contrôleur doit joindre l'URL de chaque nœud (port 8199 par défaut). L'enrôlement écrit une URL `http://` simple ; gardez ce trafic sur un réseau local ou dans un tunnel privé.
+- Le contrôleur doit joindre l'URL de chaque nœud (port 8199 par défaut). Un nœud enrôlé répond en HTTPS ; un nœud en `http://` simple est refusé hors des réseaux de confiance ([[Nœuds & plusieurs machines|Nodes-and-Multiple-Machines-FR]]).
 - **Open** redirige votre navigateur vers l'URL enregistrée du nœud : votre navigateur doit donc la joindre lui aussi.
 - Pour un handoff, le nœud se connecte au port de moteur du contrôleur, à l'adresse d'où provenait la requête HTTP du contrôleur ; pour un rapatriement, le contrôleur se connecte au port de moteur du nœud. Ces ports de moteur doivent être joignables entre les machines.
 - L'enrôlement (`install.sh`) est réservé à Linux. Une instance Windows ou macOS peut toujours être déclarée à la main.
@@ -209,7 +209,7 @@ Les ports des moteurs (16171, 16172 et le port de tout moteur supplémentaire) s
 
 ## Dimensionnement
 
-Tous les chiffres ci-dessous proviennent de la mesure du projet lui-même, [`docs/scale-290k.md`](https://github.com/Kheopsian/Hydranos/blob/main/docs/scale-290k.md) : **Hydranos 4.2, production, 21–24 septembre 2026**, une machine, environ 293 000 torrents plus le moteur race, six vrais trackers. Le document les qualifie d'« exécutions uniques et séquentielles contre de vrais trackers : à lire comme des ordres de grandeur, pas des décimales ». Le document porte sur Hydranos 4.2 ; une mesure plus récente, à environ un million de torrents, est résumée plus bas.
+Tous les chiffres ci-dessous proviennent de la mesure du projet lui-même, [`docs/scale-290k.md`](https://github.com/Kheopsian/Hydranos/blob/main/docs/scale-290k.md) : **Hydranos 4.2, production, 21–24 septembre 2026**, une machine, environ 293 000 torrents plus le moteur race, six vrais trackers. Le document les qualifie d'« exécutions uniques et séquentielles contre de vrais trackers : à lire comme des ordres de grandeur, pas des décimales ». Les chiffres pour un million de torrents, sur une version plus récente, sont plus bas.
 
 | Mesure (Hydranos 4.2, 21–24 sept. 2026) | Valeur |
 |---|---|

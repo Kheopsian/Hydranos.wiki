@@ -135,7 +135,7 @@ Nodes are independent instances. If the controller stops, every node keeps seedi
 
 Network requirements:
 
-- The controller must reach each node's URL (port 8199 by default). Enrolment writes a plain `http://` URL; keep that traffic on a LAN or a private tunnel.
+- The controller must reach each node's URL (port 8199 by default). An enrolled node answers over HTTPS; a node on plain `http://` is refused outside trusted networks ([[Nodes and Multiple Machines|Nodes-and-Multiple-Machines]]).
 - **Open** redirects your browser to the node's stored URL, so your browser must reach it too.
 - For a handoff, the node dials the controller's engine port, at the address the controller's HTTP request came from; for a fetch, the controller dials the node's engine port. Those engine ports must be reachable between the machines.
 - Enrolment (`install.sh`) is Linux only. A Windows or macOS instance can still be declared by hand.
@@ -209,7 +209,7 @@ The engine ports (16171, 16172 and any extra engine's port) are BitTorrent, not 
 
 ## Sizing
 
-All figures below come from the project's own measurement, [`docs/scale-290k.md`](https://github.com/Kheopsian/Hydranos/blob/main/docs/scale-290k.md): **Hydranos 4.2, production, 21–24 September 2026**, one machine, about 293,000 torrents plus the race engine, six real trackers. The document calls them "single, sequential runs against live trackers: read them as orders of magnitude, not decimals". The document reports Hydranos 4.2; a more recent measurement at about a million torrents is summed up below.
+All figures below come from the project's own measurement, [`docs/scale-290k.md`](https://github.com/Kheopsian/Hydranos/blob/main/docs/scale-290k.md): **Hydranos 4.2, production, 21–24 September 2026**, one machine, about 293,000 torrents plus the race engine, six real trackers. The document calls them "single, sequential runs against live trackers: read them as orders of magnitude, not decimals". Figures for a million torrents on a more recent version are below.
 
 | Measure (Hydranos 4.2, 21–24 Sept 2026) | Value |
 |---|---|
