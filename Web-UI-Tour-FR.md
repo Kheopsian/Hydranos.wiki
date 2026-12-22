@@ -4,7 +4,7 @@
 
 *S'applique à Hydranos 4.4.*
 
-Cette page s'adresse à toute personne qui ouvre l'interface web sur le port 8199 pour la première fois. Elle parcourt l'en-tête, les quatorze onglets, les listes de torrents, le menu contextuel et le panneau de détail, et indique quelle page du wiki couvre chaque partie en profondeur. À la fin, vous saurez où se trouve chaque chose, ce qui tourne en arrière-plan tant qu'un onglet est ouvert, et ce qui a encore des limites en 4.4.
+Cette page s'adresse à toute personne qui ouvre l'interface web sur le port 8199 pour la première fois. Elle parcourt l'en-tête, les onglets, les listes de torrents, le menu du clic droit et le panneau de détail, et renvoie vers la page qui couvre chaque partie en profondeur.
 
 ## En-tête
 
@@ -27,13 +27,13 @@ Les chiffres à droite portent sur l'instance entière (moteurs race et hoard ad
 Les compteurs cumulés et leur origine sont expliqués sur [[Supervision & journaux|Monitoring-and-Logs-FR]].
 
 - **IP de sortie** (*Exit IP*) : rafraîchie toutes les 2 minutes ; cliquez dessus pour la rafraîchir tout de suite (info-bulle *Refresh the IP now*). Le chiffre n'est pas affiché du tout quand l'instance ne fait tourner aucun moteur.
-- **Incognito** (l'icône en forme d'œil, info-bulle *Anonymiser noms, catégories et IP pour les captures* (*Anonymize names, categories & IPs for screenshots*)) : remplace les noms de torrents, catégories, IP, chemins et trackers par des hachages dans tous les tableaux, pour que vous puissiez faire une capture d'écran sans risque. Le réglage est stocké dans ce navigateur uniquement et recharge la page quand vous le basculez. Il change l'affichage, rien sur le serveur.
-- **Polygone réseau** (la petite forme à droite d'Incognito) : un point par moteur de cette instance ; son info-bulle indique `{n} engines — ` suivi du pire état. La couleur du point indique seulement si la vérification sortante de l'IP de sortie de ce moteur a obtenu une réponse : vert (*la sonde de sortie a répondu* (*exit probe answered*)) = un service d'écho extérieur a renvoyé une adresse ; ambre (*pas encore de réponse par son interface* (*no answer yet from its interface*)) = le moteur est épinglé sur une interface (Linux seulement en 4.4) et aucune réponse n'est encore revenue par elle, par exemple pendant qu'un tunnel s'établit ; rouge (*la sonde de sortie n'a pas eu de réponse* (*exit probe got no answer*)) = aucune réponse du tout. Vert ne veut **pas** dire que les pairs peuvent se connecter à vous. Cliquez sur le polygone pour ouvrir le panneau **Réseau** (*Network*) : une ligne par moteur, nommée par son **identifiant de moteur**, puis le rôle, l'interface sur laquelle il est épinglé (ou `default route`), `port {port}` et ses IPv4/IPv6 de sortie. Échap le ferme. La page relit ces valeurs toutes les 30 secondes ; le serveur les remesure toutes les 3 minutes, ou immédiatement quand vous cliquez sur **IP de sortie**. Que les pairs puissent joindre un moteur n'est affiché nulle part dans la page en 4.4 (l'info-bulle de la ligne renvoie à un « point de santé » que la page ne dessine pas) : lisez-le dans `GET /api/port-forward` (`engines[].reachable`, `inbound_peers`). Ce que signifient ces valeurs et comment les changer : [[Réseau : ports & redirection|Networking-Modes-FR]] et [[VPN & sortie réseau|VPN-and-Egress-FR]].
-- **Se déconnecter** (*Sign out* ; l'icône porte-et-flèche tout à droite) : oublie la clé API que détient ce navigateur et recharge sur la boîte de connexion ; un cookie de session du shim qBittorrent, si ce navigateur en a un, est aussi clos (`POST /api/v2/auth/logout`). La clé elle-même reste valide, si bien que les autres navigateurs et la pile *arr continuent de fonctionner (voir **Connexion et déconnexion** plus bas).
+- **Incognito** (l'icône en forme d'œil) remplace les noms de torrents, catégories, IP, chemins et trackers par des codes dans tous les tableaux, pour que vous puissiez faire une capture d'écran sans risque. Il ne change que l'affichage de ce navigateur, et recharge la page.
+- **Polygone réseau** (la petite forme à droite d'Incognito) : un point par moteur. Sa couleur indique si le moteur peut joindre Internet : vert veut dire oui, ambre que son interface réseau n'a pas encore répondu (par exemple pendant qu'un tunnel VPN s'établit), rouge veut dire non. Vert ne veut **pas** dire que les pairs peuvent se connecter à vous : la page ne le montre pas, lisez donc `GET /api/port-forward` (`engines[].reachable`, `inbound_peers`). Cliquez sur le polygone pour voir le rôle, l'interface, le port et l'adresse publique de chaque moteur ; Échap ferme le panneau. Que faire de ces valeurs : [[Réseau : ports & redirection|Networking-Modes-FR]] et [[VPN & sortie réseau|VPN-and-Egress-FR]].
+- **Se déconnecter** (*Sign out* ; l'icône porte-et-flèche tout à droite) déconnecte ce navigateur. Vos autres navigateurs, Sonarr et Radarr continuent de fonctionner (voir **Connexion et déconnexion** plus bas).
 
-Une bannière **Pause au démarrage : {engines} n'annonce rien** (*Startup pause: {engines} not announcing*) avec un bouton **Démarrer maintenant** (*Start now*) apparaît au-dessus des onglets, sur chaque onglet, tant que `start_paused` retient des moteurs après un démarrage : aucune annonce ni connexion de pair ne part tant que vous n'avez pas cliqué sur **Démarrer maintenant** ; les torrents que vous avez arrêtés vous-même restent arrêtés (voir [[File d'attente, limites de partage et de débit|Queue-Share-and-Speed-Limits-FR]] et [[Moteurs : race & hoard|Engines-Race-and-Hoard-FR]]).
+Si vous avez activé `start_paused`, une bannière **Pause au démarrage : {engines} n'annonce rien** (*Startup pause: {engines} not announcing*) apparaît après chaque démarrage. Ces moteurs ne contactent aucun tracker ni aucun pair tant que vous n'avez pas cliqué sur **Démarrer maintenant** (*Start now*). Les torrents que vous avez arrêtés vous-même restent arrêtés (voir [[File d'attente, limites de partage et de débit|Queue-Share-and-Speed-Limits-FR]] et [[Moteurs : race & hoard|Engines-Race-and-Hoard-FR]]).
 
-Si `data_dir` se trouve sur un stockage réseau (NFS, SMB/CIFS ou FUSE sous Linux ; un lecteur réseau ou un chemin UNC sous Windows ; jamais détecté sur les autres systèmes), une barre orange *Configuration détectée sur un stockage réseau ({kind})…* (*Config on network storage detected ({kind})…*) vous demande de garder des sauvegardes de `data_dir` ; **Compris** (*Got it*) la masque dans ce navigateur.
+Si le dossier de données est sur un stockage réseau, une barre orange *Configuration détectée sur un stockage réseau ({kind})…* (*Config on network storage detected ({kind})…*) vous rappelle de garder des sauvegardes de `data_dir`. **Compris** (*Got it*) la masque dans ce navigateur.
 
 ## Onglets
 
@@ -56,9 +56,9 @@ La barre d'onglets apparaît toujours dans cet ordre. L'onglet actif est conserv
 | **Jobs** | Jobs | déplacements de données persistants en arrière-plan (`move_data`, `graduate`, les déplacements vers un autre nœud affichés **En attente du node** (*Waiting for the node*)) | [Jobs, actions groupées & déplacement](Jobs-and-Moving-Data-FR) |
 | **+ Add Torrent** | + Ajouter un torrent | ajout par envoi d'un `.torrent`, chemin côté serveur ou magnet ; **Magnets** en attente | [Ajouter des torrents & données existantes](Adding-Torrents-and-Existing-Data-FR) |
 
-Deux onglets portent un badge quand quelque chose demande votre attention. **Race** affiche un badge rouge avec le nombre de torrents bloqués (des torrents race que le drain ne peut ni supprimer ni graduer, voir [[Drain race & graduation|Race-Drain-and-Graduation-FR]]) ; cliquer dessus ouvre l'historique du drain. **Trackers** affiche le nombre de trackers qui demandent une action ou qui sont limités/injoignables : le badge est rouge quand au moins un demande une action, ambre quand ils sont seulement limités ou injoignables. Les deux badges se rafraîchissent toutes les 30 secondes.
+Deux onglets affichent un badge quand quelque chose demande votre attention. Sur **Race**, un badge rouge compte les torrents bloqués, qu'Hydranos ne peut ni supprimer ni déplacer pour faire de la place (voir [[Drain race & graduation|Race-Drain-and-Graduation-FR]]) ; cliquez dessus pour ouvrir l'historique du drain. Sur **Trackers**, le badge est rouge quand un tracker demande une action de votre part, et ambre quand des trackers vous ralentissent seulement ou sont injoignables.
 
-L'assistant d'import pour qBittorrent et Transmission n'est pas un onglet : il s'ouvre de lui-même à chaque chargement de page tant que rien n'a été importé, jusqu'à ce que vous cliquiez sur **Passer** (*Skip*) dans ce navigateur (le choix est stocké dans ce navigateur uniquement), puis plus tard depuis **Config** › **Paramètres avancés (default.toml)** › **Import** › **Importer…** (*Import…*). Son récapitulatif liste les échecs avec leur motif, et **Réessayer les {n} échecs** (*Retry the {n} failed*) les relance sans retaper le mot de passe (voir [[Migrer depuis qBittorrent|Migrating-from-qBittorrent-FR]]).
+L'assistant d'import pour qBittorrent et Transmission n'a pas d'onglet. Il s'ouvre de lui-même jusqu'à ce que vous cliquiez sur **Passer** (*Skip*) ou importiez quelque chose, et reste disponible sous **Config** › **Paramètres avancés (default.toml)** › **Import** › **Importer…** (*Import…*) (voir [[Migrer depuis qBittorrent|Migrating-from-qBittorrent-FR]]).
 
 ## Travailler avec les torrents
 
@@ -68,7 +68,7 @@ Les onglets **Race** et **Hoard** affichent un tableau de torrents. Il n'y a pas
 
 - Un clic sélectionne une ligne et ouvre son panneau de détail.
 - Ctrl-clic (Cmd-clic sous macOS) ajoute ou retire une ligne ; Maj-clic sélectionne une plage parmi les lignes affichées.
-- **Ctrl+A sur l'onglet Hoard sélectionne tous les torrents qui correspondent à la recherche, aux puces et aux facettes en cours**, pas seulement les lignes dessinées à l'écran. Le nombre s'affiche brièvement sous la forme `{n} selected`. La sélection est mémorisée comme le filtre lui-même : si le filtre change, la sélection est abandonnée ; si davantage de torrents correspondent au moment où vous agissez, l'interface redemande confirmation avec le nouveau nombre. Ctrl+A ne fait rien sur l'onglet Race.
+- **Ctrl+A sur l'onglet Hoard sélectionne tous les torrents qui correspondent à votre recherche et à vos filtres**, même ceux qui ne sont pas affichés à l'écran. Si vous changez le filtre, la sélection est abandonnée. Si davantage de torrents correspondent au moment où vous agissez, Hydranos redemande confirmation. Ctrl+A ne fait rien sur l'onglet Race.
 - Échap ou un clic à l'extérieur efface la sélection et ferme les panneaux.
 
 ### Le menu contextuel
@@ -92,9 +92,9 @@ Ce que chaque élément fait aux données, aux liens physiques et aux catégorie
 
 ### Chaque action du menu est une tâche groupée
 
-Que vous ayez sélectionné une ligne ou des milliers, chaque élément du menu contextuel, sauf le groupe **Exporter**, fonctionne de la même façon : la page envoie la sélection au serveur, qui lance une **tâche groupée** (*bulk task*) et renvoie son identifiant. Si la tâche dure plus de 400 ms, un panneau de progression s'ouvre avec une barre et des lignes de résultat comme `{n} done`, `{n} refused (cooldown)`, `{n} not on this node`, `{n} left in place (hardlinks)` ou `{n} failed`.
+Chaque élément du menu, sauf le groupe **Exporter**, s'exécute comme une **tâche groupée** (*bulk task*), que vous ayez sélectionné un torrent ou des milliers. Si elle dure un peu, un panneau montre la progression et les résultats, par exemple `{n} done`, `{n} refused (cooldown)`, `{n} not on this node`, `{n} left in place (hardlinks)` ou `{n} failed`.
 
-Les trois éléments **Exporter** ne sont pas des tâches groupées : le navigateur télécharge le fichier directement depuis `POST /api/torrents/export`, sans panneau de progression. **Télécharger les .torrent (.zip)** demande d'abord s'il faut **Garder les trackers** (*Keep trackers*) ou **Retirer les trackers** (*Remove trackers*), car le `.torrent` d'un tracker privé contient votre passkey.
+Les éléments **Exporter** téléchargent un fichier dans votre navigateur, sans panneau de progression. **Télécharger les .torrent (.zip)** demande d'abord s'il faut **Garder les trackers** (*Keep trackers*) ou **Retirer les trackers** (*Remove trackers*) : le `.torrent` d'un tracker privé contient votre passkey, retirez-les donc avant de partager le fichier.
 
 ```mermaid
 flowchart LR
@@ -108,8 +108,8 @@ flowchart LR
 ```
 
 - **Réduire** (*Minimize*) ancre le panneau dans un coin ; **Annuler** (*Cancel*) arrête la tâche entre deux torrents ; **Fermer** (*Close*) fait disparaître une tâche terminée.
-- Le panneau survit à un rechargement de la page : le navigateur garde les identifiants des tâches et s'y rattache. Le serveur garde une tâche terminée consultable pendant une heure.
-- Une tâche groupée vit uniquement dans la mémoire du démon. Après un redémarrage, son résultat est perdu, et elle n'apparaît jamais sur l'onglet **Jobs**.
+- Vous pouvez recharger la page : le panneau revient. Une tâche terminée reste consultable pendant une heure.
+- Un redémarrage d'Hydranos met fin à la tâche et perd son résultat. Les tâches groupées n'apparaissent jamais dans l'onglet **Jobs**.
 - Au-delà de 500 torrents, **Arrêter**, **Démarrer** et les deux éléments **Supprimer** demandent d'abord une confirmation.
 
 Une tâche groupée n'est pas un job. Les **Jobs** sont uniquement les déplacements de données persistants listés sur l'onglet **Jobs** ; **Changer de catégorie + déplacer les fichiers ›** et **Déplacer vers un dossier…** lancent un tel job pour chaque torrent dont les données doivent bouger. Voir [[Jobs, actions groupées & déplacement|Jobs-and-Moving-Data-FR]].
@@ -162,18 +162,18 @@ Tout ce qui suit est stocké dans **ce navigateur** uniquement (`localStorage`) 
 | **Unités d'affichage** (*Display units*) | **Config** › **Paramètres avancés (default.toml)**, carte du haut | **Tailles** (*Sizes*) : `Binary — KiB / MiB / GiB` ou `Decimal — KB / MB / GB` ; **Débits** (*Speeds*) : `Bytes/s — KiB/s, MiB/s` ou `Bits/s — Mbps, Gbps` |
 | Disposition des colonnes, tri, Incognito | les tableaux, l'en-tête | comme décrit plus haut |
 
-Le bouton **Revenir aux valeurs par défaut** (*Reset to defaults*) de la carte **Personnalisation** ne réinitialise que le thème et les onglets masqués. Ce n'est pas le **Revenir aux valeurs par défaut** des **Paramètres avancés**, qui réécrit `default.toml` et redémarre. Les boutons de redémarrage de l'interface (**Redémarrer maintenant** (*Restart now*), **Appliquer et redémarrer** (*Apply & restart*), **Enregistrer et redémarrer** (*Save and restart*), **Réinitialiser et redémarrer** (*Reset and restart*)) arrêtent le démon comme le fait SIGTERM (drain, état de reprise écrit), puis quittent avec le code 75, si bien que la politique de redémarrage de Docker ou une unité `Restart=on-failure` le relance ; sous Windows, le processus lance lui-même son successeur. Lancé à la main sous Linux sans superviseur, il reste arrêté (voir [[Exploiter Hydranos|Operating-Hydranos-FR]]).
+Le bouton **Revenir aux valeurs par défaut** (*Reset to defaults*) de la carte **Personnalisation** ne réinitialise que le thème et les onglets masqués. Celui des **Paramètres avancés** porte le même nom mais réécrit `default.toml` et redémarre Hydranos. Les boutons de redémarrage arrêtent Hydranos proprement, puis la politique de redémarrage de Docker ou systemd le relance ; sous Windows, il se relance lui-même. Si vous l'avez lancé à la main sous Linux, il reste arrêté (voir [[Exploiter Hydranos|Operating-Hydranos-FR]]).
 
-Seul le français est traduit de façon substantielle. Les cinq autres langues couvrent quelques écrans (premier démarrage, certains noms d'onglets) et retombent sur l'anglais partout ailleurs ; même en français, des parties de l'interface restent en anglais (les noms des onglets **Nodes**, **Workflows** et **RSS**, des puces d'état hoard, le titre **Interface per engine**, le bouton **Remove** d'un nœud, de nombreux boutons).
+Seul le français est traduit en grande partie, et même là, beaucoup de boutons et quelques noms d'onglets restent en anglais. Les cinq autres langues couvrent quelques écrans et utilisent l'anglais partout ailleurs.
 
 ## Connexion et déconnexion
 
-- **Premier démarrage** : l'écran **Bienvenue dans Hydranos** (*Welcome to Hydranos*) demande une langue, un nom d'utilisateur (prérempli avec `admin`), un mot de passe d'au moins 8 caractères et le code de configuration du journal, puis **Créer le compte** (*Create account*). Détails et restriction au réseau local : [[Installation & premier démarrage|Installation-and-First-Run-FR]] et [[Sécurité & accès|Security-and-Access-FR]].
-- **Démarrage** : pendant que le démon restaure son état, la page affiche un écran de démarrage avec la phase (**Restauration de l'état…** (*Restoring state…*), **Connexion au réseau…** (*Connecting to the network…*), **Ouverture de la base…** (*Opening the database…*), **Démarrage…** (*Starting…*)) et un compteur `{restored} / {total} torrents` ; il cède la place à l'interface de lui-même.
-- **Ensuite** : la boîte de dialogue **Hydranos login** (**Sign in**). Elle échange votre nom d'utilisateur et votre mot de passe contre la **clé API** de l'instance, que le navigateur garde dans `localStorage` (`hydra_api_key`) et envoie avec chaque requête. La même clé ouvre l'API REST, le shim qBittorrent et le serveur MCP.
-- Si une requête répond 401 (par exemple après un changement de clé), la boîte de connexion revient avec *Session invalide, se reconnecter.* (*Session invalid, please sign in again.*).
-- **Open** sur l'onglet **Nodes** vous connecte à un autre nœud en passant sa clé dans le fragment de l'adresse (`#key=…`) ; la page la stocke et la retire de la barre d'adresse.
-- **Se déconnecter** (*Sign out* ; l'icône tout à droite de l'en-tête) oublie la clé dans ce navigateur et clôt son cookie de session du shim qBittorrent, s'il en a un (`POST /api/v2/auth/logout`). La clé reste valide pour tous les autres navigateurs et clients. Pour les couper tous, changez `[daemon] api_key` : dès que la nouvelle clé est en vigueur, chaque navigateur qui détient encore l'ancienne revoit la boîte de connexion. Voir [[Sécurité & accès|Security-and-Access-FR]].
+- **Démarrage** : pendant qu'Hydranos charge vos torrents, la page montre un écran de démarrage avec un compteur (`{restored} / {total} torrents`). Il disparaît tout seul.
+- **Premier démarrage** : l'écran **Bienvenue dans Hydranos** (*Welcome to Hydranos*) demande une langue, un nom d'utilisateur (`admin` si vous ne le changez pas), un mot de passe d'au moins 8 caractères et le code de configuration du journal. Cliquez ensuite sur **Créer le compte** (*Create account*). Détails : [[Installation & premier démarrage|Installation-and-First-Run-FR]] et [[Sécurité & accès|Security-and-Access-FR]].
+- **Ensuite** : la boîte de dialogue **Hydranos login** (**Sign in**) demande ce nom d'utilisateur et ce mot de passe. Votre navigateur reste ensuite connecté en gardant la clé API.
+- Si la clé API change, la boîte de connexion revient avec *Session invalide, se reconnecter.* (*Session invalid, please sign in again.*).
+- **Open** sur l'onglet **Nodes** ouvre l'interface web d'un autre nœud, déjà connectée.
+- **Se déconnecter** (*Sign out* ; l'icône tout à droite de l'en-tête) ne déconnecte que ce navigateur. Pour déconnecter tous les navigateurs et outils d'un coup, changez la clé API (`[daemon] api_key`). Voir [[Sécurité & accès|Security-and-Access-FR]].
 - La clé API n'est affichée qu'à un seul endroit : **Config** › **Paramètres avancés (default.toml)** › **Général**, ligne `api_key` (avec des boutons pour la générer et la copier).
 
 ## Affichage mobile
@@ -188,9 +188,9 @@ Tout le reste (onglets, menu contextuel, panneau de détail) est identique à la
 
 ## Limites de l'interface en 4.4
 
-Les commandes qui étaient des ébauches en 4.3 (le **Mode** de l'onglet d'ajout, **Changer le mot de passe** (*Change password*), les modes VPN et proxy du sous-onglet Réseau, **Test de débit** **▶ Lancer maintenant**, les filtres des Journaux et **En direct**, **Annuler** (*Cancel*) sur l'onglet **Jobs**) agissent toutes en 4.4, et la carte morte **Étranglement** (*Choking*), la boîte de dialogue **Retirer le torrent** (*Remove Torrent*) et le badge **SEEDBOX** ont disparu de la page. Ce qui reste partiel :
+Ce qui manque encore ou reste partiel dans l'interface web :
 
-> **Bug connu en 4.4 :** la page n'indique jamais si les pairs peuvent joindre un moteur. La couleur du panneau Réseau ne reflète que la sonde de sortie, et l'info-bulle de sa ligne renvoie à un point de santé qui n'est pas dessiné. Lisez plutôt `GET /api/port-forward` (`engines[].reachable`, `inbound_peers`).
+> **Bug connu en 4.4 :** la page n'indique jamais si les pairs peuvent joindre un moteur. Le point du panneau Réseau dit seulement si le moteur peut joindre Internet, et son info-bulle mentionne un point de santé qui n'existe pas. Lisez plutôt `GET /api/port-forward` (`engines[].reachable`, `inbound_peers`).
 
 - Les coches **Téléchargement séquentiel** / **Première/dernière pièce d'abord** ne sont pas lues pour plus de 50 torrents sélectionnés ni après Ctrl+A sur un filtre : elles s'affichent décochées et un clic active le réglage.
 - Une **Priorité** de fichier ne peut pas valoir *ne pas télécharger* : chaque fichier d'un torrent est toujours téléchargé (volontairement).
@@ -214,7 +214,7 @@ La page interroge le serveur **chaque seconde** et ne rafraîchit que l'**onglet
 
 Quel que soit l'onglet, les chiffres de l'en-tête se mettent à jour environ une fois par seconde, le polygone réseau toutes les 30 secondes, les badges **Race**/**Trackers** toutes les 30 secondes et l'**IP de sortie** toutes les 2 minutes. Le flux en direct saute les mises à jour tant que l'onglet du navigateur est masqué.
 
-Avec un très gros moteur race, gardez l'onglet **Race** fermé quand vous n'en avez pas besoin : il télécharge la liste complète chaque seconde. L'onglet Hoard, lui, pagine sa liste côté serveur. Quitter un onglet suffit à arrêter ses interrogations. Les chiffres de dimensionnement pour les grosses bibliothèques sont sur [[Topologies de déploiement|Deployment-Topologies-FR]].
+Avec un très gros moteur race, quittez l'onglet **Race** quand vous n'en avez pas besoin : il télécharge sa liste complète chaque seconde. L'onglet Hoard ne charge que ce qu'il affiche. Les chiffres pour les grosses bibliothèques sont sur [[Topologies de déploiement|Deployment-Topologies-FR]].
 
 ## Pages liées
 

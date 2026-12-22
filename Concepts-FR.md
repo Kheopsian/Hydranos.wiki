@@ -4,17 +4,17 @@
 
 *S'applique à Hydranos 4.4.*
 
-Cette page donne en dix minutes le modèle mental de Hydranos à quelqu'un qui ne l'a jamais fait tourner. Lisez-la avant les pages d'installation si vous voulez savoir ce que vous installez. À la fin, vous saurez ce que sont un moteur, une catégorie, un nœud et un job, où Hydranos garde son état, et quel mot le reste du wiki emploie pour chaque idée (le glossaire en bas de page).
+Cette page explique les idées principales en dix minutes environ, pour quelqu'un qui n'a jamais utilisé Hydranos : ce que sont un moteur, une catégorie, un nœud et un job, et où Hydranos garde ses fichiers. Le glossaire en bas de page liste tous les mots employés dans le wiki.
 
 ## Un programme, plusieurs moteurs
 
-Une **instance** est un processus `hydranos` en cours d'exécution, avec son fichier de configuration et son store. Tout se passe dans ce seul processus : l'interface web, les API et chaque session BitTorrent. Il n'y a aucun processus moteur séparé à lancer ou à superviser.
+Une **instance** est un exemplaire de `hydranos` en marche, avec son fichier de configuration et sa base de données de torrents (le *store*). L'interface web, les API et tous les torrents tournent dans ce seul programme : il n'y a rien d'autre à lancer ni à surveiller.
 
-Un **moteur** est une session BitTorrent à l'intérieur du processus. Chaque moteur a son propre port d'écoute (TCP, et uTP sur le même numéro de port), ses propres connexions sortantes, son propre nœud DHT (actif sauf si `enable_dht = false`), son propre planificateur d'annonces et son propre état de reprise. Son nom est l'**identifiant de moteur**. Chaque moteur a aussi sa propre **sortie** : tout ce qu'il envoie (connexions aux pairs, annonces, DHT, LSD) sort par son interface, son tunnel WireGuard géré ou son proxy ; deux moteurs sur deux tunnels montrent donc deux adresses différentes à l'essaim (voir [[VPN & sortie réseau|VPN-and-Egress-FR]]).
+Un **moteur** est comme un client BitTorrent à part à l'intérieur de ce programme. Chacun a son nom (l'**identifiant de moteur**), son port, ses pairs et ses fichiers de progression. Chacun a aussi sa propre **sortie** vers Internet : une interface réseau, un tunnel WireGuard ou un proxy. Deux moteurs sur deux tunnels VPN montrent deux adresses différentes aux trackers et aux pairs (voir [[VPN & sortie réseau|VPN-and-Egress-FR]]).
 
-- Toute instance a toujours deux moteurs, `race` et `hoard`, même si le fichier de configuration n'a ni section `[race]` ni section `[hoard]`.
-- Vous pouvez ajouter des **moteurs supplémentaires** (par exemple `vpn1`) avec des blocs `engine` dans le fichier de configuration (tableau de tables TOML, voir [[Config : moteurs & drain race|Configuration-Engines-FR]]) ou via Nodes › **This node** › **+ Add an engine**. Les moteurs sont construits au démarrage : un nouveau moteur ne démarre donc qu'après un redémarrage.
-- Chaque moteur a un **rôle**, `race` ou `hoard`. Le rôle est un comportement, pas un nom : un moteur supplémentaire `vpn1` avec `role = "race"` se comporte comme le moteur race (annonces race, drain race).
+- Toute instance a au moins deux moteurs, `race` et `hoard`, même si le fichier de configuration ne les mentionne pas.
+- Vous pouvez ajouter des **moteurs supplémentaires** (par exemple `vpn1`) via Nodes › **This node** › **+ Add an engine**, ou dans le fichier de configuration ([[Config : moteurs & drain race|Configuration-Engines-FR]]). Un nouveau moteur démarre après un redémarrage.
+- Chaque moteur a un **rôle**, `race` ou `hoard`, qui décide de son comportement. Un moteur supplémentaire `vpn1` avec `role = "race"` se comporte comme le moteur race.
 
 Détails, valeurs par défaut et recettes de moteurs supplémentaires : [[Moteurs : race & hoard|Engines-Race-and-Hoard-FR]]. Comment le processus est construit : [[Architecture|Architecture-FR]].
 
@@ -34,10 +34,10 @@ flowchart LR
 
 ## Race et hoard
 
-Les deux moteurs intégrés existent parce que les torrents qui ne font que passer et ceux qui restent ont des besoins opposés. Aucun des deux moteurs ne transfère plus vite que l'autre : pairs, pièces et disque sont le même code, et un torrent race télécharge et envoie exactement aussi vite qu'un torrent hoard. Ce qui change, c'est tout ce qui entoure la vie d'un torrent : comment il s'annonce, et s'il est fait pour repartir.
+Les torrents que vous laissez repartir et ceux que vous gardez ne demandent pas le même traitement : Hydranos a donc un moteur pour chacun. Aucun n'est plus rapide : un torrent race télécharge et envoie exactement comme un torrent hoard. La différence tient à la façon d'annoncer, et au fait qu'Hydranos puisse ou non les supprimer pour faire de la place.
 
-- **Race** est le moteur du roulement : des torrents récupérés dès leur publication, qui font la course dans l'essaim tant qu'il est jeune, puis qu'on laisse partir pour faire place aux suivants. Il s'annonce à tous les trackers du torrent pour être présent dans chaque essaim, et le **drain race** libère ses disques quand ils se remplissent : il supprime les torrents dont l'obligation de seed du tracker est remplie, et fait graduer les autres si leur catégorie désigne une catégorie **Passer vers** (*Graduate to*) sur un autre moteur ; un torrent qui ne remplit aucune des deux conditions reste en place et est compté comme bloqué.
-- **Hoard** est pour les torrents qui restent : une bibliothèque seedée pendant des mois, quelle que soit sa taille. Ses annonces s'arrêtent au premier palier de trackers qui répond, ce qui garde un trafic d'annonces proportionné quand vous seedez un très grand nombre de torrents. Le drain race n'y touche jamais. Un seul balayage supprime des torrents hoard avec leurs données : le **balayage de transit**, et seulement dans une catégorie marquée **Transit area** dans laquelle une autre catégorie fait graduer, une fois l'obligation de seed remplie. Une catégorie hoard ordinaire n'est jamais vidée automatiquement.
+- **Race** est pour les nouvelles sorties : vous les récupérez dès leur publication, vous les partagez tant que tout le monde les veut, puis vous les laissez partir. Il annonce à tous les trackers du torrent. Quand son disque se remplit, le **drain race** fait de la place. Il supprime les torrents seedés aussi longtemps que leur tracker l'exige, et déplace les autres vers hoard si leur catégorie désigne une catégorie **Passer vers** (*Graduate to*). Un torrent qui n'entre dans aucun des deux cas reste en place et est compté comme bloqué.
+- **Hoard** est pour les torrents que vous gardez, que vous en ayez cent ou un million. Pour ne pas inonder les trackers, il s'arrête au premier groupe de trackers qui répond. Le drain race n'y touche jamais. Il y a un seul nettoyage automatique dans hoard : dans une catégorie que vous avez marquée **Transit area**, vers laquelle une autre catégorie fait passer ses torrents, Hydranos supprime les torrents avec leurs données une fois l'obligation de seed du tracker remplie. Une catégorie hoard ordinaire n'a pas ce nettoyage ; seuls une limite de partage ou un workflow que vous avez réglés vous-même peuvent retirer ses torrents.
 
 **Dans le doute, classez vos catégories en Hoard.** Race sert à faire la course sur les uploads frais, et le drain race peut supprimer des torrents race avec leurs données. Les torrents importés depuis qBittorrent ou Transmission arrivent toujours dans hoard, quel que soit le mode de leur catégorie.
 
@@ -59,7 +59,7 @@ Une **catégorie** est un nom associé à un **Mode** (`race` ou `hoard`) et à 
 - le chemin de sauvegarde est celui donné dans la requête, sinon celui de la catégorie ;
 - **il n'y a pas de chemin de sauvegarde par défaut** : sans l'un ni l'autre, l'ajout est refusé (`no save path: …`).
 
-Le mode d'une catégorie ne peut pas désigner un moteur supplémentaire. Pour placer un torrent sur `vpn1`, indiquez un `engine` explicite lors d'un ajout par l'API REST native, d'un ajout MCP ou dans un dossier surveillé : il l'emporte sur le mode de la catégorie. Les routes d'ajout natives et l'onglet d'ajout peuvent aussi indiquer un `mode` (`race` ou `hoard`), qui choisit le moteur de ce rôle. Le shim qBittorrent n'a aucun moyen de désigner un moteur. Un nom de moteur qui n'existe pas est refusé avec HTTP 400 par les deux routes d'ajout natives (`POST /api/torrents/upload` et `POST /api/torrents`, magnets compris), refusé par un ajout MCP de fichier (un résultat d'outil avec `isError` : `unknown engine …`), et l'enregistrement d'un dossier surveillé qui en nomme un est refusé (400 `no engine "…"`) ; un magnet MCP l'ignore et se rabat sur la catégorie (comme un dossier surveillé dont le moteur a été retiré après son enregistrement).
+Une catégorie ne peut choisir qu'entre `race` et `hoard`. Pour envoyer un torrent vers un moteur supplémentaire comme `vpn1`, nommez ce moteur quand vous l'ajoutez par l'API REST ou MCP, ou dans un dossier surveillé configuré par l'API : ce choix l'emporte sur la catégorie. Sonarr, Radarr et les autres outils qui passent par l'API qBittorrent ne peuvent pas nommer de moteur. Si le moteur nommé n'existe pas, l'ajout est refusé, sauf pour un magnet ajouté par MCP ou un dossier surveillé dont le moteur a été retiré plus tard : ceux-là se rabattent sur la catégorie.
 
 ```mermaid
 flowchart TD
@@ -88,11 +88,11 @@ La règle de placement complète, y compris le refus d'ajout race (add-block) et
 
 ## Télécharger ou seeder ce que vous avez déjà
 
-Ce qui se passe après le placement dépend de ce qui se trouve déjà dans le chemin de sauvegarde.
+Hydranos regarde le chemin de sauvegarde et fait l'une de ces trois choses :
 
 - **Téléchargement.** Aucun fichier du torrent n'existe dans le chemin de sauvegarde : le moteur le télécharge.
-- **Revérification des données existantes.** Au moins un fichier existe déjà : Hydranos vérifie par hachage ce qui est sur le disque, seede les pièces qui sont valides et télécharge le reste. C'est le comportement par défaut sur tous les chemins d'ajout : pointer un torrent vers des données existantes est donc sans risque ; cela ne coûte que des lectures disque.
-- **Mode seed.** L'appelant affirme que les données sont complètes (`seed_mode`, ou `skip_checking` sur le shim qBittorrent) : le torrent commence à seeder immédiatement, sans vérification par hachage et sans même vérifier que les fichiers existent. Ne l'utilisez que si vous en êtes sûr. Sur l'onglet **+ Ajouter un torrent** (*+ Add Torrent*), c'est la case **Skip the hash check, the data is already on disk** ; l'assistant d'import l'applique automatiquement aux torrents qui sont complets dans l'ancien client et dont il trouve les données.
+- **Revérification des données existantes.** Au moins un fichier est déjà là : Hydranos le vérifie, seede les parties correctes et télécharge le reste. C'est ce qui se passe sauf demande contraire : pointer un torrent vers des données existantes est donc sans risque.
+- **Mode seed.** Vous dites à Hydranos que les données sont complètes, et il commence à seeder tout de suite sans rien vérifier, pas même que les fichiers existent. Ne l'utilisez que si vous en êtes sûr. Sur l'onglet **+ Ajouter un torrent** (*+ Add Torrent*), c'est la case **Skip the hash check, the data is already on disk** ; dans l'API, c'est `seed_mode`, ou `skip_checking` pour les outils qui parlent qBittorrent. L'assistant d'import l'utilise pour les torrents complets dans votre ancien client et dont il trouve les données.
 
 Les torrents qui téléchargent attendent un emplacement libre quand le moteur fait tourner une **file** (`active_downloads`, [[File, limites de partage & de débit|Queue-Share-and-Speed-Limits-FR]]). Détails, magnets, dossiers surveillés et liens physiques pour les données en double : [[Ajouter des torrents & données existantes|Adding-Torrents-and-Existing-Data-FR]].
 
@@ -104,13 +104,13 @@ Les torrents qui téléchargent attendent un emplacement libre quand le moteur f
 | Store | `<data_dir>/hydra.db` | le catalogue : les octets `.torrent` de chaque torrent, catégorie, tags, état arrêté, épinglages de téléchargement forcé, limites de partage par torrent, compteurs cumulés, workflows, jobs, magnets, flux et règles RSS, nœuds, réglages enregistrés depuis l'interface (filtre IP, dossiers surveillés, plafonds de débit globaux du client) |
 | État de reprise | `<config dir>/<engine id>/state.db`, un par moteur | progression (quelles pièces sont vérifiées), chemin de sauvegarde, trackers modifiés, octets envoyés et reçus, temps de seed, plafonds de débit par torrent, ordre de téléchargement |
 
-`data_dir` est une clé de `[daemon]`. Dans l'image Docker, il vaut `/config` : tout se trouve donc dans le seul dossier `/config`. Quand le binaire écrit lui-même sa première configuration ailleurs, `data_dir` est le dossier `data` situé à côté du fichier de configuration.
+`data_dir` est un réglage de `[daemon]`. Sous Docker, il vaut `/config` : tout se trouve donc dans ce seul dossier. Quand Hydranos crée lui-même son fichier de configuration ailleurs, `data_dir` est le dossier `data` situé à côté.
 
-Le store est la seule copie des métadonnées (metainfo) que Hydranos lit au démarrage : il ne se rabat pas sur des fichiers `.torrent`. Sauvegardez `hydra.db` et les dossiers des moteurs ensemble. Fichiers par plateforme et ordre de démarrage : [[Architecture|Architecture-FR]]. Sauvegardes et arrêt propre : [[Exploiter Hydranos|Operating-Hydranos-FR]].
+**Sauvegardez `hydra.db` et les dossiers des moteurs ensemble.** `hydra.db` contient la seule copie de vos fichiers `.torrent` qu'Hydranos utilise : la perdre oblige à ajouter de nouveau chaque torrent. Comment sauvegarder et arrêter proprement : [[Exploiter Hydranos|Operating-Hydranos-FR]]. Quel fichier se trouve où sur chaque plateforme : [[Architecture|Architecture-FR]].
 
 ## Parler à Hydranos
 
-Tout est servi par le processus unique sur le **port 8199** (`[daemon] api_port`), et une seule information d'identification ouvre l'ensemble : la **clé API** (`[daemon] api_key`, générée au démarrage si elle est vide, comme à la livraison, ou encore réglée sur l'ancienne valeur d'exemple publiée `change-me-in-production`). Un cookie de session issu d'une connexion par nom d'utilisateur et mot de passe (l'interface web, la connexion du shim qBittorrent) est accepté sur les mêmes routes.
+Tout répond sur le **port 8199** (`[daemon] api_port`), et une seule **clé API** ouvre l'ensemble. Hydranos génère la clé au premier démarrage (`[daemon] api_key`). Dans un navigateur ou dans Sonarr, vous pouvez vous connecter avec le nom d'utilisateur et le mot de passe admin à la place ; le serveur MCP n'accepte que la clé.
 
 | Interface | Chemin | Pour | Page |
 |---|---|---|---|
@@ -127,17 +127,17 @@ Comment la clé, le compte admin et la connexion du shim s'articulent : [[Sécur
 
 ## Nœuds : plus d'une machine
 
-Un **nœud** est une autre instance Hydranos complète, sur une autre machine, que cette instance connaît. Il n'existe aucun mode nœud particulier : le nœud fait tourner le même `hydranos`, avec ses propres moteurs, son store et sa clé API. L'instance où vous l'avez ajouté est son **contrôleur**. Soit vous **enrôlez** une nouvelle machine (**+ Enrol a machine** : un jeton à usage unique et une commande d'installation), soit vous **déclarez** une instance déjà en marche (**+ Declare an existing one** : URL et sa clé API).
+Un **nœud** est un autre Hydranos sur une autre machine, avec ses propres moteurs, torrents et clé API. L'Hydranos où vous l'avez ajouté est son **contrôleur**. Pour en ajouter un, soit vous **enrôlez** une nouvelle machine (**+ Enrol a machine** vous donne une commande d'installation avec un jeton à usage unique), soit vous **déclarez** un Hydranos déjà en marche (**+ Declare an existing one** demande son URL et sa clé API).
 
-Le contrôleur appelle l'API HTTP normale du nœud avec la clé du nœud, et le nœud n'appelle jamais le contrôleur, à une exception près : à la fin d'un enrôlement, le script d'installation enregistre une fois la nouvelle machine auprès du contrôleur (`POST /api/nodes/register`), avec le jeton à usage unique au lieu d'une clé API. Le contrôleur affiche la santé du nœud et fusionne ses torrents dans la liste hoard, et des torrents peuvent être poussés vers un nœud ou rapatriés depuis lui. Les données circulent entre les moteurs par BitTorrent, jamais par l'API. Quelques actions par torrent (**Modifier les tags ›** (*Edit tags ›*), **Forcer le téléchargement** (*Force download*), **Limites de partage…** (*Share limits…*)) ne sont pas relayées aux lignes qui appartiennent à un autre nœud : voir [[Nœuds & plusieurs machines|Nodes-and-Multiple-Machines-FR#ce-qui-fonctionne-entre-nœuds]].
+Le contrôleur affiche la santé de chaque nœud, liste ses torrents dans votre onglet Hoard, et peut envoyer des torrents à un nœud ou les rapatrier. Les données elles-mêmes passent par BitTorrent. C'est le contrôleur qui contacte les nœuds ; un nœud ne contacte le contrôleur qu'une fois, pour s'enregistrer à la fin de son enrôlement. Quelques actions (**Modifier les tags ›** (*Edit tags ›*), **Forcer le téléchargement** (*Force download*), **Limites de partage…** (*Share limits…*)) ne fonctionnent pas sur les torrents d'un autre nœud : voir [[Nœuds & plusieurs machines|Nodes-and-Multiple-Machines-FR#ce-qui-fonctionne-entre-nœuds]].
 
 ## Automatisation
 
 - **Workflows** (onglet **Workflows**) : un déclencheur (**à intervalle régulier** (*on a timer*), **quand un téléchargement se termine** (*when a download completes*), **quand un torrent est ajouté** (*when a torrent is added*)), des conditions dans un arbre **When**, et des actions dans **Then**. Voir [[Workflows|Workflows-FR]].
 - **RSS** (onglet **RSS**) : des flux récupérés chacun à son propre intervalle, et des **règles de téléchargement automatique** qui ajoutent les articles correspondants par le pipeline d'ajout normal. Voir [[Flux RSS & téléchargements automatiques|RSS-and-Automatic-Downloads-FR]].
 - **File et limites de partage** : par moteur, combien de torrents tournent à la fois et quand un seed est arrêté ou supprimé (ratio, temps de seed). Voir [[File, limites de partage & de débit|Queue-Share-and-Speed-Limits-FR]].
-- **Jobs** (onglet **Jobs**) : déplacements de données persistants en arrière-plan (`move_data`, `graduate`) qui survivent à un redémarrage. Le mot « job » ne désigne que ceux-là.
-- **Actions groupées** : actions du menu contextuel sur une sélection de torrents. Elles s'exécutent comme une **tâche groupée** en mémoire avec un panneau de progression, n'apparaissent pas dans l'onglet Jobs et sont perdues au redémarrage.
+- **Jobs** (onglet **Jobs**) : déplacements de données qui tournent en arrière-plan et reprennent après un redémarrage. Dans ce wiki, « job » ne désigne que ceux-là.
+- **Actions groupées** : ce que vous faites à une sélection de torrents depuis le menu du clic droit. Un panneau montre la progression. Elles n'apparaissent pas dans l'onglet Jobs, et un redémarrage les interrompt.
 
 Jobs et actions groupées : [[Jobs, actions groupées & déplacement|Jobs-and-Moving-Data-FR]].
 

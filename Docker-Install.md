@@ -4,10 +4,10 @@
 
 *Applies to Hydranos 4.4.*
 
-This page is for anyone running Hydranos in a container: plain `docker run`, Docker Compose, Unraid, or a NAS container manager such as Synology's.
-At the end you will have a container that keeps its state across upgrades, stops cleanly when Docker stops it, writes files as your user, and is ready for the first-run screen. Terms used here (store, resume state, category) are defined in [[Concepts and Glossary|Concepts]].
+This page is for anyone running Hydranos in a container: `docker run`, Docker Compose, Unraid, or a NAS container manager such as Synology's.
+By the end, your container keeps its torrents and settings across upgrades, stops cleanly, writes files as your user, and is ready for the first-run screen. The words used here are explained in [[Concepts and Glossary|Concepts]].
 
-**Short version:** pin a version tag, mount `/config` and one data folder, keep `stop_grace_period: 150s` and `restart: unless-stopped`. The restart buttons of the web UI stop Hydranos the same clean way as `docker stop` and rely on that restart policy to bring it back (see *Stop grace period* below).
+**Short version:** pick a version tag, mount `/config` and one data folder, and keep `stop_grace_period: 150s` and `restart: unless-stopped`. The first gives Hydranos time to save when it stops; the second is what brings it back after you click a restart button in the web UI.
 
 ## Image
 
@@ -19,11 +19,11 @@ At the end you will have a container that keeps its state across upgrades, stops
 | Base | `debian:bookworm-slim` |
 | Entrypoint | `/usr/local/bin/entrypoint.sh`, which ends by `exec`-ing `hydranos`, so the daemon is PID 1 and receives Docker's SIGTERM directly |
 
-Images are built when a release tag is pushed, or when the maintainer runs the build by hand. There is a single binary in the image, `hydranos`; releases no longer ship a `hydranos-engine`. **Pin a version tag** (`:v4.14.0`) rather than `:latest`: you then decide when an upgrade happens, and you can take a backup first.
+**Use a version tag** (`:v4.14.0`) rather than `:latest`: you then decide when to upgrade, and you can take a backup first.
 
 The older image name `ghcr.io/kheopsian/hydra` is deprecated: do not use it, pull `ghcr.io/kheopsian/hydranos`.
 
-The image declares no `VOLUME` and no `HEALTHCHECK`. If you forget to mount `/config`, everything Hydranos knows lives in the container layer and is gone the next time the container is recreated.
+**Do not forget to mount `/config`.** Without it, your settings, your torrent list and your account disappear the next time the container is recreated. The image has no built-in health check either; one is given below.
 
 ```mermaid
 flowchart LR
@@ -52,7 +52,7 @@ flowchart LR
 
 ## Compose file
 
-This is the reference compose file for Hydranos 4.4. It follows the `docker-compose.yml` shipped in the repository; the differences that matter are a pinned tag instead of `:latest` (see *Image* above) and `PUID`/`PGID` set rather than commented out.
+Start from this file. It follows the `docker-compose.yml` of the repository, with a fixed version tag instead of `:latest` and `PUID`/`PGID` filled in.
 
 ```yaml
 services:
@@ -114,7 +114,7 @@ docker compose up -d
 docker compose logs -f hydranos
 ```
 
-Create the two folders before the first `up`: a bind-mount folder that does not exist is created by Docker, owned by root, and a container running with `PUID`/`PGID` then cannot write into `/data`.
+Create the two folders before the first start. Otherwise Docker creates them as root, and Hydranos running as your user cannot write into `/data`.
 
 The same container with `docker run`:
 
@@ -135,29 +135,31 @@ For the managed WireGuard mode, add `--cap-add NET_ADMIN --sysctl net.ipv6.conf.
 
 ### Ports
 
-Publish each engine's port on TCP **and** UDP: uTP uses UDP on the same number. Keep the host port equal to the container port: an engine announces its own listen port to trackers, so `26171:16171` would advertise a port nobody can reach. The full port list (including extra engines) is on [[Installation and First Run|Installation-and-First-Run]].
+Publish each engine's port on TCP **and** UDP, and keep the same number on both sides: Hydranos tells trackers its own port, so with `26171:16171` nobody could reach it. The full port list (including extra engines) is on [[Installation and First Run|Installation-and-First-Run]].
 
 If you change `api_port` in `default.toml`, change the mapping too. Rescue mode (store cannot be opened) answers on the same `api_host`/`api_port` as normal mode.
 
-Under the default bridge network, automatic port forwarding (NAT-PMP/UPnP, on by default) is unlikely to reach your router. If the log keeps saying `no automatic port forward; if you are not reachable, forward <port> (TCP and UDP) by hand`, forward 16171 and 16172 (TCP and UDP) on the router yourself. Details: [[Networking|Networking-Modes]].
+In Docker's default network, Hydranos can rarely open the ports on your router by itself. If the log keeps saying `no automatic port forward; if you are not reachable, forward <port> (TCP and UDP) by hand`, forward 16171 and 16172 (TCP and UDP) on the router yourself. Details: [[Networking|Networking-Modes]].
 
 ### Stop grace period: why 150 s
 
-On SIGTERM, Hydranos stops in three bounded steps, then exits:
+When you stop Hydranos, it does three things before it exits:
 
-1. **API drain**, 5 s at most. The web UI's event stream and live log tail close themselves when the stop begins, so an open tab no longer holds the drain; anything still open after 5 s is dropped (`connections still open 5 s into the drain …; flushing without them`).
-2. **Departures**, 5 s at most: each engine tells its trackers it is leaving (`stopped`).
-3. **Resume-state write**, one thread per engine in parallel, bounded by `HYDRANOS_STOP_TIMEOUT` (default 120 s; `120`, `90s`, `2m`, `1m30s` and `1h` are accepted). It logs `shutdown flush complete` (with `took_s`), or `shutdown flush hit HYDRANOS_STOP_TIMEOUT; leaving with what is saved` when the budget runs out first.
+1. it finishes the requests in progress (5 s at most);
+2. it tells the trackers it is leaving (5 s at most);
+3. it saves the progress of every torrent, for at most `HYDRANOS_STOP_TIMEOUT` (120 s by default; `120`, `90s`, `2m`, `1m30s` and `1h` are accepted). The log then says `shutdown flush complete`, with the time it took (`took_s`), or `shutdown flush hit HYDRANOS_STOP_TIMEOUT; leaving with what is saved` if it ran out of time.
 
-Docker's default is to send SIGKILL after **10 s**. If the kill lands during the write, the next start works from the last periodic save of resume state (every 300 s): progress and counters since then are lost, and what was in flight is re-checked. The worst case is 5 + 5 + 120 = 130 s, so 150 s leaves room. If you raise `HYDRANOS_STOP_TIMEOUT` for a large library, raise `stop_grace_period` with it (keep it at least 10 s above); read the `took_s` value after a stop to see how long the write really takes. More on [[Operating Hydranos|Operating-Hydranos]].
+That is 130 s at worst, so 150 s leaves some room. Docker's own default is **10 s**, after which it kills the container. Hydranos then restarts from its last regular save, up to five minutes old, and rechecks what was in progress.
 
-Compose copies `stop_grace_period` into the container's own stop timeout, so a plain `docker stop hydranos` uses it too. A `docker stop -t 10` given by hand overrides it.
+With a large library, look at `took_s` after a stop. If you raise `HYDRANOS_STOP_TIMEOUT`, raise `stop_grace_period` too and keep it at least 10 s above. More on [[Operating Hydranos|Operating-Hydranos]].
 
-A restart from the web UI (for example **Restart now** after an engine change) goes through the same three steps, then exits with code **75** instead of 0; `restart: unless-stopped` brings the container back. Without a restart policy, the container stays stopped. See [[Operating Hydranos|Operating-Hydranos]].
+A plain `docker stop hydranos` uses the 150 s too. `docker stop -t 10` does not: the number you type wins.
+
+The restart buttons of the web UI (for example **Restart now** after an engine change) stop Hydranos the same way, then rely on `restart: unless-stopped` to bring it back. Without a restart policy, the container stays stopped. See [[Operating Hydranos|Operating-Hydranos]].
 
 ### Optional: a health check
 
-The image has none. You can add one; `/health` needs no API key. The image has no `curl` or `wget`, so the probe uses `bash`. Match the whole status word: a plain `grep -q healthy` also matches `"unhealthy"`, so it would pass a daemon that answers 503.
+You can add this one. It needs no API key, and uses `bash` because the image has no `curl` or `wget`. If you write your own, do not search for `healthy` alone: it also matches `unhealthy`.
 
 ```yaml
     healthcheck:
@@ -171,7 +173,9 @@ The image has none. You can add one; `/health` needs no API key. The image has n
       retries: 3
 ```
 
-Port 8199 opens in the first second, before the torrents are loaded: while they load, `/health` answers `starting` (HTTP 200), so no long `start_period` is needed. The probe passes on `starting`, `healthy` and `degraded`, and fails on `unhealthy` (HTTP 503: the store does not answer, or no engine is listening for peers), on rescue mode (plain `ok`) and when nothing answers. Drop `degraded` from the pattern to also flag an engine without a listener, blocked by the kill switch or held by `start_paused`. The states are explained on [[Monitoring and Logs|Monitoring-and-Logs]]. Docker marks the container unhealthy; it does not restart it.
+The check passes while Hydranos loads (`starting`), when all is well (`healthy`) and when one engine has a problem (`degraded`). It fails when the database does not answer, when no engine can receive peers, in rescue mode, and when nothing answers. Remove `degraded` from the pattern if you want to be told about a single engine too. Docker only marks the container unhealthy; it does not restart it. The states are explained on [[Monitoring and Logs|Monitoring-and-Logs]].
+
+This check speaks plain HTTP: if you turn on Hydranos's own HTTPS, it fails: remove it, or write one that uses `https://`.
 
 ## Volumes
 
@@ -182,7 +186,7 @@ Port 8199 opens in the first second, before the torrents are loaded: while they 
 
 What the store and the resume state are, and how they differ: [[Architecture]].
 
-On the first start, the entrypoint copies the image's default config to `/config/default.toml` and sets `data_dir = "/config"` in it, so in Docker the config dir and the data dir (`data_dir`, not the `/data` mount) are the same folder. The whole of `/config` is what you back up (stop the container first): [[Operating Hydranos|Operating-Hydranos]].
+On the first start, Hydranos puts its settings and its database in `/config`. That whole folder is what you back up, with the container stopped: [[Operating Hydranos|Operating-Hydranos]]. The setting `data_dir` points to `/config` too; it has nothing to do with the `/data` mount.
 
 **There is no default save path.** Nothing in Hydranos writes to `/data` on its own: a torrent is refused unless it has a save path or a category that has one. Create categories whose save paths are **container paths** inside a mounted volume, for example `/data/race` and `/data/library`. A save path outside every mount writes into the container layer and disappears on recreate. See [[Categories and Routing|Categories-and-Routing]].
 
@@ -190,7 +194,7 @@ If Sonarr, Radarr or another tool reads the same files, mount the same host fold
 
 ### One parent mount, for hardlinks
 
-Hardlinks and instant moves only work inside **one** mount. Linux refuses `link()` and `rename()` between two bind mounts with `EXDEV`, even when both sit on the same disk. That affects Hydranos's own **Duplicate data** links and moves, and Sonarr/Radarr hardlink imports.
+Hardlinks and instant moves only work inside **one** mount. Linux refuses them between two mounts, even when both are on the same disk. This matters for Hydranos's own **Duplicate data** option and moves, and for the hardlinks Sonarr and Radarr create when they import.
 
 So mount one parent folder that holds both downloads and media, at the same container path in every container:
 
@@ -205,17 +209,17 @@ Then point Hydranos categories under it (for example `/data/torrents/tv`) and th
 
 By default the container runs as **root**, and everything Hydranos writes is owned by root.
 
-Set `PUID` and/or `PGID` to run as your own user. The entrypoint first raises the open-file limit (every container, before any privilege drop, so the limit is inherited). Then, when either is set and the container starts as root, it:
+Set `PUID` and `PGID` to run as your own user. At each start, the container then:
 
-1. re-points the image's `hydranos` account to that uid/gid (a missing one defaults to `1000`), or reuses an account or group that already has that id;
-2. runs `chown -R` on `/config` (small: config, store, resume state). Set `HYDRANOS_SKIP_CHOWN=1` to skip this if the permissions are already right;
-3. starts `hydranos` as that uid:gid.
+1. uses that user and group for Hydranos (if you set only one, the other is `1000`);
+2. gives them ownership of `/config`. Set `HYDRANOS_SKIP_CHOWN=1` to skip this if the permissions are already right;
+3. starts Hydranos.
 
-`/data` is **never** chowned (it can hold millions of files). Make sure the uid/gid can write to the folders your save paths point to.
+It **never** changes the owner of `/data`, which can hold millions of files. Make sure your user can write to the folders your save paths point to.
 
-If you start the container with Docker's own `--user`, the entrypoint is not root: it ignores `PUID`/`PGID` (printing `already running as uid <N>, ignoring PUID/PGID` when they are set) and cannot fix `/config` ownership for you. The entrypoint still tries to set the open-file limit to 1000000, then 200000; if the hard limit allows neither, the limit is left unchanged.
+If you use Docker's own `--user` instead, `PUID` and `PGID` are ignored (the log says `already running as uid <N>, ignoring PUID/PGID`) and you have to set the owner of `/config` yourself.
 
-**File modes.** Hydranos sets no umask and the image has no `UMASK` variable, so it inherits the container's umask (Docker's default is `022`): new folders are `755` and new files `644`, writable by their owner only. If Sonarr or Radarr must rename or delete files Hydranos created, run them with the same `PUID`/`PGID` as Hydranos.
+**File permissions.** New files can normally be changed only by the user Hydranos runs as (folders `755`, files `644`). If Sonarr or Radarr must rename or delete them, run them with the same `PUID`/`PGID`. The image has no `UMASK` setting.
 
 **Finding your ids.** On a Linux host, `id -u` and `id -g` (over SSH on a NAS). On Unraid use `99`/`100` (see below). On Synology the first user created is usually uid `1026` and the group `users` is `100`, not `1000`; check with `id` over SSH if you can.
 
@@ -257,21 +261,21 @@ The repository ships no Unraid template. Add the container by hand: **Docker** t
 
 `99:100` is Unraid's usual `nobody:users`, which is what files on user shares are normally owned by. Run Sonarr and Radarr with the same ids.
 
-**Restart policy.** Unraid's Autostart toggle usually only starts containers at boot; it does not set a Docker restart policy. Every restart button in the Hydranos web UI stops the process cleanly, ends it with exit code 75 and relies on Docker to start it again. Without `--restart=unless-stopped`, Hydranos stays down after the first such click.
+**Restart policy.** Unraid's Autostart usually only starts containers when the server boots. The restart buttons of the Hydranos web UI need Docker to start the container again, so without `--restart=unless-stopped` Hydranos stays down after the first click.
 
-**Stop timeout.** `--stop-timeout=150` sets the container's own stop timeout, which `docker stop` uses when it is not given an explicit `-t`. The json-file size cap from the compose file can be added the same way (`--log-opt max-size=128m --log-opt max-file=5`) unless your Docker settings already rotate container logs.
+**Stop timeout.** `--stop-timeout=150` gives Hydranos the 150 s it may need to save. To limit the size of Docker's log as in the compose file, add `--log-opt max-size=128m --log-opt max-file=5`, unless your Docker settings already do it.
 
 **Array stop.** When you stop the array or the Docker service, Unraid stops the containers itself and may apply its own timeout rather than the container's 150 s (not tested by the maintainer). After an array stop, check the last lines of the log with `docker logs hydranos 2>&1 | grep "shutdown flush"`: `shutdown flush complete` means nothing was lost. If the line is missing, stop Hydranos by hand first (Docker tab → **Stop**, or `docker stop -t 150 hydranos`), then stop the array. Behind gluetun, stop Hydranos before gluetun; the order does not affect the save itself, which only writes to `/config`.
 
 ### Keep /config off /mnt/user
 
-**Put `/config` on a pool path such as `/mnt/cache/appdata/hydranos`, not on `/mnt/user/...`** (derived from code, not tested on Unraid). `/mnt/user` is Unraid's FUSE layer, and Hydranos treats every FUSE mount like a network filesystem, where SQLite's WAL mode cannot rely on shared-memory locking:
+**Put `/config` on a pool path such as `/mnt/cache/appdata/hydranos`, not on `/mnt/user/...`** (derived from code, not tested on Unraid). `/mnt/user` behaves like a network drive, where Hydranos's databases are slower and less safe:
 
-- a new store created there stays in SQLite's rollback-journal mode instead of WAL, which makes every write slower;
-- a store already in WAL (created on a local disk, then moved) is opened as it is; if SQLite cannot open it there, Hydranos starts in rescue mode;
-- **the per-engine resume state (`<engine>/state.db`) is put in WAL wherever it is, `/mnt/user` included.** Nothing protects it there: this is the main reason to keep `/config` on a pool path.
+- the torrent list (`hydra.db`) is written more slowly;
+- if you move an existing `hydra.db` there, it may not open, and Hydranos starts in rescue mode;
+- **the progress files of the engines (`<engine>/state.db`) have no protection there.** This is the main reason to keep `/config` on a pool path.
 
-An Unraid "exclusive" share (Unraid 6.12 and later) is usually served without the FUSE layer and should behave like a pool path. The `/data` mapping can point at a user share.
+An "exclusive" share (Unraid 6.12 and later) should behave like a pool path. `/data` can be a user share.
 
 ### Unraid behind gluetun
 
@@ -289,7 +293,7 @@ Synology's **Container Manager** can create a **Project** from a compose file: p
 
 ## Behind a VPN container
 
-Two ways in 4.4:
+Two ways:
 
 - **Inside gluetun.** The whole Hydranos container runs in the VPN container's network namespace (`network_mode: "service:gluetun"`), with the ports published on the VPN container instead. With the network mode **Gluetun**, Hydranos reads the forwarded port from gluetun's control server and follows it. Recipe and what it does and does not protect: [[VPN and Egress|VPN-and-Egress]].
 - **Managed WireGuard.** Hydranos brings up one WireGuard tunnel per engine itself, from a provider `.conf`; the container needs `cap_add: NET_ADMIN` (see the commented lines of the compose file above): [[Managed WireGuard|Managed-WireGuard]].
@@ -315,7 +319,7 @@ Coming from 3.x? The image name changed: read [[Upgrading from 3.x|Upgrading-fro
 
 ## The shipped docker-compose.yml
 
-The `docker-compose.yml` at the root of the repository matches the 4.4 code. It uses `:latest`, which a release does not move: pin a tag as above. Its comment "keep this above `HYDRANOS_STOP_TIMEOUT` + 5 s" leaves out the 5 s API drain; the 150 s it sets covers both.
+The `docker-compose.yml` at the root of the repository works too, but it uses `:latest`, which a release does not move: put a version tag instead, as above.
 
 If something does not start, see [[Troubleshooting|Troubleshooting]].
 

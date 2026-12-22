@@ -4,7 +4,11 @@
 
 *Écrit pour Hydranos 4.4, avec les principaux changements jusqu'à la 4.14.*
 
-Hydranos est un client BitTorrent conçu pour garder en seed une très grande bibliothèque. Un seul programme (`hydranos`) fait tourner d'emblée deux moteurs : **race** pour les torrents qui ne font que passer (faire la course sur les nouvelles sorties, puis les laisser partir), et **hoard** pour les torrents que vous gardez (dans le doute, classez vos catégories en Hoard). Vous le pilotez depuis une interface web, une API REST native, une API compatible qBittorrent (Sonarr, Radarr, autobrr et cross-seed continuent donc de fonctionner) et un point d'accès MCP pour les clients IA. Les quatre répondent sur un seul port (8199 par défaut) et acceptent la même clé API. Hydranos peut aussi suivre le flux RSS d'un tracker, mettre en file et limiter les torrents par moteur, et placer chaque moteur derrière son propre tunnel VPN. Le vocabulaire est expliqué dans [[Concepts & glossaire|Concepts-FR]]. Cette page vous oriente vers la bonne page.
+Hydranos est un client BitTorrent conçu pour garder en seed une très grande bibliothèque. Il fait tourner deux moteurs d'emblée : **race**, pour les nouvelles sorties que vous récupérez, avec lesquelles vous faites la course, puis que vous laissez partir, et **hoard**, pour les torrents que vous gardez. Dans le doute, classez vos catégories en Hoard.
+
+Vous l'utilisez depuis une page web. Sonarr, Radarr, autobrr et cross-seed peuvent lui parler comme à un qBittorrent, et il y a une API REST pour les scripts et un point d'accès MCP pour les clients IA. Tous partagent un seul port (8199 par défaut) et une seule clé API. Hydranos peut aussi suivre le flux RSS d'un tracker, mettre en file et limiter les torrents, et placer chaque moteur derrière son propre tunnel VPN.
+
+Les mots nouveaux sont expliqués dans [[Concepts & glossaire|Concepts-FR]].
 
 ## Par où commencer
 

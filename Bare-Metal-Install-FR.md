@@ -5,7 +5,7 @@
 *S'applique à Hydranos 4.4.*
 
 Cette page est pour vous si vous voulez Hydranos sur un serveur Linux ou une seedbox sans Docker, géré par systemd.
-À la fin, vous aurez téléchargé et vérifié la version, l'aurez installée avec le script fourni ou à la main, l'aurez fait tourner sous l'unité systemd fournie, et saurez comment mettre à jour et désinstaller.
+À la fin, vous aurez téléchargé et vérifié la version, vous l'aurez installée avec le script fourni ou à la main, et vous saurez la mettre à jour et la désinstaller.
 
 ## Télécharger et vérifier
 
@@ -38,16 +38,17 @@ Le dossier contient :
 | `hydranos.service` | l'unité systemd |
 | `install.sh` | l'installeur décrit ci-dessous |
 
-Les versions ne livrent plus `hydranos-engine`. `./hydranos --version` (ou `-V`) affiche `hydranos 4.x.y`. La ligne de commande est :
+`./hydranos --version` affiche la version. La ligne de commande est :
 
 ```text
 usage: hydranos [--config <path/to/default.toml>] [--console]
        hydranos --version
-       hydranos reset-password <password> [path/to/default.toml]
-       hydranos hash-password <password>
+       hydranos reset-password [- [path/to/default.toml]]
+       hydranos hash-password [-]
+The two password commands ask for the password, or read it from standard input.
 ```
 
-`--help` l'affiche. Tout autre argument est signalé sur stderr (`hydranos: ignoring unknown argument …; starting anyway (see hydranos --help)`) et le démon démarre. Détails : [[Config : environnement, CLI & signaux|Configuration-Environment-and-CLI-FR]].
+`--help` l'affiche. Une option mal tapée n'arrête pas Hydranos : il affiche `hydranos: ignoring unknown argument …; starting anyway (see hydranos --help)` et démarre. Détails : [[Config : environnement, CLI & signaux|Configuration-Environment-and-CLI-FR]].
 
 ## Installer avec le script fourni
 
@@ -93,15 +94,15 @@ flowchart LR
     BIN -->|"données des torrents"| SP["vos chemins de sauvegarde"]
 ```
 
-Notez la séparation : l'état de reprise des moteurs et le journal vivent **à côté du fichier de configuration** dans `/etc/hydranos`, pas dans `data_dir`. Le store `hydra.db` (le catalogue, y compris chaque `.torrent`) et `bench.db` vivent dans `/var/lib/hydranos`. Sauvegardez les deux dossiers. Pourquoi cette séparation existe : [[Architecture|Architecture-FR]].
+**Sauvegardez les deux dossiers.** `/etc/hydranos` contient les réglages, le journal et la progression de vos torrents ; `/var/lib/hydranos` contient la liste des torrents, avec chaque `.torrent`. Plus de détails sur les fichiers : [[Architecture|Architecture-FR]].
 
 À la fin, le script affiche comment terminer :
 
 - Créez le compte admin dans le navigateur. L'écran de premier démarrage ne répond qu'aux appelants de la même machine ou d'un réseau privé (voir [[Installation & premier démarrage|Installation-and-First-Run-FR]]).
-- Sur un hôte distant, définissez plutôt le mot de passe depuis le shell, en root : `/opt/hydranos/hydranos reset-password '<newpassword>' /etc/hydranos/default.toml`, puis `systemctl restart hydranos`. Le mot de passe doit faire au moins 8 caractères. La commande réécrit le fichier sur place, qui reste donc la propriété de `hydranos` ; le mot de passe reste dans l'historique de votre shell (déduit du code, non testé par le mainteneur).
-- Son indication de mise à jour, `/opt/hydranos/hydranos-update`, est incomplète : lancé depuis un autre dossier, l'outil de mise à jour cherche dans le dossier courant et ne remplace rien. Utilisez la commande complète de *Mise à jour* (`--dir` et `--config`).
+- Sur un hôte distant, définissez plutôt le mot de passe depuis le shell, en root : `/opt/hydranos/hydranos reset-password - /etc/hydranos/default.toml` vous le demande (8 caractères au moins), puis `systemctl restart hydranos` (lu dans le code, non testé par le mainteneur).
+- Son indication de mise à jour ne donne pas `--config`. Sans cette option, l'outil de mise à jour ne suit pas les réglages VPN ou proxy d'Hydranos : utilisez donc la commande complète de *Mise à jour*.
 
-Le `install.sh` à la racine du dépôt (servi par une instance en marche à `/install.sh`) est un **autre script** : il enrôle une nouvelle machine comme nœud, à la version du contrôleur (`HYDRANOS_VERSION_PIN` la remplace). Quand `docker` est dans le PATH, il lance un conteneur, et ne remplace jamais qu'un conteneur qu'il a lui-même créé. Sinon, il télécharge la même archive de version et installe soit en root, dans `/usr/local/bin` avec sa propre unité système, soit, avec `--user` ou sur un compte qui n'est pas root, dans votre home avec une unité `systemd --user` (un compte de seedbox). Voir [[Nœuds & plusieurs machines|Nodes-and-Multiple-Machines-FR]].
+Le `install.sh` à la racine du dépôt est un **autre script** : il fait d'une nouvelle machine un nœud d'un Hydranos que vous avez déjà. Voir [[Nœuds & plusieurs machines|Nodes-and-Multiple-Machines-FR]].
 
 ## Installer à la main
 
@@ -117,8 +118,8 @@ sudo sed -i 's#^data_dir = .*#data_dir = "/var/lib/hydranos"#' /etc/hydranos/def
 
 À savoir :
 
-- **Le fichier de configuration doit être modifiable par l'utilisateur du service.** Au premier démarrage, Hydranos génère la clé API et l'écrit dans `[daemon] api_key` ; les réglages enregistrés depuis l'interface y sont aussi écrits. Si le fichier est en lecture seule, la clé reste vide et tout appel API est refusé.
-- **Pas de fichier de configuration ?** `hydranos --config /some/dir/default.toml` y écrit lui-même le modèle et règle `data_dir` sur `/some/dir/data`. Sans `--config`, il utilise `/config/default.toml`, qui existe rarement sur un hôte Linux : passez toujours `--config`.
+- **L'utilisateur `hydranos` doit pouvoir écrire le fichier de configuration.** Hydranos y enregistre la clé API au premier démarrage, puis les réglages que vous changez dans l'interface web. S'il ne peut pas, il n'y a pas de clé et tout appel API est refusé.
+- **Passez toujours `--config`.** Si le fichier n'existe pas, Hydranos l'y crée, avec un dossier `data` à côté. Sans `--config`, il cherche `/config/default.toml`, qui existe rarement sur un hôte Linux.
 - **Chemins de sauvegarde.** Il n'y a pas de dossier de téléchargement par défaut. Chaque torrent a besoin d'un chemin de sauvegarde, généralement fourni par sa catégorie, et l'utilisateur `hydranos` doit pouvoir y écrire :
   ```sh
   sudo install -d -o hydranos -g hydranos /srv/torrents
@@ -166,19 +167,19 @@ LimitNOFILE=1048576
 WantedBy=multi-user.target
 ```
 
-**`Restart=on-failure` suffit.** Les boutons **Redémarrer maintenant** (*Restart now*) et **Appliquer et redémarrer** (*Apply & restart*) de l'interface, l'enregistrement de **Duplicate data** et la réinitialisation des réglages arrêtent proprement le démon et le font sortir avec le code **75**, que systemd compte comme un échec et redémarre. `systemctl stop hydranos` (sortie 0) l'arrête pour de bon.
+**Redémarrages.** Les boutons de redémarrage de l'interface web arrêtent Hydranos proprement, et `Restart=on-failure` fait que systemd le relance. `systemctl stop hydranos` l'arrête pour de bon.
 
-**`TimeoutStopSec=150`.** Sur SIGTERM, Hydranos vide l'API (5 s au plus ; le flux d'événements de l'interface web et le suivi en direct du journal se ferment d'eux-mêmes, un onglet ouvert ne retient donc plus l'arrêt), annonce aux trackers qu'il s'en va (5 s au plus), puis écrit l'état de reprise de chaque moteur en parallèle, dans la limite de `HYDRANOS_STOP_TIMEOUT` (120 s par défaut ; `120`, `90s`, `2m`, `1m30s`, `1h`). Ce budget écoulé, il s'en va avec ce qui est écrit. Si systemd tue le processus avant, le démarrage suivant revérifie les pièces dont la progression a été perdue (jusqu'à cinq minutes de progression, l'intervalle de la sauvegarde périodique). Le pire cas est 5 + 5 + 120 = 130 s. Pour voir ce que prend réellement votre instance :
+**Durée d'arrêt.** Avant de quitter, Hydranos prévient les trackers et enregistre la progression de chaque torrent. Cela prend 130 s au pire (5 s pour finir les requêtes, 5 s pour les trackers, jusqu'à 120 s pour enregistrer), donc `TimeoutStopSec=150` laisse un peu de marge. Si systemd le tue avant, vous perdez jusqu'à cinq minutes de progression et les torrents concernés sont revérifiés. Pour voir combien de temps prennent vos enregistrements :
 
 ```sh
 journalctl -u hydranos | grep "shutdown flush"
 ```
 
-`shutdown flush complete took_s=…` donne la durée ; `shutdown flush hit HYDRANOS_STOP_TIMEOUT; leaving with what is saved` signifie que le budget est épuisé. Si vous augmentez `HYDRANOS_STOP_TIMEOUT`, augmentez `TimeoutStopSec` avec (gardez-le au moins 10 s au-dessus), dans un drop-in.
+`shutdown flush complete took_s=…` donne la durée. `shutdown flush hit HYDRANOS_STOP_TIMEOUT; leaving with what is saved` signifie que le temps a manqué : augmentez `HYDRANOS_STOP_TIMEOUT` (`120`, `90s`, `2m`, `1m30s`, `1h`), et `TimeoutStopSec` avec, au moins 10 s au-dessus. La section suivante montre comment.
 
-`LimitNOFILE=1048576` : chaque connexion de pair et chaque fichier de données ouvert consomme un descripteur de fichier.
+**Fichiers ouverts.** `LimitNOFILE=1048576` est élevé car chaque pair et chaque fichier ouvert compte.
 
-L'unité ne donne aucune capacité au service : le mode réseau **WireGuard, managed by Hydranos** est refusé sous cette unité (la raison est affichée sur l'onglet **Réseau** (*Network*)) tant que vous n'accordez pas `CAP_NET_ADMIN` dans un drop-in et n'installez pas `ip` et `wg` (`iproute2`, `wireguard-tools`). Voir [[WireGuard géré|Managed-WireGuard-FR]].
+**WireGuard.** Le mode **WireGuard, managed by Hydranos** demande une permission que ce service n'a pas par défaut (`CAP_NET_ADMIN`), et les paquets `iproute2` et `wireguard-tools`. D'ici là, l'onglet **Réseau** (*Network*) indique pourquoi il est refusé. Voir [[WireGuard géré|Managed-WireGuard-FR]].
 
 ### Vos modifications : utilisez un drop-in
 
@@ -199,11 +200,11 @@ sudo systemctl restart hydranos
 
 ### Journaux
 
-`journalctl -u hydranos -f` affiche la sortie du démon. Les mêmes lignes sont aussi ajoutées à `/etc/hydranos/hydranos.log`, qui tourne d'elle-même à 128 Mio en gardant quatre anciens fichiers (`hydranos.log.1` à `.4`). Pour ne garder que le journal systemd, ajoutez `Environment=HYDRANOS_LOG_STDOUT=1` à la section `[Service]` : la seule présence de la variable (n'importe quelle valeur, même `0`) désactive le fichier. Plus de détails : [[Supervision & journaux|Monitoring-and-Logs-FR]].
+`journalctl -u hydranos -f` suit le journal. Hydranos l'écrit aussi dans `/etc/hydranos/hydranos.log`, commence un nouveau fichier à 128 MiB et en garde quatre anciens. Pour ne garder que le journal systemd, ajoutez `Environment=HYDRANOS_LOG_STDOUT=1` à la section `[Service]` ; n'importe quelle valeur désactive le fichier, même `0`. Plus de détails : [[Supervision & journaux|Monitoring-and-Logs-FR]].
 
 ### Épingler un moteur à une interface
 
-`bind_interface` (tout le trafic d'un moteur sur, disons, `wg0` : écoute, uTP, connexions sortantes, annonces, DHT, webseeds) ne fonctionne que sous Linux, et ce qu'il épingle ou non est expliqué sur [[VPN & sortie réseau|VPN-and-Egress-FR]]. Il utilise `SO_BINDTODEVICE` ; sur les noyaux antérieurs à 5.7, un utilisateur non privilégié a besoin de `CAP_NET_RAW` pour cela. Si un moteur refuse d'ouvrir son écoute après que vous avez réglé `bind_interface`, ajoutez `AmbientCapabilities=CAP_NET_RAW` au drop-in (non testé par le mainteneur). Pour laisser plutôt Hydranos monter les tunnels lui-même, voir [[WireGuard géré|Managed-WireGuard-FR]].
+`bind_interface` fait passer tout le trafic d'un moteur par une interface réseau, par exemple un tunnel VPN `wg0`. Son fonctionnement et ce qu'il couvre sont sur [[VPN & sortie réseau|VPN-and-Egress-FR]]. Si le moteur n'écoute plus après ce réglage, votre noyau est peut-être antérieur à 5.7 : ajoutez `AmbientCapabilities=CAP_NET_RAW` au drop-in (non testé par le mainteneur). Hydranos peut aussi monter les tunnels lui-même : voir [[WireGuard géré|Managed-WireGuard-FR]].
 
 ## Premier démarrage
 
@@ -227,9 +228,9 @@ sudo /opt/hydranos/hydranos-update --dir /opt/hydranos --config /etc/hydranos/de
 sudo systemctl restart hydranos
 ```
 
-`--config` permet à ses téléchargements de sortir comme le font les requêtes du démon lui-même (`[daemon] egress`, le kill switch, le mode réseau) ; il affiche alors une ligne `network: …` quand cette route n'est pas la route directe ou que le kill switch est armé. Sans lui, l'outil de mise à jour cherche `default.toml` dans `--dir`, qui n'existe pas dans cette organisation, et utilise la route par défaut. Une configuration qui ne s'analyse pas est refusée. Il prend l'archive `linux-amd64` ou `linux-arm64` de la dernière version GitHub (`--tag v4.14.0` pour une version précise, `--yes` pour sauter la confirmation), refuse d'installer si le `.sha256` manque ou ne correspond pas, et ne remplace que les binaires déjà présents dans `--dir`. Sous Linux, il ne redémarre **rien** : l'ancienne version continue de tourner jusqu'au `systemctl restart`.
+Donnez toujours `--dir` et `--config`. L'outil télécharge la dernière version (`--tag v4.14.0` pour une version précise, `--yes` pour sauter la question), la vérifie, et refuse de l'installer si la vérification échoue. Avec `--config`, il emprunte aussi la même route réseau qu'Hydranos, donc il respecte vos réglages VPN. Il ne redémarre **pas** Hydranos : l'ancienne version continue de tourner jusqu'au `systemctl restart`.
 
-**Avec une nouvelle archive :** téléchargez-la et vérifiez-la comme plus haut, lancez `sudo ./install.sh` depuis le nouveau dossier, puis `sudo systemctl restart hydranos` (le `enable --now` du script ne redémarre pas un service en marche). Le script conserve votre fichier d'unité ; si celle fournie a changé, comparez-la avec `hydranos.service.new`.
+**Avec un nouveau téléchargement :** téléchargez-le et vérifiez-le comme plus haut, lancez `sudo ./install.sh` depuis le nouveau dossier, puis `sudo systemctl restart hydranos`. Le script conserve votre fichier de service et place le nouveau à côté sous le nom `hydranos.service.new` s'ils diffèrent.
 
 Vous venez de la 3.x : les chemins, les noms et l'unité ont changé ; suivez [[Mettre à jour depuis la 3.x|Upgrading-from-3x-FR]]. Sauvegardes et détails de l'arrêt propre : [[Exploiter Hydranos|Operating-Hydranos-FR]].
 

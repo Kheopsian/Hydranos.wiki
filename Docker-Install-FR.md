@@ -4,10 +4,10 @@
 
 *S'applique à Hydranos 4.4.*
 
-Cette page s'adresse à vous si vous faites tourner Hydranos dans un conteneur : `docker run` simple, Docker Compose, Unraid, ou le gestionnaire de conteneurs d'un NAS comme celui de Synology.
-À la fin, vous aurez un conteneur qui conserve son état d'une mise à jour à l'autre, s'arrête proprement quand Docker l'arrête, écrit les fichiers sous votre utilisateur et est prêt pour l'écran de premier démarrage. Les termes employés ici (store, état de reprise, catégorie) sont définis dans [[Concepts & glossaire|Concepts-FR]].
+Cette page s'adresse à toute personne qui fait tourner Hydranos dans un conteneur : `docker run`, Docker Compose, Unraid, ou le gestionnaire de conteneurs d'un NAS comme celui de Synology.
+À la fin, votre conteneur garde ses torrents et ses réglages d'une mise à jour à l'autre, s'arrête proprement, écrit les fichiers sous votre utilisateur, et est prêt pour l'écran de premier démarrage. Les mots employés ici sont expliqués dans [[Concepts & glossaire|Concepts-FR]].
 
-**En bref :** épinglez un tag de version, montez `/config` et un dossier de données, gardez `stop_grace_period: 150s` et `restart: unless-stopped`. Les boutons de redémarrage de l'interface web arrêtent Hydranos de la même façon propre que `docker stop` et comptent sur cette politique de redémarrage pour le relancer (voir *Délai de grâce à l'arrêt* plus bas).
+**En bref :** choisissez un tag de version, montez `/config` et un dossier de données, et gardez `stop_grace_period: 150s` et `restart: unless-stopped`. Le premier laisse à Hydranos le temps d'enregistrer quand il s'arrête ; le second le relance après un clic sur un bouton de redémarrage de l'interface web.
 
 ## Image
 
@@ -19,11 +19,11 @@ Cette page s'adresse à vous si vous faites tourner Hydranos dans un conteneur :
 | Base | `debian:bookworm-slim` |
 | Point d'entrée | `/usr/local/bin/entrypoint.sh`, qui se termine par un `exec` de `hydranos` : le démon est donc le PID 1 et reçoit directement le SIGTERM de Docker |
 
-Les images sont construites quand un tag de version est poussé, ou quand le mainteneur lance le build à la main. L'image contient un seul binaire, `hydranos` ; les versions ne livrent plus de `hydranos-engine`. **Épinglez un tag de version** (`:v4.14.0`) plutôt que `:latest` : c'est alors vous qui décidez quand une mise à jour a lieu, et vous pouvez faire une sauvegarde avant.
+**Utilisez un tag de version** (`:v4.14.0`) plutôt que `:latest` : c'est alors vous qui décidez quand mettre à jour, et vous pouvez faire une sauvegarde avant.
 
 L'ancien nom d'image `ghcr.io/kheopsian/hydra` est déprécié : ne l'utilisez pas, tirez `ghcr.io/kheopsian/hydranos`.
 
-L'image ne déclare aucun `VOLUME` ni `HEALTHCHECK`. Si vous oubliez de monter `/config`, tout ce que sait Hydranos vit dans la couche du conteneur et disparaît la prochaine fois que le conteneur est recréé.
+**N'oubliez pas de monter `/config`.** Sans cela, vos réglages, votre liste de torrents et votre compte disparaissent la prochaine fois que le conteneur est recréé. L'image n'a pas non plus de contrôle de santé intégré ; en voici un plus bas.
 
 ```mermaid
 flowchart LR
@@ -52,7 +52,7 @@ flowchart LR
 
 ## Fichier Compose
 
-Voici le fichier compose de référence pour Hydranos 4.4. Il suit le `docker-compose.yml` fourni dans le dépôt ; les différences qui comptent sont un tag épinglé au lieu de `:latest` (voir *Image* plus haut) et `PUID`/`PGID` définis plutôt que commentés.
+Partez de ce fichier. Il suit le `docker-compose.yml` du dépôt, avec un tag de version fixe au lieu de `:latest` et `PUID`/`PGID` renseignés.
 
 ```yaml
 services:
@@ -114,7 +114,7 @@ docker compose up -d
 docker compose logs -f hydranos
 ```
 
-Créez les deux dossiers avant le premier `up` : un dossier de bind mount qui n'existe pas est créé par Docker, appartient à root, et un conteneur qui tourne avec `PUID`/`PGID` ne peut alors pas écrire dans `/data`.
+Créez les deux dossiers avant le premier démarrage. Sinon, Docker les crée en tant que root, et Hydranos, qui tourne sous votre utilisateur, ne peut pas écrire dans `/data`.
 
 Le même conteneur avec `docker run` :
 
@@ -135,29 +135,31 @@ Pour le mode WireGuard géré, ajoutez `--cap-add NET_ADMIN --sysctl net.ipv6.co
 
 ### Ports
 
-Publiez le port de chaque moteur en TCP **et** en UDP : uTP utilise l'UDP sur le même numéro. Gardez le port hôte égal au port du conteneur : un moteur annonce son propre port d'écoute aux trackers, donc `26171:16171` annoncerait un port que personne ne peut joindre. La liste complète des ports (moteurs supplémentaires compris) se trouve sur [[Installation & premier démarrage|Installation-and-First-Run-FR]].
+Publiez le port de chaque moteur en TCP **et** en UDP, et gardez le même numéro des deux côtés : Hydranos donne son propre port aux trackers, donc avec `26171:16171` personne ne pourrait le joindre. La liste complète des ports (moteurs supplémentaires compris) est sur [[Installation & premier démarrage|Installation-and-First-Run-FR]].
 
 Si vous changez `api_port` dans `default.toml`, changez aussi le mappage. Le mode de secours (store impossible à ouvrir) répond sur les mêmes `api_host`/`api_port` que le mode normal.
 
-Avec le réseau bridge par défaut, la redirection de port automatique (NAT-PMP/UPnP, active par défaut) a peu de chances d'atteindre votre routeur. Si le journal répète `no automatic port forward; if you are not reachable, forward <port> (TCP and UDP) by hand`, redirigez vous-même 16171 et 16172 (TCP et UDP) sur le routeur. Détails : [[Réseau : ports & redirection|Networking-Modes-FR]].
+Dans le réseau par défaut de Docker, Hydranos peut rarement ouvrir lui-même les ports de votre routeur. Si le journal répète `no automatic port forward; if you are not reachable, forward <port> (TCP and UDP) by hand`, redirigez vous-même 16171 et 16172 (TCP et UDP) sur le routeur. Détails : [[Réseau : ports & redirection|Networking-Modes-FR]].
 
 ### Délai de grâce à l'arrêt : pourquoi 150 s
 
-Sur SIGTERM, Hydranos s'arrête en trois étapes bornées, puis se termine :
+Quand vous arrêtez Hydranos, il fait trois choses avant de quitter :
 
-1. **Vidange de l'API**, 5 s au plus. Le flux d'événements de l'interface web et le suivi en direct du journal se ferment d'eux-mêmes quand l'arrêt commence, donc un onglet ouvert ne retient plus la vidange ; ce qui est encore ouvert au bout de 5 s est abandonné (`connections still open 5 s into the drain …; flushing without them`).
-2. **Départs**, 5 s au plus : chaque moteur prévient ses trackers qu'il s'en va (`stopped`).
-3. **Écriture de l'état de reprise**, un thread par moteur en parallèle, bornée par `HYDRANOS_STOP_TIMEOUT` (120 s par défaut ; `120`, `90s`, `2m`, `1m30s` et `1h` sont acceptés). Elle journalise `shutdown flush complete` (avec `took_s`), ou `shutdown flush hit HYDRANOS_STOP_TIMEOUT; leaving with what is saved` quand le budget s'épuise d'abord.
+1. il termine les requêtes en cours (5 s au plus) ;
+2. il prévient les trackers qu'il s'en va (5 s au plus) ;
+3. il enregistre la progression de chaque torrent, pendant `HYDRANOS_STOP_TIMEOUT` au plus (120 s par défaut ; `120`, `90s`, `2m`, `1m30s` et `1h` sont acceptés). Le journal indique ensuite `shutdown flush complete`, avec la durée (`took_s`), ou `shutdown flush hit HYDRANOS_STOP_TIMEOUT; leaving with what is saved` si le temps a manqué.
 
-Par défaut, Docker envoie SIGKILL au bout de **10 s**. Si le kill tombe pendant l'écriture, le démarrage suivant repart de la dernière sauvegarde périodique de l'état de reprise (toutes les 300 s) : la progression et les compteurs depuis ce moment sont perdus, et ce qui était en cours est revérifié. Le pire cas est 5 + 5 + 120 = 130 s, donc 150 s laisse de la marge. Si vous relevez `HYDRANOS_STOP_TIMEOUT` pour une grosse bibliothèque, relevez `stop_grace_period` avec (gardez-le au moins 10 s au-dessus) ; lisez la valeur `took_s` après un arrêt pour voir combien de temps l'écriture prend réellement. Plus de détails sur [[Exploiter Hydranos|Operating-Hydranos-FR]].
+Cela fait 130 s au pire, donc 150 s laisse un peu de marge. La valeur par défaut de Docker est de **10 s**, après quoi il tue le conteneur. Hydranos repart alors de sa dernière sauvegarde régulière, vieille de cinq minutes au plus, et revérifie ce qui était en cours.
 
-Compose recopie `stop_grace_period` dans le délai d'arrêt propre au conteneur, donc un simple `docker stop hydranos` l'utilise aussi. Un `docker stop -t 10` tapé à la main le remplace.
+Avec une grosse bibliothèque, regardez `took_s` après un arrêt. Si vous relevez `HYDRANOS_STOP_TIMEOUT`, relevez aussi `stop_grace_period` et gardez-le au moins 10 s au-dessus. Plus de détails sur [[Exploiter Hydranos|Operating-Hydranos-FR]].
 
-Un redémarrage depuis l'interface web (par exemple **Redémarrer maintenant** (*Restart now*) après une modification de moteur) passe par les mêmes trois étapes, puis se termine avec le code **75** au lieu de 0 ; `restart: unless-stopped` relance le conteneur. Sans politique de redémarrage, le conteneur reste arrêté. Voir [[Exploiter Hydranos|Operating-Hydranos-FR]].
+Un simple `docker stop hydranos` utilise aussi les 150 s. Pas `docker stop -t 10` : c'est le nombre que vous tapez qui l'emporte.
+
+Les boutons de redémarrage de l'interface web (par exemple **Redémarrer maintenant** (*Restart now*) après une modification de moteur) arrêtent Hydranos de la même façon, puis comptent sur `restart: unless-stopped` pour le relancer. Sans politique de redémarrage, le conteneur reste arrêté. Voir [[Exploiter Hydranos|Operating-Hydranos-FR]].
 
 ### Optionnel : un health check
 
-L'image n'en a pas. Vous pouvez en ajouter un ; `/health` ne demande pas de clé API. L'image n'a ni `curl` ni `wget`, la sonde utilise donc `bash`. Faites correspondre le mot d'état entier : un simple `grep -q healthy` correspond aussi à `"unhealthy"`, et laisserait donc passer un démon qui répond 503.
+Vous pouvez ajouter celui-ci. Il ne demande pas de clé API, et utilise `bash` car l'image n'a ni `curl` ni `wget`. Si vous écrivez le vôtre, ne cherchez pas `healthy` seul : il correspond aussi à `unhealthy`.
 
 ```yaml
     healthcheck:
@@ -171,7 +173,9 @@ L'image n'en a pas. Vous pouvez en ajouter un ; `/health` ne demande pas de clé
       retries: 3
 ```
 
-Le port 8199 s'ouvre dans la première seconde, avant le chargement des torrents : pendant ce chargement, `/health` répond `starting` (HTTP 200), donc aucun long `start_period` n'est nécessaire. La sonde passe sur `starting`, `healthy` et `degraded`, et échoue sur `unhealthy` (HTTP 503 : le store ne répond pas, ou aucun moteur n'écoute les pairs), sur le mode de secours (`ok` tout court) et quand rien ne répond. Retirez `degraded` du motif pour signaler aussi un moteur sans écoute, bloqué par le kill switch ou retenu par `start_paused`. Les états sont expliqués sur [[Supervision & journaux|Monitoring-and-Logs-FR]]. Docker marque le conteneur unhealthy ; il ne le redémarre pas.
+Le contrôle réussit pendant le chargement (`starting`), quand tout va bien (`healthy`) et quand un moteur a un problème (`degraded`). Il échoue quand la base de données ne répond pas, quand aucun moteur ne peut recevoir de pairs, en mode de secours, et quand rien ne répond. Retirez `degraded` du motif si vous voulez aussi être averti pour un seul moteur. Docker marque seulement le conteneur unhealthy ; il ne le redémarre pas. Les états sont expliqués sur [[Supervision & journaux|Monitoring-and-Logs-FR]].
+
+Ce contrôle parle HTTP simple : si vous activez le HTTPS d'Hydranos, il échoue : retirez-le, ou écrivez-en un qui utilise `https://`.
 
 ## Volumes
 
@@ -182,7 +186,7 @@ Le port 8199 s'ouvre dans la première seconde, avant le chargement des torrents
 
 Ce que sont le store et l'état de reprise, et en quoi ils diffèrent : [[Architecture|Architecture-FR]].
 
-Au premier démarrage, l'entrypoint copie la configuration par défaut de l'image vers `/config/default.toml` et y règle `data_dir = "/config"` : dans Docker, le dossier de configuration et le dossier de données (`data_dir`, pas le montage `/data`) sont donc le même dossier. C'est l'ensemble de `/config` que vous sauvegardez (conteneur arrêté d'abord) : [[Exploiter Hydranos|Operating-Hydranos-FR]].
+Au premier démarrage, Hydranos place ses réglages et sa base de données dans `/config`. C'est tout ce dossier que vous sauvegardez, conteneur arrêté : [[Exploiter Hydranos|Operating-Hydranos-FR]]. Le réglage `data_dir` pointe aussi vers `/config` ; il n'a rien à voir avec le montage `/data`.
 
 **Il n'y a pas de chemin de sauvegarde par défaut.** Rien dans Hydranos n'écrit de lui-même dans `/data` : un torrent est refusé s'il n'a pas de chemin de sauvegarde ou une catégorie qui en a un. Créez des catégories dont les chemins de sauvegarde sont des **chemins du conteneur** situés dans un volume monté, par exemple `/data/race` et `/data/library`. Un chemin de sauvegarde hors de tout montage écrit dans la couche du conteneur et disparaît quand celui-ci est recréé. Voir [[Catégories & routage|Categories-and-Routing-FR]].
 
@@ -190,7 +194,7 @@ Si Sonarr, Radarr ou un autre outil lit les mêmes fichiers, montez le même dos
 
 ### Un seul montage parent, pour les hardlinks
 
-Les hardlinks et les déplacements instantanés ne fonctionnent qu'à l'intérieur d'**un seul** montage. Linux refuse `link()` et `rename()` entre deux bind mounts avec `EXDEV`, même quand les deux sont sur le même disque. Cela touche les liens et déplacements de **Duplicate data** d'Hydranos, ainsi que les imports par hardlink de Sonarr/Radarr.
+Les hardlinks et les déplacements instantanés ne fonctionnent qu'à l'intérieur d'**un seul** montage. Linux les refuse entre deux montages, même quand les deux sont sur le même disque. Cela compte pour l'option **Duplicate data** et les déplacements d'Hydranos, et pour les hardlinks que Sonarr et Radarr créent à l'import.
 
 Montez donc un seul dossier parent qui contient à la fois les téléchargements et les médias, au même chemin dans chaque conteneur :
 
@@ -205,17 +209,17 @@ Faites ensuite pointer les catégories Hydranos en dessous (par exemple `/data/t
 
 Par défaut, le conteneur tourne en **root**, et tout ce qu'écrit Hydranos appartient à root.
 
-Réglez `PUID` et/ou `PGID` pour tourner sous votre propre utilisateur. L'entrypoint relève d'abord la limite de fichiers ouverts (dans tous les conteneurs, avant tout abandon de privilèges, pour que la limite soit héritée). Ensuite, quand l'une des deux est définie et que le conteneur démarre en root, il :
+Réglez `PUID` et `PGID` pour tourner sous votre propre utilisateur. À chaque démarrage, le conteneur :
 
-1. réaffecte le compte `hydranos` de l'image à cet uid/gid (une valeur manquante vaut `1000` par défaut), ou réutilise un compte ou un groupe qui a déjà cet id ;
-2. lance `chown -R` sur `/config` (petit : configuration, store, état de reprise). Réglez `HYDRANOS_SKIP_CHOWN=1` pour sauter cette étape si les permissions sont déjà bonnes ;
-3. démarre `hydranos` sous cet uid:gid.
+1. utilise cet utilisateur et ce groupe pour Hydranos (si vous n'en réglez qu'un, l'autre vaut `1000`) ;
+2. leur donne la propriété de `/config`. Réglez `HYDRANOS_SKIP_CHOWN=1` pour sauter cette étape si les permissions sont déjà bonnes ;
+3. démarre Hydranos.
 
-`/data` n'est **jamais** chowné (il peut contenir des millions de fichiers). Assurez-vous que l'uid/gid peut écrire dans les dossiers vers lesquels pointent vos chemins de sauvegarde.
+Il ne change **jamais** le propriétaire de `/data`, qui peut contenir des millions de fichiers. Assurez-vous que votre utilisateur peut écrire dans les dossiers vers lesquels pointent vos chemins de sauvegarde.
 
-Si vous démarrez le conteneur avec le `--user` de Docker, l'entrypoint n'est pas root : il ignore `PUID`/`PGID` (en affichant `already running as uid <N>, ignoring PUID/PGID` quand ils sont définis) et ne peut pas corriger pour vous le propriétaire de `/config`. L'entrypoint essaie quand même de régler la limite de fichiers ouverts à 1000000, puis 200000 ; si la limite dure n'autorise ni l'une ni l'autre, la limite reste inchangée.
+Si vous utilisez plutôt le `--user` de Docker, `PUID` et `PGID` sont ignorés (le journal indique `already running as uid <N>, ignoring PUID/PGID`) et vous devez régler vous-même le propriétaire de `/config`.
 
-**Modes des fichiers.** Hydranos ne règle aucun umask et l'image n'a pas de variable `UMASK` : il hérite donc de l'umask du conteneur (celui de Docker par défaut est `022`) : les nouveaux dossiers sont en `755` et les nouveaux fichiers en `644`, modifiables par leur seul propriétaire. Si Sonarr ou Radarr doivent renommer ou supprimer des fichiers créés par Hydranos, faites-les tourner avec les mêmes `PUID`/`PGID` qu'Hydranos.
+**Permissions des fichiers.** Les nouveaux fichiers ne peuvent normalement être modifiés que par l'utilisateur sous lequel tourne Hydranos (dossiers en `755`, fichiers en `644`). Si Sonarr ou Radarr doivent les renommer ou les supprimer, faites-les tourner avec les mêmes `PUID`/`PGID`. L'image n'a pas de réglage `UMASK`.
 
 **Trouver vos ids.** Sur un hôte Linux, `id -u` et `id -g` (via SSH sur un NAS). Sur Unraid, utilisez `99`/`100` (voir plus bas). Sur Synology, le premier utilisateur créé a généralement l'uid `1026` et le groupe `users` est `100`, pas `1000` ; vérifiez avec `id` via SSH si vous le pouvez.
 
@@ -257,21 +261,21 @@ Le dépôt ne fournit aucun template Unraid. Ajoutez le conteneur à la main : o
 
 `99:100` correspond au `nobody:users` habituel d'Unraid, propriétaire normal des fichiers sur les partages utilisateur. Faites tourner Sonarr et Radarr avec les mêmes ids.
 
-**Politique de redémarrage.** Le bouton Autostart d'Unraid ne fait généralement que démarrer les conteneurs au boot ; il ne définit pas de politique de redémarrage Docker. Chaque bouton de redémarrage de l'interface web d'Hydranos arrête proprement le processus, le termine avec le code de sortie 75 et compte sur Docker pour le relancer. Sans `--restart=unless-stopped`, Hydranos reste arrêté après le premier clic de ce genre.
+**Politique de redémarrage.** L'Autostart d'Unraid ne fait généralement que démarrer les conteneurs au démarrage du serveur. Les boutons de redémarrage de l'interface web d'Hydranos ont besoin que Docker relance le conteneur : sans `--restart=unless-stopped`, Hydranos reste arrêté après le premier clic.
 
-**Délai d'arrêt.** `--stop-timeout=150` règle le délai d'arrêt propre au conteneur, que `docker stop` utilise quand on ne lui donne pas de `-t` explicite. Le plafond de taille json-file du fichier compose peut s'ajouter de la même façon (`--log-opt max-size=128m --log-opt max-file=5`), sauf si vos réglages Docker font déjà tourner les journaux des conteneurs.
+**Délai d'arrêt.** `--stop-timeout=150` donne à Hydranos les 150 s dont il peut avoir besoin pour enregistrer. Pour limiter la taille du journal Docker comme dans le fichier compose, ajoutez `--log-opt max-size=128m --log-opt max-file=5`, sauf si vos réglages Docker le font déjà.
 
 **Arrêt de l'array.** Quand vous arrêtez l'array ou le service Docker, Unraid arrête lui-même les conteneurs et peut appliquer son propre délai plutôt que les 150 s du conteneur (non testé par le mainteneur). Après un arrêt de l'array, vérifiez les dernières lignes du journal avec `docker logs hydranos 2>&1 | grep "shutdown flush"` : `shutdown flush complete` signifie que rien n'a été perdu. Si la ligne manque, arrêtez d'abord Hydranos à la main (onglet Docker → **Stop**, ou `docker stop -t 150 hydranos`), puis arrêtez l'array. Derrière gluetun, arrêtez Hydranos avant gluetun ; l'ordre n'affecte pas la sauvegarde elle-même, qui n'écrit que dans `/config`.
 
 ### Gardez /config hors de /mnt/user
 
-**Placez `/config` sur un chemin de pool comme `/mnt/cache/appdata/hydranos`, pas sur `/mnt/user/...`** (déduit du code, non testé sur Unraid). `/mnt/user` est la couche FUSE d'Unraid, et Hydranos traite tout montage FUSE comme un système de fichiers réseau, où le mode WAL de SQLite ne peut pas compter sur le verrouillage par mémoire partagée :
+**Placez `/config` sur un chemin de pool comme `/mnt/cache/appdata/hydranos`, pas sur `/mnt/user/...`** (déduit du code, non testé sur Unraid). `/mnt/user` se comporte comme un lecteur réseau, où les bases de données d'Hydranos sont plus lentes et moins en sécurité :
 
-- un nouveau store créé là reste en mode rollback-journal de SQLite au lieu de WAL, ce qui ralentit chaque écriture ;
-- un store déjà en WAL (créé sur un disque local, puis déplacé) est ouvert tel quel ; si SQLite ne peut pas l'ouvrir là, Hydranos démarre en mode de secours ;
-- **l'état de reprise de chaque moteur (`<engine>/state.db`) est mis en WAL où qu'il soit, `/mnt/user` compris.** Rien ne le protège à cet endroit : c'est la raison principale de garder `/config` sur un chemin de pool.
+- la liste des torrents (`hydra.db`) est écrite plus lentement ;
+- si vous y déplacez un `hydra.db` existant, il peut ne pas s'ouvrir, et Hydranos démarre en mode de secours ;
+- **les fichiers de progression des moteurs (`<engine>/state.db`) n'y ont aucune protection.** C'est la raison principale de garder `/config` sur un chemin de pool.
 
-Un partage « exclusive » d'Unraid (Unraid 6.12 et suivants) est généralement servi sans la couche FUSE et devrait se comporter comme un chemin de pool. Le mappage `/data` peut, lui, pointer vers un partage utilisateur.
+Un partage « exclusive » (Unraid 6.12 et suivants) devrait se comporter comme un chemin de pool. `/data` peut être un partage utilisateur.
 
 ### Unraid derrière gluetun
 
@@ -289,7 +293,7 @@ Le **Container Manager** de Synology peut créer un **Project** à partir d'un f
 
 ## Derrière un conteneur VPN
 
-Deux voies en 4.4 :
+Deux possibilités :
 
 - **Dans gluetun.** Tout le conteneur Hydranos tourne dans l'espace de noms réseau du conteneur VPN (`network_mode: "service:gluetun"`), les ports étant publiés sur le conteneur VPN à la place. Avec le mode réseau **Gluetun**, Hydranos lit le port redirigé sur le serveur de contrôle de gluetun et le suit. La recette, et ce qu'elle protège ou non : [[VPN & sortie réseau|VPN-and-Egress-FR]].
 - **WireGuard géré.** Hydranos monte lui-même un tunnel WireGuard par moteur, à partir d'un `.conf` de fournisseur ; le conteneur a besoin de `cap_add: NET_ADMIN` (voir les lignes commentées du fichier compose plus haut) : [[WireGuard géré|Managed-WireGuard-FR]].
@@ -315,7 +319,7 @@ Vous venez de la 3.x ? Le nom de l'image a changé : lisez d'abord [[Mettre à j
 
 ## Le docker-compose.yml fourni
 
-Le `docker-compose.yml` à la racine du dépôt correspond au code 4.4. Il utilise `:latest`, qu'une version publiée ne déplace pas : épinglez un tag comme plus haut. Son commentaire « gardez ceci au-dessus de `HYDRANOS_STOP_TIMEOUT` + 5 s » oublie les 5 s de vidange de l'API ; les 150 s qu'il règle couvrent les deux.
+Le `docker-compose.yml` à la racine du dépôt fonctionne aussi, mais il utilise `:latest`, qu'une nouvelle version ne déplace pas : mettez plutôt un tag de version, comme plus haut.
 
 Si quelque chose ne démarre pas, voir [[Dépannage|Troubleshooting-FR]].
 

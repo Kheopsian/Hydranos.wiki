@@ -4,7 +4,7 @@
 
 *Applies to Hydranos 4.4.*
 
-This page is a weekend runbook for replacing qBittorrent with Hydranos without breaking Sonarr, Radarr, autobrr or cross-seed. You install Hydranos next to qBittorrent, import the library, hand over seeding, repoint your tools, check, and keep a way back. At the end you know what carries over, what does not, and how to roll back. Terms: [[Concepts and Glossary|Concepts]].
+This page helps you replace qBittorrent with Hydranos over a weekend, without breaking Sonarr, Radarr, autobrr or cross-seed. You install Hydranos next to qBittorrent, import your library, move the seeding over, point your tools at Hydranos and check that all is well. qBittorrent stays intact, so you can go back. The words used here are explained in [[Concepts and Glossary|Concepts]].
 
 ```mermaid
 flowchart TD
@@ -29,7 +29,7 @@ flowchart TD
 
 ## Before you start
 
-Hydranos speaks the qBittorrent WebUI API (the *qBittorrent shim*, `/api/v2/*` on port 8199), so Sonarr, Radarr, autobrr and cross-seed keep their "qBittorrent" download client type. The shim covers what these tools need to add, list, stop, start, recategorise and delete torrents. It is not a full qBittorrent.
+Sonarr, Radarr, autobrr and cross-seed can talk to Hydranos as if it were qBittorrent (the wiki calls this the *qBittorrent shim*), so you keep their "qBittorrent" download client type. It covers what these tools need: add, list, stop, start, change category and delete. It does not do everything qBittorrent does.
 
 Your qBittorrent settings, one by one. Engine-level keys are set under **Config** › **Advanced settings (default.toml)** › **Session Hoard** (or **Session Race**), apply live, and are explained on [[Queue, Share and Speed Limits|Queue-Share-and-Speed-Limits]].
 
@@ -51,9 +51,9 @@ Your qBittorrent settings, one by one. Engine-level keys are set under **Config*
 | Watched folders, magnets | ✓ | [Adding Torrents and Existing Data](Adding-Torrents-and-Existing-Data) |
 | Ratio and uploaded reported to Sonarr/Radarr/autobrr/cross-seed | The real lifetime figures, continued from qBittorrent's totals. | [qBittorrent Shim and Automation](qBittorrent-Shim-and-Automation) |
 
-Absent in 4.4: search, selective download (file priority 0), alternative speed limits, multiple users. A client calling a missing endpoint gets a 404; the calls Hydranos has but cannot honour (priority 0, queue positions, `rename`) answer 409 with the reason.
+Hydranos has no search, no selective download, no alternative speed limits and no multiple users. A tool that calls one of these gets an error (404, or 409 with the reason).
 
-**Example: five downloads at a time, and a release stalled at 99 % does not hold a slot.** Imported torrents and Sonarr's grabs land in hoard (Step 2), so set it in **Session Hoard** (`active_downloads` and the three figures are number fields, `dont_count_slow_torrents` a toggle), then **Save settings**: it applies at the next queue pass. Or in the file, but a hand edit is only read at the next start (or the next save from the UI):
+**Example: five downloads at a time, and a release stuck at 99 % does not hold up the others.** Imported torrents and Sonarr's grabs go to hoard (Step 2), so change these in **Session Hoard** and click **Save settings**: it applies within about 30 seconds. If you edit the file by hand instead, restart Hydranos:
 
 ```toml
 [hoard]
@@ -63,9 +63,11 @@ slow_torrent_dl_rate_threshold = 2 # KiB/s
 slow_torrent_inactive_timer = 60   # seconds
 ```
 
-A slow download keeps running; it only stops holding a slot, so more than five can run at once. A torrent you stopped yourself never counts. A client can also set the ceiling with `app/setPreferences` `max_active_downloads`, which writes it into every local engine, race included. More: [[Example: keep 5 downloads running|Queue-Share-and-Speed-Limits#example-keep-5-downloads-running]].
+A slow download keeps running but no longer counts, so more than five can run at once. Torrents you stopped yourself never count. More: [[Example: keep 5 downloads running|Queue-Share-and-Speed-Limits#example-keep-5-downloads-running]].
 
-What the import carries over, per torrent: the `.torrent` file (exported from qBittorrent), the category name, the tags, the save path (after path mapping), the stopped state, completion (complete torrents whose data is found skip the hash check), and the lifetime uploaded/downloaded totals, so the ratio Hydranos shows in its own lists continues. It does **not** carry seeding time, the date added, speed or share limits, file priorities, sequential download, RSS feeds and rules, or any qBittorrent setting: set those again with the table above. Because seeding time starts from zero, a seeding-time limit and the tracker's **Minimum seed** are counted from the import for the whole library.
+**What the import brings over**, for each torrent: the `.torrent` file, the category, the tags, the save path, whether it was stopped, whether it was complete, and the total uploaded and downloaded, so your ratio in Hydranos continues.
+
+**What it leaves behind**: seeding time, the date added, speed and share limits, file priorities, sequential download, RSS feeds and rules, and qBittorrent's own settings. Set those again with the table above. Seeding time restarts from zero, so a seeding-time limit and the tracker's **Minimum seed** count from the day of the import.
 
 ## Step 1 — Install Hydranos next to qBittorrent
 
@@ -73,7 +75,7 @@ Install with the page for your platform: [[Docker|Docker-Install]], [[Linux (bar
 
 **Ports.** Hydranos uses 8199 (web UI and APIs, TCP), 16171 (race) and 16172 (hoard), each TCP and UDP. Check that qBittorrent's WebUI port and listen port are different from these on the same host.
 
-**Paths.** This is the step that decides whether your library seeds at once or re-downloads. Hydranos must see the data at a real path, and Sonarr/Radarr must be able to reach the paths Hydranos reports (`content_path` = save path + torrent name). The simplest setup: mount the same host folder at the **same container path** qBittorrent used. If qBittorrent saw `/downloads`, give Hydranos `/downloads` too (fragment; the full compose file is on [[Docker|Docker-Install]]):
+**Paths.** This decides whether your library seeds at once or downloads again. Hydranos must find your files, and Sonarr and Radarr must find the paths Hydranos gives them. The simplest way is to mount the same folder at the **same container path** as in qBittorrent. If qBittorrent saw `/downloads`, give Hydranos `/downloads` too (this is only part of the file; the full compose file is on [[Docker|Docker-Install]]):
 
 ```yaml
 services:
@@ -115,14 +117,14 @@ The import creates any missing category as `hoard` with the first save path it s
 
 Then open **Config** › **Advanced settings (default.toml)** › **Import** › **Import…** (section **Import from another client**), and pick **qBittorrent**.
 
-1. **Import from qBittorrent**: enter the WebUI URL as Hydranos reaches it, the qBittorrent username and password, then **Preview**. A bare `host:port` gets `http://` added. Both qBittorrent 4.x and 5.x logins are understood. Only the URL is required (the username field starts at `admin`): Hydranos sends the username and password as typed, empty ones included, and stops only if qBittorrent answers `Fails.` or an error status (`qBittorrent refused the login: …`). Which URL:
+1. **Import from qBittorrent**: enter the address of qBittorrent's web UI as Hydranos reaches it, its username and password, then **Preview**. qBittorrent 4.x and 5.x both work. Leave the username and password empty if yours has none. Which address:
    - `http://qbittorrent:8080` only if both containers are on the same user-defined Docker network (a compose file puts its services on one).
    - Not sure? Use the host's LAN address and qBittorrent's published WebUI port, e.g. `http://192.0.2.10:8080`.
    - Hydranos inside a gluetun container: gluetun's firewall blocks the LAN by default. In gluetun the setting is usually called `FIREWALL_OUTBOUND_SUBNETS`: add your LAN range (e.g. `192.0.2.0/24`). If qBittorrent also runs inside the same gluetun container, use `http://localhost:8080`. Not tested by the maintainer; see [[VPN and Egress|VPN-and-Egress]].
-2. **Import preview** shows the totals (complete, partial, carried upload), the categories it will create ("all imported as hoard"), and the path mapping: qBittorrent's folders on the left, what Hydranos should use on the right. There is one row per top-level save folder: a folder inside another listed folder is covered by it, and above 40 folders the list is folded onto parent folders. The preview also looks for the data of a sample of up to 64 torrents, at qBittorrent's paths unchanged. If it says no data was found, fix the right-hand paths and click **Re-check paths**: it checks that each right-hand folder exists for Hydranos (✓ or ✗), not each torrent's data.
+2. **Import preview** shows how many torrents are complete or partial, the categories it will create ("all imported as hoard"), and the path mapping: qBittorrent's folders on the left, what Hydranos should use on the right. Subfolders follow their parent folder. The preview looks for the data of up to 64 torrents. If it says no data was found, fix the right-hand paths and click **Re-check paths** until each row shows ✓. A ✓ means the folder exists, not that every torrent's data is in it.
 3. Leave **Import everything stopped, no announce until you start them** ticked (the default). Nothing announces until Step 4.
-4. Click **Import {n} torrents**. The progress line reads `{done}/{total} · {complete} complete, data found · {check} to check or download · {failed} failed`, then `· {n} skipped` and `· {n} added stopped` when there are any. The first two counts say what the data was, not whether it announces: with the box above ticked, every torrent added also counts as `added stopped`, and the end note says `{n} torrents were added stopped, as chosen: nothing announces until you start them from the list.` "Data found" means the content path exists after mapping; sizes and hashes are not checked.
-5. When it reads **Import complete**, the torrents that failed are listed (name and error; past 200, `…and {n} more, in the log.`), and a **Retry the {n} failed** button runs only those again, without asking for the password: it is kept in memory until the next import or a restart, never written. Then click **Close & reload**. **Back** on the preview also keeps the password.
+4. Click **Import {n} torrents** and follow the progress line. "Complete, data found" means the files are there; Hydranos has not checked their contents. "To check or download" means some data is missing or incomplete, so Hydranos checks it and downloads the rest later. "Skipped" torrents were already in Hydranos. "Added stopped" is normal with the box above ticked: nothing announces until you start them.
+5. When it reads **Import complete**, any torrent that failed is listed with the reason (the first 200; the rest are in the log). **Retry the {n} failed** tries only those again, without asking for the password (it is kept in memory, never written to disk). Then click **Close & reload**.
 
 **Path mapping, a filled-in example.** One host folder, `/srv/media/downloads`, mounted at a different path in each container:
 
@@ -174,25 +176,25 @@ sequenceDiagram
 
 What the import does, exactly:
 
-- **qBittorrent is not modified.** Hydranos only logs in, lists `/api/v2/torrents/info` and downloads each `.torrent` through `/api/v2/torrents/export`. Nothing is stopped, removed or changed on the qBittorrent side.
+- **qBittorrent is not modified.** Hydranos only reads the list and downloads each `.torrent` file.
 - Every imported torrent goes to the **hoard** engine, whatever the mode of its category.
-- A torrent is added in seed mode (no hash check) only if it is complete in qBittorrent **and** its content path exists after mapping. Only existence is checked, not sizes. Anything else is hash-checked against what is on disk, even while stopped, and resumes from there.
+- A torrent that is complete in qBittorrent and whose files are found starts without a check. Hydranos only looks whether the files exist, not at their size. Every other torrent is checked against the disk, even while stopped, and carries on from there.
 - A torrent stopped in qBittorrent stays stopped, even if you untick the "Import everything stopped" box.
 - Import does not fire "when a torrent is added" workflows.
-- Re-running is safe: a torrent already in any engine is counted `skipped` and left as it is (tags, category and state are not updated).
-- **A busy qBittorrent does not cost you torrents.** Each `.torrent` export is tried up to 4 times (wait 1 s, then doubled) after a dropped connection, a 429 or a 5xx; after a 401 or 403 Hydranos logs in again first, so a session that expires during a long import is renewed. A 404, or a 409 (`no metadata yet in qBittorrent`: a magnet that never fetched its metadata there), is not retried.
-- If every torrent counts as `failed`, read the list at the end or the log line `import: torrent not added`; an `export … http 404` means this qBittorrent does not offer the export endpoint, and `(gave up after 4 attempts)` means it kept failing. Fix the cause, then **Retry the {n} failed** (or `POST /api/import/retry`, which also works after a Transmission import).
-- **The import is remembered.** An import that added at least one torrent records where the library came from: the Overview shows `same counter · carried over from qBittorrent`, and the **Import an existing library** window no longer opens at sign-in.
+- Running the import again is safe: torrents already in Hydranos are counted `skipped` and left as they are, tags and category included.
+- **If qBittorrent is busy**, Hydranos tries each torrent up to 4 times and logs in again if the session expired. A magnet that never got its metadata in qBittorrent cannot be imported (`no metadata yet in qBittorrent`).
+- **If every torrent fails**, read the list at the end or the log line `import: torrent not added`. `export … http 404` means your qBittorrent cannot export `.torrent` files; `(gave up after 4 attempts)` means it kept failing. Fix the cause, then click **Retry the {n} failed**.
+- Once an import has added a torrent, the **Import an existing library** window no longer opens at sign-in, and the Overview says `same counter · carried over from qBittorrent`.
 
 **Coming from Transmission instead?** Pick **Transmission**. Hydranos reads Transmission's config folder (the one holding `torrents/` and `resume/`), so Transmission does not need to be running; if the folder is not visible to Hydranos, upload a `.zip` of it. Options: **Create one category per destination folder** and **Import labels as tags** (both ticked by default). Torrents with no resume file are skipped. The preview has path mapping rows but no **Re-check paths** button. Everything else above applies.
 
 ## Step 4 — Hand over seeding
 
-Never let both clients run the same torrent: two clients writing into one incomplete download corrupt it, and two peers from one address on the same torrent can upset a private tracker. So qBittorrent stops first, then Hydranos starts.
+Never let both clients run the same torrent: they would corrupt an unfinished download, and a private tracker may not like seeing you twice. So qBittorrent stops first, then Hydranos starts.
 
 1. **In qBittorrent**, select all torrents and stop them. Then stop qBittorrent itself (its container or service) and disable its autostart, so it cannot come back on its own after a reboot. Keep its config and data: that is your rollback. In qBittorrent, stopped torrents normally stay stopped when it starts again.
-2. **In Hydranos**, open **Hoard**. To leave your `keep-stopped` torrents out, right-click `keep-stopped` in the **Tags** list among the filters beside the table (click includes a tag, right-click excludes it). Press Ctrl+A: it selects every torrent the filter matches, not only the first 500 rows the list draws. Right-click › **Start**. Above 500 torrents Hydranos asks for confirmation; a progress panel follows the bulk task (see [[Jobs, Bulk Actions and Moving Data|Jobs-and-Moving-Data]]).
-3. **Watch** the state chips: **Checking** while hash checks run, then **Seeding**, or **Downloading** for incomplete torrents. **Tracker Error** shows torrents whose tracker refused them: open one to read the message. Incomplete torrents beyond the engine's `active_downloads` (10 in the shipped `[hoard]`, or the 5 of the example above) show **Queued** and start as slots free up (the queue runs every 30 s, so right after the bulk **Start** more downloads than the ceiling can run until its next pass; after a restart, its first pass comes about a minute in).
+2. **In Hydranos**, open **Hoard**. To leave out your `keep-stopped` torrents, right-click `keep-stopped` in the **Tags** list beside the table. Press Ctrl+A, which selects every torrent that matches, even those not shown, then right-click › **Start**. Above 500 torrents Hydranos asks you to confirm. A panel shows the progress (see [[Jobs, Bulk Actions and Moving Data|Jobs-and-Moving-Data]]).
+3. **Watch** the state filters: **Checking** while Hydranos checks files, then **Seeding**, or **Downloading** for incomplete torrents. **Queued** torrents wait for a free slot (`active_downloads`, 10 in the shipped `[hoard]`). For the first 30 seconds after **Start**, more than that may run. **Tracker Error** shows torrents their tracker refused: open one to read the message.
 
 ## Step 5 — Point Sonarr and Radarr at Hydranos
 
@@ -211,7 +213,9 @@ In Sonarr (and the same in Radarr): Settings › Download Clients. Add a new **q
 | Content Layout | Applied; at Default, `[daemon] create_torrent_folder` decides |
 | Recent / Older Priority | Leave at the default, Last: the queue-position calls answer 409 (`Torrent queueing is not enabled`), as qBittorrent does with queueing off |
 
-Click **Test** and save. Login answers `Ok.` or `Fails.`; a call without a session gets `403 Forbidden.`, which is what Sonarr and Radarr expect before they log in. In each indexer's settings, seed ratio and seed time now work. Whether the tool sends them with the add or through `setShareLimits`, they become the torrent's own share limits and the engine's `share_limit_action` (`stop` in the shipped file) applies, but only once the tracker's **Minimum seed** (**Trackers** › **Edit**, `announce_min_seed_hours`) is served. A tracker with no Minimum seed declared holds the limit for good (log `share limit reached, held`): declare `0` for a tracker without a seeding rule.
+Click **Test** and save.
+
+The seed ratio and seed time you set for an indexer in Sonarr or Radarr now work: they become limits on the torrent, and Hydranos stops it when it reaches them (`share_limit_action`, `stop` in the shipped file). It first waits until the tracker's **Minimum seed** (**Trackers** › **Edit**) is served. If you never set a Minimum seed for a tracker, Hydranos never stops its torrents (log `share limit reached, held`): set `0` for a tracker without a seeding rule.
 
 **Remote path mapping, a filled-in example.** Only needed when Sonarr sees the downloads at another path than Hydranos. With Hydranos mounting `/srv/media/downloads` at `/downloads` (Step 3 example) and Sonarr mounting it at `/data/torrents`, add under Settings › Download Clients › Remote Path Mappings:
 
@@ -256,8 +260,8 @@ sequenceDiagram
 
 Both use the same "qBittorrent" client type, host, port 8199 and credentials as above. Full per-application settings are on [[qBittorrent Shim and Automation|qBittorrent-Shim-and-Automation]]; the points that matter for a migration:
 
-- **autobrr**: magnets sent through `urls` work; Hydranos resolves the metadata in the background and answers `Ok.` at once. autobrr's reannounce option uses `torrents/reannounce`, which works. Rules based on ratio or upload see the real figures. Upload and download limits and the ratio and seed-time limits of an autobrr action are applied (same tracker guard as in Step 5).
-- **cross-seed**: an inject with `skip_checking=true` is added in seed mode, without a hash check (a magnet too, once its metadata arrives). Every category cross-seed sends must exist in Hydranos with the mode you want: an unknown category with an explicit save path is accepted and lands in the **race** engine. With cross-seed's duplicate-categories option on, it usually sends a category ending in `.cross-seed` (e.g. `tv.cross-seed`): create it as Hoard too. cross-seed sees the torrents of every engine, each hash once, but it can only add to `race` or `hoard` (through the category's mode).
+- **autobrr**: magnets, reannounce, rules based on ratio or upload, and the speed, ratio and seed-time limits of an action all work. The tracker's Minimum seed applies as in Step 5.
+- **cross-seed**: torrents it injects with `skip_checking=true` start seeding without a check. Create every category it uses in Hydranos first, as Hoard. With its duplicate-categories option on, that usually includes names ending in `.cross-seed` (e.g. `tv.cross-seed`). An unknown category sent with a save path is accepted, but the torrent goes to **race**. cross-seed sees the torrents of every engine, but can only add to `race` or `hoard`.
 
 Re-enable these tools' download clients pointing at Hydranos only. The old qBittorrent clients stay disabled.
 
@@ -279,15 +283,15 @@ Optional, from a shell (replace `192.0.2.10` with your host):
 | Categories seen by clients | `curl -s -b hy.cookie http://192.0.2.10:8199/api/v2/torrents/categories` | Your categories with their `savePath` |
 | Listing | `curl -s -b hy.cookie 'http://192.0.2.10:8199/api/v2/torrents/info?category=tv'` | JSON rows; `content_path` paths that exist on Sonarr's side |
 
-If a grab fails with `Fails.`, the category is usually missing or has no save path: check the **Categories** tab. The log line `qbit add refused` (`qbit add: url refused` for a magnet or a `.torrent` URL) gives the exact reason (also an unparsable `.torrent`, or a race add refused for disk space when `add_block_enabled` is on). More symptoms on [[Troubleshooting|Troubleshooting]].
+If a grab fails with `Fails.`, the category is usually missing or has no save path: check the **Categories** tab. The log gives the exact reason on the line `qbit add refused` (`qbit add: url refused` for a magnet or a link). More symptoms on [[Troubleshooting|Troubleshooting]].
 
 ## What will behave differently
 
-- **Seed goals are subject to the tracker's minimum.** Your tools see the real ratio and uploaded, and the limits they send are applied, but no share limit (theirs or the engine's) stops or removes a torrent before the tracker's **Minimum seed** is served, and none ever acts for a tracker with no Minimum seed declared (a torrent with no tracker at all is not held; Step 5). The action is the engine's `share_limit_action`, not a per-torrent choice. Seeding time is not imported, so time-based limits count from import day for the whole library. For rules share limits cannot express (per category, per tracker), a workflow on a timer can **stop the torrent** or **delete the torrent**; a new workflow is saved switched off: tick **Enabled** in the Workflows list. See [[Workflows|Workflows]].
+- **Seed goals wait for the tracker's minimum.** Hydranos applies the limits your tools send, but never stops or removes a torrent before the tracker's **Minimum seed** is served, and never at all if you have not set one for that tracker. (A torrent with no tracker is not held.) What happens at the limit is set per engine, with `share_limit_action`. For other rules, such as one per category or per tracker, create a workflow on a timer that can **stop the torrent** or **delete the torrent**. A new workflow is saved switched off: tick **Enabled** in the Workflows list. See [[Workflows|Workflows]].
 - **Categories created by a client** (through `createCategory`) are always `hoard`, with whatever save path the client sent; a name that already exists answers 409 `Category already exists` and is left as you set it. An empty save path makes every add to that category fail. Check the **Categories** tab after a **Test**.
 - **`setCategory` is a label change only**: Sonarr's post-import category does not move files or change engine.
 - **A torrent held by two engines is listed once**, as its first engine's copy (race before hoard, then the extra engines).
-- **`setPreferences` applies part of what it receives**: share limits, speed caps, `max_active_downloads`, the slow-torrent rule, `save_path`, and `dht`/`pex`/`lsd` (at the next start); other keys answer 200 and are logged as having no effect. `queueing` itself is only switched in Hydranos. Some fields stay constant (`seeds` in properties, `availability`, the qBittorrent version). The full fidelity table is on [[qBittorrent Shim and Automation|qBittorrent-Shim-and-Automation]].
+- **Tools can change some Hydranos settings but not all.** Share limits, speed limits, the download limit, the slow-torrent rule, the save path and DHT/PEX/LSD (at the next start) are applied. Other settings are accepted, ignored and noted in the log. The full table is on [[qBittorrent Shim and Automation|qBittorrent-Shim-and-Automation]].
 - **Refused or missing calls**: priority 0 in `filePrio`, `rename` and the queue-position calls (`topPrio`, `bottomPrio`, `increasePrio`, `decreasePrio`) answer 409; `sync/maindata` always sends a full update; search, `editTracker`, `setSuperSeeding`, `setAutoManagement`, alternative speed limits and `log/*` answer 404.
 
 ## Rolling back

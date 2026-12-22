@@ -4,12 +4,12 @@
 
 *Écrit pour Hydranos 4.4, avec les principaux changements jusqu'à la 4.14.*
 
-Cette page s'adresse à toute personne qui installe Hydranos pour la première fois, quelle que soit la plateforme. Elle liste ce dont vous avez besoin et les ports à ouvrir, vous aide à choisir entre Docker, Linux et Windows, puis déroule le premier démarrage, identique partout : créer le compte admin, trouver votre clé API, créer une catégorie, ajouter un torrent et vérifier que tout fonctionne.
+Cette page s'adresse à toute personne qui installe Hydranos pour la première fois. Elle liste ce qu'il vous faut et les ports à ouvrir, vous aide à choisir entre Docker, Linux et Windows, puis détaille le premier démarrage, identique partout.
 
 ## Ce qu'il vous faut
 
-- **Un dossier pour la configuration et l'état.** Hydranos écrit son fichier de configuration (`default.toml`), l'état de reprise de chaque moteur et son fichier journal (`hydranos.log`) dans le dossier de configuration. Le store (`hydra.db`) va dans le dossier de données (`[daemon] data_dir`) : le même dossier sous Docker, `/var/lib/hydranos` avec le script Linux fourni, `data` à côté du fichier de configuration sous Windows. Gardez les deux sur un disque local.
-- **Un dossier (ou un montage) pour les données des torrents.** Hydranos n'a **aucun chemin de sauvegarde par défaut** : chaque torrent va dans le chemin de sauvegarde (save path) de sa catégorie, ou dans un chemin que vous donnez explicitement. Ce dossier doit seulement exister et être accessible en écriture par le processus.
+- **Un dossier pour Hydranos lui-même.** Il contient les réglages (`default.toml`), le journal (`hydranos.log`) et la progression de chaque torrent. La liste de vos torrents est une base de données, le *store* (`hydra.db`), dans le dossier de données (`[daemon] data_dir`) : le même dossier sous Docker, `/var/lib/hydranos` avec le script Linux fourni, `data` à côté du fichier de configuration sous Windows. Gardez les deux sur un disque local.
+- **Un dossier pour vos téléchargements.** Hydranos n'a **aucun chemin de sauvegarde par défaut** : chaque torrent va là où sa catégorie l'indique, ou dans un chemin que vous donnez. Le dossier doit seulement exister et être accessible en écriture par Hydranos.
 - **Des ports ouverts**, listés ci-dessous.
 
 Les pages par plateforme indiquent où se trouvent ces dossiers sur chaque plateforme. [[Architecture|Architecture-FR]] explique le rôle de chaque fichier.
@@ -42,7 +42,7 @@ Les trois font tourner le même binaire `hydranos`, avec la même interface web,
 | WireGuard géré | oui, avec `cap_add: NET_ADMIN` | oui, avec `CAP_NET_ADMIN` et `ip`/`wg` installés | non |
 | Mise à jour | tirer la nouvelle image, recréer le conteneur | `/opt/hydranos/hydranos-update` (installé par le script fourni) | `hydranos-update.exe`, ou **Check for updates** depuis la zone de notification |
 
-Sur toutes les plateformes, un arrêt propre vide l'API (5 s au plus ; les onglets ouverts de l'interface web ferment eux-mêmes leurs connexions actives), signale aux trackers que chaque moteur s'en va (5 s au plus), puis écrit l'état de reprise de chaque moteur dans le délai `HYDRANOS_STOP_TIMEOUT` (120 s par défaut) avant de quitter. Un redémarrage depuis l'interface web suit le même chemin et quitte avec le code 75, pour que le superviseur (la politique de redémarrage de Docker, le `Restart=on-failure` de systemd) le relance ; sous Windows, le processus lance lui-même son successeur. Un kill qui ne l'attend pas (le SIGKILL de Docker après le délai de grâce, un timeout systemd, la fin de tâche dans le Gestionnaire des tâches) saute cette écriture ; voir [[Exploiter Hydranos|Operating-Hydranos-FR]].
+**Laissez Hydranos s'arrêter tout seul.** Quand vous l'arrêtez proprement, il prévient les trackers et enregistre la progression de chaque torrent, ce qui peut prendre jusqu'à deux minutes environ avec une très grosse bibliothèque. S'il est tué avant (délai de Docker ou de systemd, **Fin de tâche** dans le Gestionnaire des tâches), il perd les dernières minutes de progression et revérifie les torrents concernés. Les boutons de redémarrage de l'interface web l'arrêtent proprement aussi, mais il faut que quelque chose le relance : une politique de redémarrage Docker ou systemd. Sous Windows, Hydranos se relance lui-même. Détails : [[Exploiter Hydranos|Operating-Hydranos-FR]].
 
 Guides d'installation, sans ordre de préférence :
 
@@ -54,7 +54,9 @@ Revenez ici pour le *Premier démarrage* une fois le processus lancé.
 
 ## Premier démarrage
 
-Au tout premier lancement, Hydranos écrit un fichier de configuration de départ s'il n'en existe pas, génère une clé API et la stocke dans ce fichier, et ouvre aussitôt le port 8199. Pendant que les moteurs chargent leurs torrents, la page affiche un écran de démarrage (`HYDRANOS`, une phase comme **Restauration de l'état…** (*Restoring state…*), **Connexion au réseau…** (*Connecting to the network…*), **Ouverture de la base…** (*Opening the database…*) ou **Démarrage…** (*Starting…*), et `<restored> / <total> torrents`) et laisse la place à la page normale d'elle-même ; sur une installation neuve, cela prend quelques secondes. D'ici là, la connexion répond 503 avec `Retry-After: 5`, et la création du compte (`POST /api/setup`) est refusée : le routeur de démarrage ne route que `GET /api/setup` pendant le chargement des torrents. Si **Créer le compte** (*Create account*) échoue pendant l'écran de démarrage (une erreur comme `Setup failed (<status>)` ou `Hydranos is starting …`), attendez que l'écran de démarrage disparaisse et réessayez. **Aucun compte admin et aucun mot de passe n'existent encore.** Vous créez le compte vous-même dans le navigateur, avec un code de configuration à usage unique qu'Hydranos affiche dans son journal.
+Au tout premier démarrage, Hydranos crée son fichier de configuration s'il n'existe pas, génère une clé API et ouvre le port 8199. **Aucun compte admin et aucun mot de passe n'existent encore :** vous créez le compte vous-même dans le navigateur, avec un code de configuration à usage unique qu'Hydranos affiche dans son journal.
+
+Pendant le chargement, la page montre un écran de démarrage qui disparaît tout seul, en quelques secondes sur une installation neuve. D'ici là, vous ne pouvez ni vous connecter ni créer le compte. Si **Créer le compte** (*Create account*) échoue avec `Setup failed (<status>)` ou `Hydranos is starting …`, attendez que l'écran de démarrage disparaisse et réessayez.
 
 Ouvrez `http://<host>:8199` (par exemple `http://192.0.2.10:8199`, ou `http://localhost:8199` sur la même machine).
 
@@ -97,9 +99,9 @@ La page affiche **Bienvenue dans Hydranos** (*Welcome to Hydranos*) avec le text
 4. Tapez le **code de configuration** (*Setup code*). Hydranos l'affiche dans son journal à chaque démarrage : `docker logs hydranos | grep 'setup code'` avec Docker, `journalctl -u hydranos | grep 'setup code'` avec systemd, ou `hydranos.log` à côté de `default.toml` sous Windows.
 5. Cliquez sur **Créer le compte** (*Create account*).
 
-Si `data_dir` (là où vit le store) est sur un stockage réseau, le même écran affiche un avertissement (**Configuration détectée sur un stockage réseau …** (*Config on network storage detected …*)) : la base ne peut pas y utiliser son mode de journal le plus sûr ; gardez des sauvegardes de votre `data_dir`, ou déplacez-le sur un disque local.
+Si le dossier de données est sur un stockage réseau, le même écran affiche un avertissement (**Configuration détectée sur un stockage réseau …** (*Config on network storage detected …*)), car la base de données y est moins en sécurité. Déplacez `data_dir` sur un disque local, ou gardez-en des sauvegardes.
 
-Hydranos écrit le nom d'utilisateur et un hachage bcrypt du mot de passe dans la section `[auth]` de `default.toml`, transmet la clé API au navigateur et recharge la page. Il y a un seul compte admin ; il n'y a pas d'autres utilisateurs. La prochaine fois qu'un navigateur n'a pas de clé, il affiche **Hydranos login** et échange votre nom d'utilisateur et votre mot de passe contre la clé.
+Hydranos enregistre le nom d'utilisateur et une forme brouillée du mot de passe (un hachage) dans `default.toml`, puis la page se recharge et vous êtes connecté. Il y a un seul compte admin et pas d'autres utilisateurs. Sur un autre navigateur, l'écran **Hydranos login** demande le même nom d'utilisateur et le même mot de passe.
 
 Sur une instance neuve, une fenêtre **Import an existing library** (qBittorrent / Transmission) peut s'ouvrir d'elle-même après le rechargement. Cliquez sur **Passer** (*Skip*) dans les deux cas. Si vous migrez depuis qBittorrent, lisez *Votre clé API* et *N'exposez pas le port 8199* ci-dessous, puis suivez [[Migrer depuis qBittorrent|Migrating-from-qBittorrent-FR]] au lieu des sections *Créer votre première catégorie* et *Ajouter votre premier torrent* : cette page vous dit quelles catégories créer pour qu'elles correspondent à votre ancien client.
 
@@ -107,7 +109,7 @@ Sur une instance neuve, une fenêtre **Import an existing library** (qBittorrent
 
 ### Votre clé API
 
-La clé API est l'identifiant principal pour l'API REST, le shim qBittorrent (comme alternative au mot de passe admin) et le serveur MCP ; un cookie de session obtenu par une connexion nom d'utilisateur/mot de passe est accepté sur les mêmes routes. Elle fait 48 caractères hexadécimaux, est générée au premier démarrage quand `[daemon] api_key` est vide (ou contient encore la valeur d'exemple publiée `change-me-in-production`), et est écrite dans `default.toml`.
+La clé API est ce qu'utilisent vos scripts et vos outils pour parler à Hydranos : l'API REST, le serveur MCP, et Sonarr ou Radarr si vous la préférez au mot de passe admin. Hydranos la génère au premier démarrage et l'écrit dans `default.toml`. Traitez-la comme un mot de passe : elle ouvre tout.
 
 Pour la voir : **Config** › **Paramètres avancés (default.toml)** (*Advanced settings (default.toml)*) › **Général** (*General*) › `api_key` (avec un bouton de copie). Vous pouvez aussi la lire dans le fichier de configuration. Envoyez-la dans l'en-tête `X-Api-Key` :
 
@@ -117,16 +119,16 @@ curl -H "X-Api-Key: YOUR_API_KEY" http://192.0.2.10:8199/api/categories
 
 Les exemples `curl` de cette page sont écrits pour un shell Linux ou macOS. Sous Windows, tapez `curl.exe` (dans PowerShell, `curl` tout court est une autre commande) et mettez toute la commande sur une seule ligne, sans les `\` de fin de ligne.
 
-Si Hydranos ne peut pas écrire le fichier de configuration, la clé reste telle quelle : vide (chaque appel authentifié est refusé avec 401) ou, si le fichier contient encore la valeur d'exemple publiée `change-me-in-production`, cette valeur publique continue de fonctionner. Corrigez les permissions du fichier et redémarrez.
+Si Hydranos ne peut pas écrire son fichier de configuration, aucune clé n'est générée et tout appel qui en demande une est refusé avec 401. Pire, si le fichier contient encore l'ancienne valeur d'exemple `change-me-in-production`, cette valeur publique continue de servir de clé. Corrigez les permissions du fichier et redémarrez.
 
 ### N'exposez pas le port 8199 avant cette étape
 
-Tant que le compte admin n'existe pas, le premier appelant qui passe la vérification « appelants locaux uniquement » peut le créer et recevoir la clé API s'il a aussi le code de configuration du journal. La vérification regarde d'abord l'adresse d'où vient la connexion : une adresse publique est refusée (403), quels que soient les en-têtes envoyés. Une connexion depuis le loopback ou un réseau privé passe, sauf si elle porte un en-tête `X-Forwarded-For` dont la première adresse est publique. Deux conséquences :
+Tant que le compte admin n'existe pas, toute personne de votre réseau qui a le code de configuration du journal peut le créer et recevoir la clé API. Hydranos refuse les appelants venus d'Internet (403), avec deux choses à savoir :
 
-- un reverse proxy sur votre réseau qui n'envoie **pas** `X-Forwarded-For` (ou tout autre élément qui réécrit la source en adresse privée) fait passer chaque appelant pour local ;
-- un client sur une adresse VPN hors des plages privées, comme le `100.64.0.0/10` de Tailscale, est refusé : créez le compte depuis le réseau local ou la machine elle-même, ou utilisez `hydranos reset-password` sur l'hôte.
+- derrière un reverse proxy qui n'envoie **pas** `X-Forwarded-For`, ou tout autre élément qui remplace l'adresse du visiteur par une adresse privée, chaque visiteur a l'air local ;
+- certaines adresses de VPN, comme celles de Tailscale (`100.64.0.0/10`), sont refusées : créez le compte depuis le réseau local ou la machine elle-même, ou utilisez `hydranos reset-password` sur l'hôte.
 
-Créez donc le compte depuis votre réseau domestique (ou depuis la machine elle-même) **avant** de rediriger le port 8199 ou de le mettre derrière un reverse proxy public. Détails sur [[Sécurité & accès|Security-and-Access-FR]].
+Créez donc le compte depuis chez vous **avant** de rediriger le port 8199 ou de le mettre derrière un reverse proxy public. Détails sur [[Sécurité & accès|Security-and-Access-FR]].
 
 ## Créer votre première catégorie
 
@@ -193,8 +195,8 @@ Le champ de fichier peut s'appeler `file`, `torrent` ou `torrents` ; les trois s
   curl http://192.0.2.10:8199/health
   ```
 
-  Il répond un JSON dont le `status` vaut `starting` (chargement en cours), `healthy`, `degraded` (un moteur sans son écoute, bloqué par le kill switch ou retenu), tous avec HTTP 200, ou `unhealthy` avec HTTP 503 (le store ne répond pas, ou aucun moteur n'écoute les pairs). Le corps porte aussi `version`, `uptime`, `checks` et `problems` ; voir [[Supervision & journaux|Monitoring-and-Logs-FR]].
-- **Journaux** : l'onglet **Journaux** (*Logs*) affiche les lignes récentes, avec des filtres par module, niveau, période et texte, et un suivi **En direct** (*Live*). Les mêmes lignes vont dans `hydranos.log` dans le dossier de configuration (`/config/hydranos.log` sous Docker, `/etc/hydranos/hydranos.log` avec le script Linux fourni, `C:\Hydranos\hydranos.log` sous Windows avec la configuration dans `C:\Hydranos\default.toml`) ainsi que dans la console ou `docker logs`. Cherchez les lignes `hydra API listening (starting)` puis `hydra API ready`, et un avertissement indiquant qu'une nouvelle clé API a été générée au premier démarrage. Le fichier tourne de lui-même à 128 MiB et garde quatre anciens fichiers.
+  `status` vaut `starting` pendant le chargement, `healthy` quand tout va bien, `degraded` quand un moteur a un problème, et `unhealthy` (HTTP 503) quand la base de données ne répond pas ou qu'aucun moteur ne peut recevoir de pairs. Envoyez aussi votre clé API pour obtenir la liste des `problems` ; voir [[Supervision & journaux|Monitoring-and-Logs-FR]].
+- **Journaux** : l'onglet **Journaux** (*Logs*) affiche les lignes récentes, avec des filtres et un mode **En direct** (*Live*). Les mêmes lignes vont dans `hydranos.log` dans le dossier de configuration (`/config/hydranos.log` sous Docker, `/etc/hydranos/hydranos.log` avec le script Linux fourni, `C:\Hydranos\hydranos.log` sous Windows avec la configuration dans `C:\Hydranos\default.toml`) et dans `docker logs`. La ligne `hydra API ready` signifie que le démarrage est terminé.
 - **Pairs** : au bout de quelques minutes, un torrent en téléchargement affiche des pairs et un débit de téléchargement. S'il reste à zéro, vérifiez les ports des moteurs ci-dessus et [[Dépannage|Troubleshooting-FR]].
 
 ## Étapes suivantes

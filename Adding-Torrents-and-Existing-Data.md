@@ -4,11 +4,11 @@
 
 *Applies to Hydranos 4.4.*
 
-This page is for anyone who puts torrents into Hydranos: by hand, from a script, from Sonarr/Radarr/autobrr, from an RSS rule, from an AI client or through a watched folder. It covers every way to add, which options each one honours, how to add over data you already have on disk without downloading it again, what happens when another torrent already names the same files, the order a torrent downloads in, and why an add can be refused. Terms used here are defined on [[Concepts and Glossary|Concepts]].
+This page covers every way to put a torrent into Hydranos: by hand, from Sonarr, Radarr or autobrr, from an RSS rule, a watched folder, a script or an AI client. It also explains how to seed files you already have without downloading them again, how to change the download order, and why an add can be refused. The words used here are explained on [[Concepts and Glossary|Concepts]].
 
 ## The add pipeline
 
-Every add path ends in the same function, so the same rules apply everywhere. Magnets take a detour: they are checked, stored, and resolved in the background, then enter the pipeline once their metadata has arrived.
+The same rules apply however you add a torrent. A magnet takes one more step: Hydranos first has to fetch the torrent's details from other peers, in the background. The diagram shows the whole path; the list below it is the part most people need.
 
 ```mermaid
 flowchart LR
@@ -57,10 +57,10 @@ flowchart LR
 
 What the diagram means in practice:
 
-- **Placement** (which engine, which folder) is decided by the category; the full rule is on [[Categories and Routing|Categories-and-Routing]]. An explicit `engine` (or `mode`, `race` or `hoard`, on the native routes and the Add tab) wins over the category. An unknown or empty category goes to the `race` engine *with no save path*, so it is refused unless you give a save path explicitly.
-- **There is no default save path**, with one exception on the qBit shim: a folder a client set with `setPreferences` `save_path` is used when an add names neither a save path nor a category that has one (empty until a client sets it).
-- The **path claim** keeps a new torrent from writing into files another torrent already names with other bytes; see [Files another torrent already holds](#files-another-torrent-already-holds).
-- The "already added" check is **per engine**. Adding a hash that another engine already holds creates a second copy in the target engine. Only the import wizard and **bring it here** (node fetch, which answers 409 *this node already has that torrent*) check every engine.
+- **The category decides which engine and which folder** (full rule on [[Categories and Routing|Categories-and-Routing]]). You can override it with a mode or, through the API, an engine name. A torrent with no category, or an unknown one, goes to `race` and has no save path, so it is refused unless you give one.
+- **There is no default save path.** One exception: a tool that uses the qBittorrent API can set a default folder (`setPreferences` `save_path`), used when an add gives no save path and its category has none.
+- **Hydranos does not overwrite another torrent's files**, unless you ask for the old behaviour (`legacy`). See [Files another torrent already holds](#files-another-torrent-already-holds).
+- **The same torrent can be in two engines.** "Already added" only looks at the engine the torrent goes to. The import wizard and **bring it here** check every engine.
 - **"When a torrent is added" workflows** fire for every path except the import wizard (see [[Workflows|Workflows]]); RSS adds included.
 
 ## Ways to add
@@ -76,7 +76,7 @@ What the diagram means in practice:
 | MCP tool `add_torrent` | `torrent_path` | `magnet` | `torrent_url` | **required**, must exist | `save_path` | `tags` (array) | `paused` | never | `engine` |
 | Watched folder | `.torrent` | `.magnet` | — | the folder's (mandatory) | the category's | — | **Add stopped** | never | API only |
 
-Boolean form fields accept `true` or `1`; the JSON route wants real JSON booleans. The upload route takes the file under the multipart field name `torrent`, `torrents` or `file`: all three work (with several file parts, only the last one is added). `mode` (`race` or `hoard`, any case) picks the engine of that role, the one named after the role first; `engine` wins when both are sent. RSS rules and the RSS tab's **Download** add through the same pipeline, never in seed mode: see [[RSS and Automatic Downloads|RSS-and-Automatic-Downloads]]. All REST and shim routes need the API key (`X-Api-Key` header) or a logged-in session cookie (what Sonarr/Radarr use through the shim's login); see [[Security and Access|Security-and-Access]]. Every route and field is listed on [[REST API|REST-API]]; enabling and connecting the MCP endpoint is on [[MCP Server|MCP-Server]].
+All these calls need the API key (`X-Api-Key` header) or a signed-in session, which is what Sonarr and Radarr use (see [[Security and Access|Security-and-Access]]). In a form, booleans are `true` or `1`; in JSON, use real booleans. An upload takes one `.torrent`: if you send several, only the last one is added. If you send both `mode` and `engine`, `engine` wins. Torrents from RSS follow the same rules and are never added in seed mode (see [[RSS and Automatic Downloads|RSS-and-Automatic-Downloads]]). Every route and field is on [[REST API|REST-API]], and the MCP endpoint is on [[MCP Server|MCP-Server]].
 
 Two more paths reuse the pipeline: **bring it here** on a declared node's torrent ([[Nodes and Multiple Machines|Nodes-and-Multiple-Machines]]) and the import wizard ([[Migrating from qBittorrent|Migrating-from-qBittorrent]]).
 
@@ -117,7 +117,7 @@ Answers:
 - **JSON route**: 200 `{"info_hash","name","engine","mode"}` for a file or URL, 202 `{"info_hash","status":"resolving"}` for a magnet. A refusal carries `{"error","targets":[{"agent":"local","error"}]}`: 409 when the engine already holds it and for the other refusals (race disk full, `path_collision = "refuse"`), 404 when `torrent_path` does not exist, 400 for the bad requests listed in [When an add is refused](#when-an-add-is-refused) (a malformed, missing or v2-only magnet hash included), 500 only for a store failure.
 - **Shim**: `Ok.` or `Fails.` like qBittorrent; see [[qBittorrent Shim and Automation|qBittorrent-Shim-and-Automation]].
 
-`.torrent` URLs (native `torrent_url`, shim `urls`, MCP `torrent_url`) are fetched with a plain GET through the daemon's own way out (see [[VPN and Egress|VPN-and-Egress]]): http or https only (else `torrent_url must be an http(s) URL`), 30 s timeout, at most 15 MiB, no cookies or extra headers. The URL is replaced by `<url>` in the log and in the native route's error, since a tracker URL usually carries a passkey.
+You can also give the web address of a `.torrent`. Hydranos downloads it itself, through its own network route (see [[VPN and Egress|VPN-and-Egress]]). The address must start with `http://` or `https://`, the file can be at most 15 MiB, and Hydranos gives up after 30 s. It sends no cookies, so an address that only works when you are signed in to the tracker will fail. The address is hidden in the log, since it usually contains your passkey.
 
 ## Download, recheck, or seed mode
 
@@ -130,9 +130,9 @@ When a torrent is added, Hydranos decides what to do with the save path:
 | Seed mode asked (`skip_checking` / `seed_mode` / `skip_recheck`, the Add tab's **Skip the hash check…**) | Starts seeding at once. **Nothing is checked**: not whether the files exist, not their size. |
 | Another torrent names some of these files with other bytes, or files on disk are hardlinked elsewhere | With `path_collision = "isolate"` (default): moved to its own folder, held paused while the same-size files are proven, then rechecked. `refuse`: refused. `legacy`: rechecked over them. Seed mode over same-size files only: trusted, added at once. Files on disk hardlinked elsewhere and named by no torrent: held in place until proven (not in seed mode). See [Files another torrent already holds](#files-another-torrent-already-holds). |
 
-The default — recheck — is the safe one: adding over a complete copy of the data costs one read of the data and no download. It also applies to a torrent added **stopped**: it is rechecked and stays stopped, so you can see what is on disk before it touches the network.
+Rechecking is the safe default. If you already have all the data, Hydranos reads it once and downloads nothing. A torrent added **stopped** is rechecked too and stays stopped, so you can see what is on disk before it goes online.
 
-Use seed mode only when you **know** the data is complete and at the exact path, typically for cross-seeding (cross-seed sends `skip_checking=true` through the shim) or a scripted import of a verified library. If you are wrong, the torrent advertises pieces it cannot serve. When in doubt, add without seed mode, or run **Recheck** later (context menu, shown when the selection holds a hoard torrent; or `POST /api/hoard/torrents/<hash>/verify`, which finds the torrent in any engine despite the `/hoard/` prefix and answers `{"status":"ok","checking":true,"paused":…}`). Every recheck is guarded by the path claim (see [Files another torrent already holds](#files-another-torrent-already-holds)).
+Use seed mode only when you **know** the data is complete and in the right place, for example for cross-seeding. If you are wrong, the torrent offers pieces it does not have. When in doubt, add without seed mode, or run **Recheck** later from the right-click menu (shown when the selection holds a hoard torrent), or with `POST /api/hoard/torrents/<hash>/verify`, which works for any engine. If another torrent uses the same files, see [Files another torrent already holds](#files-another-torrent-already-holds).
 
 Layout on disk, which must match exactly for a recheck or seed mode to find the data:
 
@@ -140,23 +140,25 @@ Layout on disk, which must match exactly for a recheck or seed mode to find the 
 - single-file torrent: `<save path>/<file>`
 - single-file torrent with the subfolder option: `<save path>/<file name without its extension>/<file>`
 
-The torrent name and the file names are used exactly as the `.torrent` writes them; nothing is renamed or matched loosely. The subfolder option is **Put the payload in its own subfolder** on the Add tab, `create_subfolder` on both native routes, `contentLayout` / `root_folder` on the shim, with `[daemon] create_torrent_folder` (default `false`) as the default for all of them and for RSS adds. It only changes single-file torrents (a multi-file torrent already has its folder). There is no way to strip a multi-file torrent's top folder (the shim refuses `contentLayout=NoSubfolder` on one). If your folder is named differently (a Plex-style rename, a different year format), the data is **not found**: without seed mode the torrent downloads everything again into a new folder of the right name; with seed mode it advertises data it does not have. Rename the folder to the torrent's name before adding, or keep a copy laid out the way the torrent expects.
+**Folder and file names must be exactly those in the `.torrent`.** If yours are different, for example after Plex renamed them, Hydranos does not find the data. Without seed mode it downloads everything again into a new folder; with seed mode it offers data it does not have. Rename the folder to the torrent's name before you add it.
+
+The subfolder option only matters for a torrent with a single file. It is **Put the payload in its own subfolder** on the Add tab, `create_subfolder` in the REST API, and `contentLayout` or `root_folder` for qBittorrent tools; `[daemon] create_torrent_folder` sets the default (`false`). A torrent with several files always keeps its folder, and `contentLayout=NoSubfolder` is refused for it.
 
 Example on Windows: you already have `D:\Media\Movies\Film (2020)\Film.2020.mkv` and a multi-file torrent named `Film (2020)` holding `Film.2020.mkv`. Give the category **Save Path** `D:\Media\Movies` (the parent, not the film's folder) and add the `.torrent` with the PowerShell line in *Ways to add* above. With `seed_mode=true` it seeds at once; without it, Hydranos reads the whole file once to check it (time ≈ data size ÷ the disk's read speed) and then seeds. In UI fields (save path, watched folder, **Torrent File Path**) type Windows paths with backslashes as usual; the forward-slash advice on [[Install on Windows|Windows-Install]] is for strings inside `default.toml`.
 
-> **Accepted but ignored in 4.4:** the subfolder option (`create_subfolder`, `[daemon] create_torrent_folder`) on a magnet added through `POST /api/torrents` or the Add tab, and on watched folders, MCP adds, RSS magnets, node fetches and the import wizard — those keep the plain layout — upload the `.torrent` instead, or add the magnet through the shim with `contentLayout=Subfolder`.
+> **Accepted but ignored in 4.4:** the subfolder option has no effect on a magnet added from the Add tab or `POST /api/torrents`, nor on watched folders, MCP adds, RSS magnets, torrents brought from a node and the import wizard. Upload the `.torrent` instead, or add the magnet through the qBittorrent API with `contentLayout=Subfolder`.
 
-Seed mode on a magnet is kept with the request and applied once the metadata arrives (native `seed_mode` / `skip_recheck`, the Add tab's box, shim `skip_checking`). A `.magnet` in a watched folder, an MCP `magnet` and an RSS magnet are never added in seed mode.
+Seed mode also works for a magnet: Hydranos applies it once it has the torrent's details. Magnets from a watched folder, MCP or RSS are never added in seed mode.
 
 ## Download order
 
-A torrent always downloads **every** file. What you can change is the **order** pieces are fetched in; Hydranos has no "do not download" (qBittorrent's priority 0), on purpose: a torrent left incomplete is one it can never seed.
+A torrent always downloads **every** file; you can only change the **order**. Hydranos has no "do not download" on purpose, because an incomplete torrent can never be fully seeded.
 
-- **File priorities**: **Normal**, **High**, **Maximum** (qBittorrent's 1, 6, 7). A piece is ranked by the highest priority of the files it covers; the highest rank is fetched first.
+- **File priorities**: **Normal**, **High** or **Maximum**. Files with a higher priority download first.
 - **First/last piece first**: the first and last piece of **every file** come before everything else, above any priority (as in qBittorrent).
-- **Sequential download**: within one rank, pieces are fetched in index order instead of rarest first. Several pieces stay in flight at once, and the endgame (the last 16 pieces, asked of more than one peer) works as usual.
-- **Default**: nothing set means plain rarest first; nothing is stored for it.
-- **Kept**: a change applies at once and is written to the engine's resume database (`state.db`), so it survives a restart and travels with the torrent when it moves to another engine. A complete torrent keeps and shows its settings; they act again if a recheck finds pieces missing.
+- **Sequential download**: files of the same priority download roughly from beginning to end instead of rarest piece first.
+- **Default**: the rarest pieces first.
+- A change applies at once, survives a restart and follows the torrent to another engine.
 
 Where to set it:
 
@@ -175,7 +177,7 @@ curl -H "X-Api-Key: YOUR_API_KEY" -H "Content-Type: application/json" \
   http://localhost:8199/api/torrents/<hash>/download-order
 ```
 
-> **Not implemented in 4.4:** a download-order setting at add time on the Add tab, `POST /api/torrents`, the upload route, MCP or a watched folder — only the shim reads one — set it right after the add (context menu or `download-order`), or add through the shim.
+> **Not implemented in 4.4:** you cannot choose the download order while adding a torrent, except through the qBittorrent API. Set it right after the add, from the right-click menu or with `download-order`.
 
 ## The Add tab
 
@@ -196,21 +198,21 @@ The tab labelled **+ Add Torrent** (heading **Add Torrent**) has these fields:
 
 The success line reads `Added <name> → <mode>[ · <category>]`, with the role of the engine the torrent went to. An error is shown as the server sent it.
 
-There is no tag field and no `.torrent` URL field on the tab (a URL typed into **Torrent File Path** is read as a path and refused with `no such file`; use `torrent_url` on `POST /api/torrents`, the shim or MCP), and the engine is chosen by role only. With `- none -` and an empty **Save Path**, the add is refused (no save path).
+The tab has no field for tags or for a link to a `.torrent`. A link typed into **Torrent File Path** is refused with `no such file`; use `torrent_url` on `POST /api/torrents` instead. With `- none -` and an empty **Save Path**, the add is refused.
 
-> **Known bug in 4.4:** going back to `- none -` in **Category** looks like it resets the form — **Save Path** and **Mode** keep the previous category's values and are sent — clear **Save Path** and pick the mode by hand.
+> **Known bug in 4.4:** going back to `- none -` in **Category** does not reset the form. **Save Path** and **Mode** keep the previous category's values and are sent. Clear **Save Path** and pick the mode by hand.
 
-> **Known bug in 4.4:** two help texts under the boxes do not describe the code — **Put the payload in its own subfolder** says it applies "on the hoard agent" (it applies to any engine), and **Skip the hash check…** says the add is refused when a file is missing or the wrong size (nothing is checked, the torrent advertises what it does not have) — rely on this page.
+> **Known bug in 4.4:** two help texts under the boxes are wrong. **Put the payload in its own subfolder** says it applies "on the hoard agent", but it applies to any engine. **Skip the hash check…** says the add is refused when a file is missing or has the wrong size, but nothing is checked.
 
 ## Magnets
 
-A magnet is accepted in seconds and resolved in the background:
+A magnet is accepted in seconds. Hydranos then works in the background:
 
-1. **Checked at once.** Refused immediately if the link does not parse, if no save path can be found, or if the target engine already has the hash. An `engine` (or `mode`) that does not exist is refused (400) by `POST /api/torrents`; from an MCP magnet it is ignored and the magnet goes to the category's engine. A watched folder cannot be saved with an unknown `engine` (`PUT /api/watch` answers 400 `no engine "x"`); only an engine removed after the folder was saved falls back to the category. Links need a v1 info hash (`xt=urn:btih:`, 40 hex or 32 base32). A v2-only magnet (`urn:btmh:` only) is refused with *add the .torrent file instead*; a hybrid magnet is fine. `tr` (including numbered `tr.1`…), `dn` and `x.pe` are used.
-2. **Stored.** The request (category, save path, tags, stopped flag, seed mode, engine, and the shim's add options: rate limits, download order, content layout) is written to the store and survives a restart.
-3. **Resolved.** Peers come from the magnet's trackers, `x.pe` and the DHT; the metadata is fetched over BEP 9 and must hash to the info hash. The engine must be on the network; if it is not and the request is more than 600 s old (counted from when it was first made, not from the last restart or **Retry**), the request fails.
-4. **Retried.** Up to 4 attempts, waiting 0, 1, 5 then 15 minutes; after the fourth failure the request is marked `failed` with the reason.
-5. **Added.** The `.torrent` is rebuilt (info dictionary byte for byte, one tracker tier per `tr`) and goes through the pipeline above, in seed mode if the request asked for it, with the shim's options applied. A shim `contentLayout=NoSubfolder` on what turns out to be a multi-file torrent fails the request (`contentLayout NoSubfolder on a multi-file torrent is not supported`). If the pipeline refuses it, the request is marked `failed` at once (no retry); if the engine already holds it, the request is dropped quietly.
+1. **Checked at once.** It is refused if the link is invalid, if there is no save path, if the engine you name does not exist, or if that engine already has the torrent. (Through MCP, an unknown engine is ignored and the category decides.) Magnets that only have a v2 hash (`urn:btmh:`) are refused with *add the .torrent file instead*.
+2. **Saved**, with its category, save path, tags and options, so a restart does not lose it.
+3. **Details fetched** from other peers, found through the magnet's trackers and the DHT. If the engine is off the network and the magnet is more than 10 minutes old, it fails.
+4. **Tried again** if needed: 4 attempts in all, waiting 1, 5 then 15 minutes. After that the magnet is marked `failed`, with the reason.
+5. **Added** like any other torrent, with the options you chose. If the add is refused at this point, the magnet is marked `failed` at once; if the engine got the same torrent in the meantime, the magnet just disappears from the list.
 
 ```mermaid
 stateDiagram-v2
@@ -245,15 +247,15 @@ curl -X POST -H "X-Api-Key: YOUR_API_KEY" http://localhost:8199/api/magnets/<has
 curl -X DELETE -H "X-Api-Key: YOUR_API_KEY" http://localhost:8199/api/magnets/<hash>
 ```
 
-**Retry** restarts from the first attempt (the 600 s off-network limit is not reset).
+**Retry** starts again from the first attempt. The 10-minute limit of step 3 still counts from when you added the magnet.
 
 ## Watched folders
 
 Config tab › **Watched folders**: each row has **Folder**, **Category**, **Add stopped**, **On** and **Status**; **+ Folder** adds a row and **Save** replaces the whole list (`PUT /api/watch`).
 
 - **Category is mandatory** and must exist when you save; it decides the engine and the save path. The folder must be an absolute path to a directory the daemon can see (Linux/macOS: starts with `/`; Windows: `X:\…`, `C:/…` or a UNC share `\\server\share\watch`).
-- **Scanned every 10 seconds**, top level only (no subfolders), files ending in `.torrent` or `.magnet` (any case). A file is taken once its size and modification time have not changed between two scans, so expect 10–20 s of latency. Files larger than 64 MiB are refused.
-- Each folder is scanned on its own, so a network share that stops answering holds only its own row: after 60 s with no answer, that row shows an error (`no answer from this folder for 60 s …`), and the other folders go on.
+- **Scanned every 10 seconds**, without subfolders, for files ending in `.torrent` or `.magnet`. Hydranos waits until a file has stopped changing, so allow 10–20 s. Files larger than 64 MiB are refused.
+- If a network share stops answering, only its own row shows an error (`no answer from this folder for 60 s …`). The other folders go on.
 - A `.magnet` file holds the link on its first non-empty line.
 - **Outcome**: an added file, or one already in the engine, moves to `<folder>/added/` (name clashes get ` (2)`, ` (3)`…). A refused file is renamed `<name>.invalid` with `<name>.invalid.txt` beside it giving the reason. Nothing is deleted. For a `.magnet`, "added" means the request was accepted; resolution follows as in *Magnets*.
 - Never seed mode: existing data is always rechecked. No tags, no subfolder option.
@@ -262,7 +264,7 @@ Config tab › **Watched folders**: each row has **Folder**, **Category**, **Add
 
 In Docker, the folder is a path inside the container: mount it. On Windows, type it as `D:\Watch\movies` (or `\\server\share\watch`) in the **Folder** field.
 
-**A folder on a network share, in Docker.** If the share is mounted on the host after the container started, the container still sees the empty mountpoint beneath it: the folder reads fine and nothing is ever picked up. The status shows it: `seen 0` while files are being dropped in. Mount the parent of the mountpoint with `rslave` propagation (`- /mnt/remotes:/remotes:rslave`, folder `/remotes/share/watch`) so a later host mount reaches the container, or restart the container after the share is mounted.
+**A folder on a network share, in Docker.** If the host mounts the share after the container started, the container only sees an empty folder: **Status** says `seen 0` while you drop files in. Restart the container once the share is mounted. To avoid the problem for good, mount the parent folder with `rslave` (`- /mnt/remotes:/remotes:rslave`, then use the folder `/remotes/share/watch`).
 
 ```mermaid
 flowchart TD
@@ -283,21 +285,21 @@ flowchart TD
 
 ## Duplicate data (dedup on add)
 
-If you add a torrent whose payload you **already hold** under another torrent (same content, different info hash: a re-upload on another tracker, a renamed release), Hydranos hardlinks the existing files under the new torrent's names before the engine looks at the save path. Nothing is downloaded again.
+If you add a torrent whose files you **already have** under another torrent (the same release on another tracker, or under another name), Hydranos links to the existing files instead of downloading them again. The link (a hardlink) takes no extra disk space.
 
 - **On by default**: `[dedup] enabled = true` applies even when the section is absent (the shipped `default.toml` has none).
-- Match = the torrents' piece hashes are byte-identical **and** the file sizes match one for one. No partial matches. v2-only torrents never match.
-- Every source file must exist with the right size; no destination file may already exist (so dedup never overwrites anything, and an add over data already at the save path just takes the recheck path); source and destination must be on **the same filesystem** as the daemon sees it (same device id on Linux/macOS, same volume serial on Windows: two folders on one NTFS drive qualify).
-- Any failure is silent and harmless: the links created are removed and the torrent downloads normally.
+- The contents must be exactly the same: same piece hashes, same file sizes. Hydranos does not link part of a torrent.
+- Both folders must be on **the same disk or volume**. Hydranos never overwrites a file this way: if files are already at the save path, it rechecks them instead.
+- If a link cannot be made, the torrent simply downloads normally.
 
-**Docker, Sonarr and Radarr.** Hydranos checks the device id, then calls the kernel's `link()`. Linux refuses a hardlink across two different mount points (error EXDEV) even when both are the same disk, so two separate bind mounts (`/mnt/user/downloads:/data/downloads` and `/mnt/user/media:/data/media`) make every dedup link fail, and the torrent downloads instead. Mount the common parent **once** (for example `/mnt/user/data:/data`) and put every category's save path under it. Sonarr and Radarr hardlink imports follow the same kernel rule inside their own container: give them the same single parent mount, at the **same container path** as in Hydranos, so the save path Hydranos reports through the shim is a path they can open. Hydranos itself never links into your library; that import is Sonarr's or Radarr's own step (see [[qBittorrent Shim and Automation|qBittorrent-Shim-and-Automation]] and [[Install with Docker|Docker-Install]]).
-- The linked torrent is **still rechecked** (seed mode is not implied), so it reads the data once before seeding. The card's text saying it "seeds at once" is optimistic.
+**Docker, Sonarr and Radarr.** Linux refuses a hardlink between two mounts, even on the same disk. With two separate mounts (`/mnt/user/downloads:/data/downloads` and `/mnt/user/media:/data/media`), Hydranos downloads the files again instead of linking them. Mount the common parent **once** (for example `/mnt/user/data:/data`) and put every category's save path under it. Give Sonarr and Radarr the same mount at the **same container path**, so that their own hardlinks work and they can open the paths Hydranos gives them (see [[qBittorrent Shim and Automation|qBittorrent-Shim-and-Automation]] and [[Install with Docker|Docker-Install]]).
+- Hydranos still reads the linked files once before seeding, although the card says it "seeds at once".
 
 Config tab › **Duplicate data** › **On adding a torrent we already hold**: checkbox **Link it instead of downloading**, button **Save and restart**. The setting is written to `default.toml` and applied immediately; the button restarts Hydranos anyway (see [[Operating Hydranos|Operating-Hydranos]] for what a restart from the UI does). The card also shows counts of identical-payload groups. API: `POST /api/dedup/config` `{"enabled": false}`, `GET /api/dedup/stats`. The key is listed on [[Configuration: Daemon, Auth and Global Sections|Configuration-Global]].
 
 ## Files another torrent already holds
 
-Two different torrents can name the same file: a re-upload that kept the release name, a REPACK that did not rename, the same title encoded twice. Before 4.4 the second one found files at its paths, rechecked them, downloaded the pieces that differed and wrote them **over the first torrent's file**, which went on seeding a mix. Since 4.4 the **path claim** checks every add, after race admission and before anything is written, against the torrents of **every engine** that name the same paths (its own copies in other engines excluded). Per file:
+Two different torrents can want the same file name: a release uploaded again under the same name, or a REPACK that kept the old one. Before 4.4, the second one could overwrite the first one's file. Since 4.4, Hydranos checks every new torrent against the files of all the others, in every engine, before writing anything (the wiki calls this the **path claim**). For each file:
 
 - nobody else names the path: nothing to do;
 - another torrent names it with the same pieces and the same file list (cross-seeding the very same bytes): shared, as always;
@@ -333,13 +335,13 @@ flowchart TD
 
 The key is not in the shipped `default.toml` and the **Duplicate data** card writes only `enabled`: add `path_collision = "refuse"` (or `"legacy"`) under `[dedup]` by hand and restart.
 
-- **Seed mode** (`skip_checking`, as cross-seed sends it) over same-size files of another torrent is trusted: the add goes ahead where it asked, with an info log line (`path claim: skip_checking over files another torrent holds at the same size`), not an anomaly. A size conflict is isolated, refused or let through by the setting even in seed mode.
-- **Library hardlinks.** Files already at the path that no torrent names but that have another hardlink (a Sonarr/Radarr import, typically) are proven before anything can write into them: the torrent is added paused, those files are hashed, and it is released only if they all verify. Otherwise it stays paused in error with `N file(s) on disk differ from this torrent and are hardlinked elsewhere; held paused rather than overwrite them`. Not done in seed mode.
-- The proof runs in the background (thread `pathclaim-proof`); the add answers at once. A restart in the middle of an **isolation** leaves at worst a paused torrent with an empty folder (or one holding only files already proven identical), which downloads when started; run **Recheck** first so the files already linked in are counted. A torrent held **in place** (library hardlinks), or stopped by a guarded recheck, stays paused and is not proven again after a restart: **Start** proves it first, as an add does (the torrent stays paused while those files are hashed and starts only if they all verify; a complete torrent starts at once), and so does **Recheck**.
-- Two adds naming the same folder at the same moment (the same release grabbed from two trackers) are checked one after the other; an add waits at most 30 s, then goes ahead with a WARN `path claim: waited too long on another add, going ahead`.
+- **Seed mode** over another torrent's files of the same size is trusted, as cross-seed needs it: the torrent is added where you asked. If the sizes differ, the setting above applies even in seed mode.
+- **Your library is protected too.** If a file at the save path is hardlinked elsewhere, typically because Sonarr or Radarr imported it, Hydranos adds the torrent paused and checks the file first. If it does not match, the torrent stays paused with `N file(s) on disk differ from this torrent and are hardlinked elsewhere; held paused rather than overwrite them`. Seed mode skips this check.
+- These checks run in the background. If Hydranos restarts in the middle, the torrent stays paused: run **Recheck**, then **Start**. Nothing is overwritten.
+- If you add two torrents for the same folder at the same moment, Hydranos checks them one after the other. After 30 s it stops waiting and logs `path claim: waited too long on another add, going ahead`.
 - On Windows, paths are compared without regard to case.
-- **Rechecks are guarded**, whatever `path_collision` says: **Recheck** in the UI, `POST /api/hoard/torrents/<hash>/verify`, the bulk and MCP rechecks and the shim's `torrents/recheck` stop a torrent whose files another torrent names with other bytes, hash those files, and recheck it (restarting it if it was running) only if they all verify. Otherwise it stays paused in error with the *hardlinked elsewhere* message above, even though the other name is a torrent's file.
-- **Where to see it**: each `isolated`, `refused`, `shared` (legacy), `held` and `proven` event is a WARN log line `path collision: …` and is kept in memory (the last 500, lost on restart) for the `path_collision` kind of `GET /api/health/anomalies` (see [[Monitoring and Logs|Monitoring-and-Logs]]). There is no periodic scan of existing torrents: only adds, rechecks and **Start** are checked.
+- **Rechecks are protected the same way**, whatever `path_collision` says. If another torrent's file does not match, the torrent stays paused with the message above.
+- **Where to see it**: in the log, on lines starting with `path collision: …`, or with `GET /api/health/anomalies` (see [[Monitoring and Logs|Monitoring-and-Logs]]). Hydranos only checks when you add, recheck or **Start** a torrent.
 
 ## When an add is refused
 

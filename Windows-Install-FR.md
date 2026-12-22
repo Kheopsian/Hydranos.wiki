@@ -4,7 +4,7 @@
 
 *S'applique à Hydranos 4.4.*
 
-Cette page s'adresse à vous si vous faites tourner Hydranos sur un PC Windows. À la fin, `hydranos.exe` tournera depuis un dossier de votre choix, et vous saurez où vont ses fichiers, comment l'arrêter et le mettre à jour sans perdre les données de reprise, comment taper les exemples de commandes du wiki dans PowerShell, et quelles fonctions se comportent différemment sous Windows. Les termes comme *store* et *état de reprise* sont définis sur [[Concepts & glossaire|Concepts-FR]].
+Cette page s'adresse à toute personne qui fait tourner Hydranos sur un PC Windows. Elle explique comment l'installer dans un dossier de votre choix, où vont ses fichiers, comment l'arrêter et le mettre à jour sans perdre de progression, comment taper les commandes du wiki dans PowerShell, et ce qui fonctionne autrement sous Windows. Les mots employés ici sont expliqués sur [[Concepts & glossaire|Concepts-FR]].
 
 ## Téléchargement
 
@@ -37,7 +37,7 @@ Copiez le contenu de ce dossier dans un dossier où vous pouvez écrire sans dro
 
 ## Où va la config
 
-`hydranos.exe` accepte ces options en ligne de commande : `--config <path>` (ou `--config=<path>`), `--console`, `--version` (`-V`) et `--help` (`-h`), plus deux commandes, `reset-password <password> [path\to\default.toml]` et `hash-password <password>` (voir [[Sécurité & accès|Security-and-Access-FR]]). Un argument inconnu n'empêche pas le démarrage : Hydranos affiche `hydranos: ignoring unknown argument "…"; starting anyway (see hydranos --help)` et démarre. Cet avertissement n'est visible que si Hydranos tourne dans une console (voir *Premier démarrage*).
+La plupart des gens n'ont jamais besoin d'une option en ligne de commande. `hydranos.exe` accepte `--config <path>`, `--console`, `--version` et `--help`, plus deux commandes, `reset-password` et `hash-password` (voir [[Sécurité & accès|Security-and-Access-FR]]). Une option mal tapée n'arrête pas Hydranos : il l'ignore et démarre.
 
 **Sans `--config`, la config est `default.toml` à côté de `hydranos.exe`.** Dézippé dans `C:\Hydranos` et lancé par un double-clic, chaque fichier atterrit dans ce dossier :
 
@@ -52,7 +52,7 @@ Copiez le contenu de ce dossier dans un dossier où vous pouvez écrire sans dro
 
 Le contenu de chaque fichier est décrit sur [[Architecture|Architecture-FR]].
 
-**Si vous venez d'une 4.3 lancée sans `--config`.** La 4.3 utilisait `/config/default.toml`, que Windows lit comme `\config\default.toml` sur le **lecteur courant** (`C:\config\` pour un double-clic depuis `C:\Hydranos`). Quand il n'y a pas de `default.toml` à côté de `hydranos.exe` et que cet ancien fichier existe, la 4.4 continue de l'utiliser (avec tout ce qui est à côté), si bien que rien ne semble disparaître. Son avis (`hydranos: using /config/default.toml (the 4.3 location); move it beside hydranos.exe or pass --config`, avec des barres obliques) est affiché avant qu'une console soit attachée : vous ne le verrez donc pas dans une fenêtre de console. Pour passer au nouvel emplacement : quittez Hydranos, déplacez le contenu de `C:\config\` dans `C:\Hydranos\`, puis changez `data_dir` dans `default.toml` de `"/config/data"` (ce qu'écrivait la 4.3) en `"C:/Hydranos/data"`, et relancez. Ou laissez-le où il est et lancez avec `--config "C:\config\default.toml"`.
+**Si vous venez d'une 4.3 lancée sans `--config`.** La 4.3 gardait ses fichiers dans `C:\config\` (ou `\config\` sur le lecteur d'où vous la lanciez). S'il n'y a pas de `default.toml` à côté de `hydranos.exe` et que cet ancien dossier existe, Hydranos continue de l'utiliser, si bien que rien ne semble disparaître. Pour passer au nouvel emplacement : quittez Hydranos, déplacez le contenu de `C:\config\` dans `C:\Hydranos\`, changez `data_dir` dans `default.toml` de `"/config/data"` en `"C:/Hydranos/data"`, et relancez. Ou laissez-le où il est et lancez avec `--config "C:\config\default.toml"`.
 
 **Pour garder la config ailleurs**, passez `--config`. Créez un raccourci : clic droit sur `hydranos.exe` › **Créer un raccourci** (sous Windows 11 : **Afficher d'autres options** d'abord), ouvrez ses **Propriétés**, et mettez dans **Cible**, par exemple :
 
@@ -64,7 +64,7 @@ Gardez les guillemets : ils sont obligatoires dès qu'un nom de dossier contient
 
 Deux règles pour ce dossier :
 
-- **Gardez-le sur un disque local.** Hydranos traite un chemin UNC (`\\server\share`) ou un lecteur réseau mappé comme un système de fichiers réseau. Le mode de journalisation du store est choisi en conséquence, et un store déplacé sur un lecteur réseau après avoir été utilisé en local peut faire démarrer Hydranos en mode de secours (voir [[Exploiter Hydranos|Operating-Hydranos-FR]]).
+- **Gardez-le sur un disque local.** La base de données d'Hydranos est moins en sécurité sur un lecteur réseau (`\\server\share` ou un lecteur mappé). Si vous y déplacez une installation existante, Hydranos peut démarrer en mode de secours (voir [[Exploiter Hydranos|Operating-Hydranos-FR]]).
 - **Les chemins dans `default.toml` demandent des barres obliques ou des apostrophes simples.** TOML traite `\` entre guillemets doubles comme un échappement, donc `data_dir = "C:\Hydranos\data"` ne se lit pas et Hydranos s'arrête. Écrivez `"C:/Hydranos/data"` ou `'C:\Hydranos\data'`. Cette règle ne vaut que pour le fichier TOML : dans les champs de l'interface web (**Chemin d'enregistrement** (*Save Path*) de la catégorie, **Déplacer vers un dossier…** (*Set location…*), dossiers surveillés), tapez des chemins Windows normaux comme `D:\Media\Movies`. L'action de workflow **move files to a folder** accepte la même chose : un chemin de lecteur (`D:\archive`) ou un chemin UNC ; `\archive`, sans le lecteur, est refusé (voir [[Workflows|Workflows-FR]]).
 
 ### Modifier default.toml
@@ -74,25 +74,25 @@ Deux façons, choisissez-en une :
 - **Depuis l'interface web (le plus simple) :** Config › **Paramètres avancés (default.toml)** (*Advanced settings (default.toml)*), changez la valeur, cliquez sur **Enregistrer les réglages** (*Save settings*). Les réglages qui demandent un redémarrage sont signalés à l'enregistrement.
 - **À la main :** quittez Hydranos depuis l'icône de notification, ouvrez `C:\Hydranos\default.toml` dans le Bloc-notes, modifiez, enregistrez, relancez Hydranos. Hydranos ne lit le fichier qu'au démarrage.
 
-Pour redémarrer, utilisez le redémarrage de l'interface web (ou icône de notification › **Quit Hydranos**, attendez que `hydranos.exe` ait disparu du Gestionnaire des tâches, et relancez-le). Depuis la 4.4, le redémarrage fait le même arrêt propre que **Quit** (état de reprise enregistré), et sous Windows le processus qui s'arrête lance lui-même son successeur, avec les mêmes arguments de ligne de commande, avant de quitter (`restart: successor started` dans `hydranos.log`). Seule exception : un service, voir *Démarrer avec Windows*.
+Pour redémarrer, utilisez un bouton de redémarrage de l'interface web, ou quittez depuis l'icône de notification, attendez que `hydranos.exe` ait disparu du Gestionnaire des tâches, et relancez-le. Les deux enregistrent votre progression. Si vous faites tourner Hydranos en service, voyez d'abord *Démarrer avec Windows*.
 
 ## Premier démarrage
 
-Double-cliquez sur `hydranos.exe` (ou lancez votre raccourci). Aucune fenêtre de console ne s'ouvre : `hydranos.exe` est un programme Windows (graphique). Une icône Hydranos apparaît dans la zone de notification à côté de l'horloge (elle peut se trouver sous la flèche des icônes cachées `^`), et l'interface web répond sur `http://127.0.0.1:8199`.
+Double-cliquez sur `hydranos.exe` (ou sur votre raccourci). Aucune fenêtre ne s'ouvre. Une icône Hydranos apparaît à côté de l'horloge (elle peut se trouver sous la flèche des icônes cachées `^`), et l'interface web répond sur `http://127.0.0.1:8199`.
 
 Pour voir le journal en direct :
 
 - Lancez-le depuis PowerShell ou `cmd` : il s'attache à cette fenêtre et y affiche son journal.
-- Ajoutez `--console` à la Cible du raccourci : il ouvre sa propre fenêtre de console. **Préférez icône de notification › Quit à la croix de cette fenêtre** : fermer la console lance bien l'arrêt propre, mais Windows termine le processus quelques secondes plus tard, donc l'enregistrement peut être interrompu (voir *Arrêter proprement*).
+- Ou ajoutez `--console` à la Cible du raccourci, et Hydranos ouvre sa propre fenêtre. **Quittez depuis l'icône de notification, pas avec la croix de cette fenêtre** : Windows ne laisse à Hydranos que quelques secondes après la fermeture, donc l'enregistrement peut être interrompu (voir *Arrêter proprement*).
 
-Ce qui est écrit avant que la console soit attachée n'apparaît jamais dans une fenêtre de console : `--version`, `--help`, `hash-password` et le message sur l'emplacement 4.3 n'affichent rien dans la fenêtre PowerShell ou `cmd`, même lancés depuis celle-ci (lu dans le code, non testé sous Windows). Redirigés, ils écrivent bien : `.\hydranos.exe --version | Out-String`, ou `> out.txt`. C'est ainsi que `hydranos-update` lit la version installée. `reset-password` écrit quand même le nouveau hash dans `default.toml` ; vérifiez avec le Bloc-notes que `[auth]` a un nouveau `password_hash`, puis lancez Hydranos.
+`--version`, `--help` et `hash-password` n'affichent rien dans la fenêtre PowerShell ou `cmd` (lu dans le code, non testé sous Windows). Envoyez leur sortie ailleurs pour la lire : `.\hydranos.exe --version | Out-String`, ou `> out.txt`. `reset-password` ne peut pas non plus demander le mot de passe sous Windows : envoyez-le-lui avec `'YOUR_NEW_PASSWORD' | .\hydranos.exe reset-password`. Vérifiez ensuite dans le Bloc-notes que `[auth]` a un nouveau `password_hash`, et lancez Hydranos.
 
-Le journal est aussi écrit dans `hydranos.log` à côté de la config, sauf si la variable d'environnement `HYDRANOS_LOG_STDOUT` est définie (à n'importe quelle valeur, même `0`). Si Hydranos ne semble pas démarrer, lisez d'abord ce fichier.
+Si Hydranos ne semble pas démarrer, lisez `hydranos.log`, à côté du fichier de configuration. (Il n'est pas écrit si vous définissez la variable d'environnement `HYDRANOS_LOG_STDOUT`, à n'importe quelle valeur, même `0`.)
 
 **Faites-le dans cet ordre :**
 
-1. **Créez d'abord le compte admin.** Ouvrez `http://127.0.0.1:8199` sur ce PC et suivez *Premier démarrage* sur [[Installation & premier démarrage|Installation-and-First-Run-FR]]. Tant que le compte n'existe pas, tout appelant de votre réseau local (adresse de bouclage, privée ou lien-local) qui peut joindre le port 8199 et qui a le code de configuration de `hydranos.log` peut le créer ; une adresse publique reçoit un 403 (voir [[Sécurité & accès|Security-and-Access-FR]]). Les connexions de ce PC vers `127.0.0.1` ne sont pas filtrées par le Pare-feu Windows (comportement de Windows, non testé par le mainteneur), vous n'avez donc pas besoin de répondre à l'invite du pare-feu pour cela.
-2. **Répondez ensuite à l'invite du Pare-feu Windows.** Elle apparaît dans les premières secondes, quand Hydranos ouvre le port 8199 sur toutes les interfaces, puis les ports des moteurs. Cochez uniquement **Réseaux privés** et cliquez sur **Autoriser l'accès**. Ne cliquez pas sur **Annuler** : Windows peut alors enregistrer une règle de *blocage* pour `hydranos.exe`, et une règle de blocage l'emporte sur toute règle d'autorisation ajoutée plus tard (comportement de Windows, non testé par le mainteneur ; supprimez-la dans *Pare-feu Windows Defender avec fonctions avancées de sécurité* › **Règles de trafic entrant**).
+1. **Créez d'abord le compte admin.** Ouvrez `http://127.0.0.1:8199` sur ce PC et suivez *Premier démarrage* sur [[Installation & premier démarrage|Installation-and-First-Run-FR]]. Tant que le compte n'existe pas, toute personne de votre réseau local qui a le code de configuration de `hydranos.log` peut le créer (voir [[Sécurité & accès|Security-and-Access-FR]]). Vous n'avez pas besoin de répondre à l'invite du pare-feu pour cette étape : le Pare-feu Windows ne filtre pas les connexions de ce PC vers lui-même (comportement de Windows, non testé par le mainteneur).
+2. **Répondez ensuite à l'invite du Pare-feu Windows**, qui apparaît dans les premières secondes. Cochez uniquement **Réseaux privés** et cliquez sur **Autoriser l'accès**. Ne cliquez pas sur **Annuler** : Windows peut alors bloquer `hydranos.exe`, et ce blocage l'emporte sur toute règle ajoutée plus tard (comportement de Windows, non testé par le mainteneur ; supprimez-le dans *Pare-feu Windows Defender avec fonctions avancées de sécurité* › **Règles de trafic entrant**).
 
 Hydranos écoute sur le port 8199 (TCP) pour l'interface web et les API, et sur 16171 (race) et 16172 (hoard), en TCP et UDP, pour les pairs ; la liste complète est sur [[Installation & premier démarrage|Installation-and-First-Run-FR]]. Pour créer les règles vous-même, ouvrez un PowerShell élevé (menu Démarrer, tapez `PowerShell`, clic droit › **Exécuter en tant qu'administrateur**) et lancez, pour les ports des pairs uniquement :
 
@@ -117,7 +117,7 @@ N'ajoutez une règle pour TCP 8199 que si vous voulez accéder à l'interface we
 
 ## Arrêter proprement
 
-Un arrêt propre ferme l'API (les onglets ouverts de l'interface web ne la retiennent plus : leurs connexions en direct se terminent d'elles-mêmes, et l'attente est bornée à 5 s), envoie `stopped` aux trackers (5 s au plus), puis enregistre l'état de reprise de chaque moteur (un thread par moteur) et quitte. Il commence dès qu'il est demandé, avec une ligne WARN `<what>: draining the API and flushing resume data` dans `hydranos.log`. Le code écoute :
+Un arrêt propre prévient les trackers et enregistre la progression de chaque torrent. Voici les façons d'arrêter Hydranos, et si vous pouvez compter dessus :
 
 | Déclencheur | `<what>` dans le journal | Fiable ? |
 |---|---|---|
@@ -130,15 +130,15 @@ Un arrêt propre ferme l'API (les onglets ouverts de l'interface web ne la retie
 | Fermer votre session Windows | `sign-out` | Non testé sous Windows. Ces deux événements n'atteignent un programme que par une console, et Microsoft documente qu'un programme qui a une fenêtre (l'icône de notification en est une) ne les reçoit pas. N'y comptez pas. |
 | Arrêter ou redémarrer Windows | `system shutdown` | Comme la fermeture de session. |
 
-L'icône disparaît tout de suite, avant l'enregistrement : le signe que l'enregistrement est terminé, c'est la disparition de `hydranos.exe` du Gestionnaire des tâches (ou `shutdown flush complete` dans `hydranos.log`).
+L'icône disparaît avant la fin de l'enregistrement. Il est terminé quand `hydranos.exe` disparaît du Gestionnaire des tâches (ou quand `hydranos.log` indique `shutdown flush complete`).
 
 **Fin de tâche** dans le Gestionnaire des tâches, `taskkill /F` et un plantage mettent fin à Hydranos **sans** l'enregistrement.
 
-Ce que vous perdez chaque fois que l'enregistrement n'a pas lieu (ou est interrompu) : jusqu'aux 300 dernières secondes de progression des pièces, des compteurs d'envoi/réception et du temps de seed par moteur (l'état de reprise est enregistré toutes les 300 s, et immédiatement quand un torrent est ajouté, se termine ou est déplacé). Les torrents touchés par la progression perdue sont revérifiés au démarrage suivant ; ce n'est pas une revérification de toute votre bibliothèque. Détails sur [[Exploiter Hydranos|Operating-Hydranos-FR]].
+Sans l'enregistrement, vous perdez jusqu'aux cinq dernières minutes de progression, de compteurs d'envoi et de réception et de temps de seed. Seuls les torrents touchés sont revérifiés au démarrage suivant, pas toute votre bibliothèque. Détails sur [[Exploiter Hydranos|Operating-Hydranos-FR]].
 
-**Si vous éteignez le PC tous les soirs**, faites d'icône de notification › **Quit Hydranos** l'étape qui précède l'arrêt, et attendez que `hydranos.exe` ait disparu du Gestionnaire des tâches. Hydranos 4.4 essaie d'enregistrer à l'arrêt de Windows, mais comme le dit le tableau, ce n'est pas une chose sur laquelle compter.
+**Si vous éteignez le PC tous les soirs**, cliquez d'abord sur icône de notification › **Quit Hydranos** et attendez que `hydranos.exe` ait disparu du Gestionnaire des tâches. Hydranos essaie d'enregistrer quand Windows s'éteint, mais ne comptez pas dessus.
 
-`HYDRANOS_STOP_TIMEOUT` borne l'enregistrement (120 s par défaut ; `120`, `60s`, `2m` ou `1m30s`). Au-delà, Hydranos quitte avec ce qui est déjà écrit et journalise `shutdown flush hit HYDRANOS_STOP_TIMEOUT; leaving with what is saved`. Un arrêt complet dure donc au plus 130 s environ (5 s de vidange, 5 s pour les trackers, puis l'enregistrement).
+Un arrêt prend environ 130 s au plus. L'enregistrement lui-même s'arrête au bout de 120 s, ce que vous pouvez changer avec la variable d'environnement `HYDRANOS_STOP_TIMEOUT` (`120`, `60s`, `2m` ou `1m30s`). Si le temps manque, le journal indique `shutdown flush hit HYDRANOS_STOP_TIMEOUT; leaving with what is saved`.
 
 ## Démarrer avec Windows
 
@@ -151,12 +151,12 @@ nssm install Hydranos "C:\Hydranos\hydranos.exe" "--config C:\Hydranos\default.t
 nssm start Hydranos
 ```
 
-Passez `--config` avec un chemin absolu, pour que l'emplacement des fichiers ne dépende jamais du dossier de travail du service. Un service tourne dans sa propre session, il n'y a donc pas d'icône de notification ; utilisez l'interface web. L'arrêt d'un service n'est propre que si le wrapper envoie Ctrl+C ou Ctrl+Pause à une console à laquelle Hydranos est attaché (il n'en a une à lui que lancé avec `--console`) ; qu'un wrapper donné le fasse n'a pas été vérifié pour la 4.4. Si perdre jusqu'à 300 s d'état de reprise à chaque arrêt vous gêne, préférez le dossier de démarrage.
+Passez toujours `--config` avec un chemin complet. Un service n'a pas d'icône de notification : utilisez l'interface web. Arrêter le service n'enregistre votre progression que si le wrapper envoie Ctrl+C ou Ctrl+Pause à Hydranos, et seulement si Hydranos a une console (`--console`) ; aucun wrapper n'a été vérifié. Si perdre jusqu'à cinq minutes de progression à chaque arrêt vous gêne, utilisez plutôt le dossier de démarrage.
 
 Sous un service :
 
-- **Redémarrez par le service** (`nssm restart Hydranos`), pas avec le redémarrage de l'interface web. Le redémarrage de l'interface fait lancer à Hydranos son propre successeur hors du wrapper puis quitter avec le code 75, ce à quoi un wrapper peut aussi répondre en lançant une copie : deux instances sur les mêmes fichiers et les mêmes ports (lu dans le code, non testé).
-- **Arrêtez le service avant une mise à jour** (`nssm stop Hydranos`, lancez le programme de mise à jour, `nssm start Hydranos`). La demande d'arrêt du programme de mise à jour est un événement `Local\`, qui n'atteint que les processus de votre propre session, pas un service (d'après les règles de Windows sur les noms d'objets, non testé).
+- **Redémarrez par le service** (`nssm restart Hydranos`), pas avec les boutons de l'interface web. Ceux-ci font lancer à Hydranos une nouvelle copie de lui-même, et le service peut en lancer une autre : deux copies sur les mêmes fichiers (lu dans le code, non testé).
+- **Arrêtez le service avant une mise à jour** (`nssm stop Hydranos`, lancez le programme de mise à jour, `nssm start Hydranos`). Il ne peut arrêter qu'un Hydranos qui tourne dans votre propre session Windows, pas un service (d'après les règles de Windows, non testé).
 
 ## Variables d'environnement sous Windows
 
@@ -212,7 +212,7 @@ N'utilisez `seed_mode=true` que si vous savez que les données sont complètes e
 
 ## Mise à jour
 
-**Depuis l'icône de notification (ou à la main).** **Check for updates** exécute `hydranos-update.exe --dir <its folder>` dans une fenêtre `cmd`. Vous pouvez aussi le lancer vous-même ; passez toujours `--dir`, car le programme de mise à jour lit la version installée en exécutant `hydranos.exe --version` dans ce dossier (`--dir` vaut par défaut le dossier courant, et lancé d'ailleurs il affiche `installed: unknown`) :
+**Depuis l'icône de notification.** Cliquez sur **Check for updates**. Vous pouvez aussi lancer vous-même le programme de mise à jour ; donnez-lui toujours le dossier d'Hydranos avec `--dir`, sinon il cherche au mauvais endroit et affiche `installed: unknown` :
 
 ```
 "C:\Hydranos\hydranos-update.exe" --dir "C:\Hydranos" --check
@@ -220,21 +220,21 @@ N'utilisez `seed_mode=true` que si vous savez que les données sont complètes e
 "C:\Hydranos\hydranos-update.exe" --dir "C:\Hydranos" --tag v4.14.0
 ```
 
-Ses options : `--check`, `--dir <folder>`, `--tag <vX.Y.Z>`, `--yes` et, depuis la 4.4, `--config <file>` (par défaut : `default.toml` dans `--dir`). Le programme de mise à jour lit cette config pour envoyer ses propres requêtes (API GitHub, le zip) comme le démon envoie les siennes : `[daemon] egress`, le kill switch et le mode réseau (voir [[VPN & sortie réseau|VPN-and-Egress-FR]]). Quand cette route n'est pas la route directe, ou que le kill switch est armé, il affiche d'abord `network: …`. Un fichier absent signifie la route par défaut ; un fichier qui n'est pas du TOML valide arrête le programme de mise à jour. L'icône de notification ne passe jamais `--config` : si votre config n'est pas à côté de `hydranos.exe`, lancez le programme de mise à jour à la main avec `--config`.
+`--check` ne fait que regarder, `--tag <vX.Y.Z>` installe une version donnée, même plus ancienne, et `--yes` saute la question. Le programme lit `default.toml` pour que ses téléchargements empruntent la même route réseau qu'Hydranos, réglages VPN compris (voir [[VPN & sortie réseau|VPN-and-Egress-FR]]). Si votre config n'est pas à côté de `hydranos.exe`, lancez-le à la main avec `--config <file>` : l'icône de notification ne le passe pas.
 
-Il affiche la version installée et la version disponible, télécharge le zip depuis les releases GitHub, et le vérifie avec le `.sha256` publié. Il refuse d'installer si la somme de contrôle manque ou ne correspond pas. Il demande ensuite `replace the binaries with <tag>? [y/N]` (`--yes` saute la question). Seuls les fichiers du programme déjà présents dans le dossier sont remplacés : `hydranos.exe` et `hydranos-update.exe` (et `hydranos-engine.exe`, si un zip de release en contenait un ; ceux de la 4.4 non). `default.toml`, `data\`, les dossiers des moteurs et le journal ne sont pas dans l'archive et ne sont jamais touchés. `--tag` installe une version donnée, y compris plus ancienne.
+Le programme affiche les versions installée et disponible, télécharge la nouvelle et la vérifie. Si la vérification échoue, il n'installe rien. Il demande ensuite `replace the binaries with <tag>? [y/N]` et ne remplace que les fichiers du programme. Vos réglages, vos données et votre journal ne sont jamais touchés.
 
-Avant de remplacer quoi que ce soit, il doit arrêter Hydranos. Depuis la 4.4, il le demande par un événement nommé, `Local\HydranosStop`, qu'Hydranos attend : Hydranos journalise `stop requested by the updater` et fait le même arrêt propre qu'icône de notification › **Quit** (état de reprise enregistré). Quand cet événement n'existe pas, le programme de mise à jour se rabat sur `taskkill /IM hydranos.exe /T` sans `/F`. Cela arrive avec un Hydranos antérieur à la 4.4, et avec une 4.4 encore sur son écran de démarrage : l'événement, comme l'icône de notification, n'existe qu'une fois les torrents chargés (tant que l'écran de démarrage s'affiche, l'icône n'a pas non plus de **Quit**). `taskkill` sans `/F` n'arrête ni l'un ni l'autre, car Hydranos n'a pas de fenêtre qu'il pourrait fermer. Dans les deux cas, il attend ensuite jusqu'à 60 secondes que `hydranos.exe` ait disparu. Donc :
+Avant de remplacer les fichiers, le programme demande à Hydranos de s'arrêter, avec le même arrêt propre qu'icône de notification › **Quit**, et attend jusqu'à 60 secondes. Donc :
 
 1. Cliquez sur **Check for updates** (ou lancez le programme de mise à jour) et répondez `y`.
 2. Attendez. Hydranos s'arrête tout seul, le programme de mise à jour remplace les binaires et affiche `updated to <tag>. Start hydranos again.`
 3. Relancez Hydranos vous-même : le programme de mise à jour ne le fait pas (SmartScreen peut redemander : **Informations complémentaires** › **Exécuter quand même**).
 
-> **Bug connu en 4.4 :** une mise à jour lancée alors qu'Hydranos est encore sur son écran de démarrage ne peut pas l'arrêter : il n'y a pas encore d'événement d'arrêt et `taskkill` est ignoré, donc elle se termine toujours par `still running after 60s`, rien n'est remplacé. Trouvé en lisant le code, non reproduit. Attendez que l'écran de démarrage ait disparu avant de mettre à jour.
+> **Bug connu en 4.4 :** le programme de mise à jour ne peut pas arrêter un Hydranos encore sur son écran de démarrage. Il se termine par `still running after 60s` et ne remplace rien. Trouvé en lisant le code, non reproduit. Attendez que l'écran de démarrage disparaisse avant de mettre à jour.
 
-S'il se termine par `hydranos is still running after 60s -- stop it yourself, nothing was replaced`, rien n'a changé. Un arrêt propre peut durer plus de 60 s, puisque l'enregistrement seul peut prendre jusqu'à `HYDRANOS_STOP_TIMEOUT` (120 s par défaut) sur une grosse bibliothèque ; Hydranos continue de s'arrêter quoi qu'il arrive. Attendez que `hydranos.exe` ait disparu du Gestionnaire des tâches et relancez le programme de mise à jour.
+S'il se termine par `hydranos is still running after 60s -- stop it yourself, nothing was replaced`, rien n'a changé. Avec une grosse bibliothèque, Hydranos peut avoir besoin de plus de 60 s pour enregistrer, et il est encore en train de s'arrêter. Attendez que `hydranos.exe` ait disparu du Gestionnaire des tâches et relancez le programme de mise à jour.
 
-**Mettre à jour de la 4.3.x vers la 4.4.** Le programme de mise à jour qui tourne est celui de la 4.3, et l'Hydranos qu'il doit arrêter n'a pas d'événement d'arrêt : quittez d'abord, comme en 4.3. Lancez la mise à jour, attendez la question `[y/N]`, icône de notification › **Quit Hydranos**, attendez que `hydranos.exe` ait disparu du Gestionnaire des tâches, puis répondez `y` : le programme de mise à jour trouve Hydranos arrêté et remplace les binaires.
+**Mettre à jour depuis une 4.3.x.** L'ancien programme de mise à jour ne peut pas arrêter Hydranos à votre place. Lancez la mise à jour, attendez la question `[y/N]`, cliquez sur icône de notification › **Quit Hydranos**, attendez que `hydranos.exe` ait disparu du Gestionnaire des tâches, puis répondez `y`.
 
 **Sous un service**, arrêtez le service avant la mise à jour (voir *Démarrer avec Windows*).
 
@@ -281,9 +281,9 @@ Sur l'onglet Réseau (Config › **Paramètres avancés (default.toml)** › **R
 | **Gluetun** | Pas refusé, mais ne le choisissez pas. Il est prévu pour un Hydranos qui tourne dans le réseau de gluetun (Docker sous Linux). Un `hydranos.exe` natif sort toujours par la route par défaut, alors que le kill switch signale chaque moteur comme couvert (`inside gluetun's network: gluetun's firewall is the kill switch`). |
 | **Proxy SOCKS5** (SOCKS5 proxy), **Proxy SOCKS5 + relais PROXY-v2** (SOCKS5 + PROXY-v2 relay) | Rien en eux ne dépend de la plateforme (non testé par le mainteneur sous Windows). |
 
-- **`bind_interface` est refusé sous Windows** depuis la 4.4 : l'épinglage d'interface est réservé à Linux. `POST /api/network/mode` et `POST /api/engines` répondent 400 à une valeur non vide, et le formulaire **+ Add an engine** a son champ d'interface désactivé (**Linux seulement** (Linux only)). Les paramètres avancés et une modification à la main ne vous en empêchent pas, mais un moteur dont le `default.toml` le définit encore démarre **hors du réseau** : pas d'écoute, pas de connexion sortante, pas d'annonce, ni DHT ni LSD, avec un WARN au démarrage (`… -- this engine will not announce, accept or dial any peer until the key is removed`). Retirez la clé et redémarrez.
-- **Laissez Interface du démon (Daemon interface) vide.** L'onglet Réseau et `POST /api/network/egress` acceptent un `[daemon] bind_interface` sous Windows, mais chaque requête du démon lui-même (listes des trackers et du filtre IP, vérification de mise à jour, webhooks, URL `.torrent`, et `hydranos-update`) qui sort en direct ou par `[proxy]` (egress `direct` ou `proxy`, ou `auto` quand aucun moteur ne prête de proxy ni de tunnel) est alors refusée avec `[daemon] bind_interface "…" cannot be applied on this platform; set a proxy instead (the request is refused rather than sent by the default route)`. Une route empruntée à un moteur (`engine:<id>`, ou `auto` en mode SOCKS5 avec un proxy de moteur) n'est pas touchée. Définir `[proxy]` ne lève pas le refus tant que l'interface est définie : pour faire passer ces requêtes ailleurs, videz **Interface du démon** et utilisez `[proxy]` (voir [[VPN & sortie réseau|VPN-and-Egress-FR]]).
-- **Le kill switch et un VPN à l'échelle du système.** Le kill switch d'Hydranos ne connaît que ses propres sorties (proxy, tunnel, interface). Armé (`[daemon] kill_switch = true`, ou un mode SOCKS5), il bloque un moteur qui n'en a aucune sauf si sa section indique `allow_direct = true` : avec un VPN à l'échelle du système, laissez le kill switch désarmé (c'est le cas en mode Direct) ou marquez ces moteurs `allow_direct`. C'est le kill switch du client système qui vous protège.
+- **Vous ne pouvez pas lier un moteur à une interface sous Windows** (`bind_interface`) : c'est réservé à Linux, et l'interface web le refuse. Si votre `default.toml` contient encore cette clé dans la section d'un moteur, ce moteur reste **hors du réseau** et le journal indique `… -- this engine will not announce, accept or dial any peer until the key is removed`. Retirez la clé et redémarrez.
+- **Laissez Interface du démon (Daemon interface) vide.** L'onglet Réseau accepte une valeur, mais sous Windows Hydranos refuse alors ses propres requêtes qui sortent en direct ou par `[proxy]` (listes des trackers et du filtre IP, vérification de mise à jour, webhooks, URL `.torrent`) avec `[daemon] bind_interface "…" cannot be applied on this platform; set a proxy instead (the request is refused rather than sent by the default route)`. Malgré ce que dit le message, régler un proxy ne suffit pas : videz aussi le champ. Voir [[VPN & sortie réseau|VPN-and-Egress-FR]].
+- **Le kill switch et un VPN à l'échelle du système.** Hydranos ne voit pas votre application VPN : comptez donc sur le kill switch de cette application. Laissez celui d'Hydranos désactivé, comme le fait le mode **Direct**. Si vous l'activez, ou si vous utilisez un mode SOCKS5, il bloque tout moteur sans proxy à lui, sauf si vous ajoutez `allow_direct = true` à la section de ce moteur.
 - **Port redirigé.** Si votre fournisseur vous donne un port redirigé, mettez-le dans `listen_port` sous `[hoard]` (ou `[race]`), et ajoutez `auto_port_forward = false` en haut de `default.toml` (avant `[daemon]`) ; puis redémarrez.
 - **Vérification.** VPN activé, l'**IP de sortie** (*Exit IP*) de l'en-tête doit afficher l'adresse du VPN. La page de profil de votre tracker, qui liste l'adresse depuis laquelle vous avez annoncé, est la vérification qui fait foi.
 

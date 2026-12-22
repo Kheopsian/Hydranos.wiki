@@ -4,25 +4,25 @@
 
 *S'applique à Hydranos 4.4.*
 
-Trouvez votre symptôme, lisez la cause probable, lancez la vérification, appliquez la solution ; l'explication se trouve sur la page liée. Le texte en `code` est cité exactement tel que Hydranos l'affiche : vous pouvez donc le chercher dans votre journal.
+Trouvez votre symptôme, puis suivez la cause, la vérification et la solution. Le texte en `code` est exactement ce qu'affiche Hydranos : vous pouvez donc le chercher dans votre journal.
 
 Commencez par réunir trois informations :
 
-- **Version** : dans l'en-tête de l'interface web, à côté de **Démon torrent** (**Torrent Daemon**) ; ou `hydranos --version` (Docker : `docker exec hydranos hydranos --version`) affiche `hydranos 4.x.y`. Sous Windows, utilisez l'en-tête : `hydranos.exe` est un programme fenêtré dont le `--version` n'atteint pas de console (d'après le code, non testé).
-- **Journal** : `hydranos.log` à côté de votre `default.toml`, heures en UTC. Docker : `/config/hydranos.log` ou `docker logs hydranos`. systemd : `/etc/hydranos/hydranos.log` ou `journalctl -u hydranos`. Windows : à côté de `hydranos.exe` (avec `--config`, à côté de ce fichier), par exemple `C:\Hydranos\hydranos.log` ; suivez-le dans PowerShell avec `Get-Content C:\Hydranos\hydranos.log -Wait`. Le fichier tourne de lui-même à 128 Mio (`hydranos.log.1` à `.4`). L'onglet **Journaux** (**Logs**) ne garde que les 2000 dernières lignes : pour tout ce qui est plus ancien, lisez le fichier.
-- **Santé** : `curl http://127.0.0.1:8199/health` répond `starting`, `healthy`, `degraded` (lisez ses `problems`) ou `unhealthy` (HTTP 503 : le store ne répond pas, ou aucun moteur n'écoute les pairs) ; en mode de secours, le texte brut `ok` ([[Supervision & journaux|Monitoring-and-Logs-FR]]).
+- **Version** : dans l'en-tête de l'interface web, à côté de **Démon torrent** (**Torrent Daemon**). Sans l'interface web : `hydranos --version`, ou `docker exec hydranos hydranos --version`. Sous Windows, utilisez l'en-tête : la commande n'y affiche rien (d'après le code, non testé).
+- **Journal** : `hydranos.log`, à côté de votre `default.toml` (heures en UTC). Docker : `docker logs hydranos` ou `/config/hydranos.log`. systemd : `journalctl -u hydranos` ou `/etc/hydranos/hydranos.log`. Windows : par exemple `C:\Hydranos\hydranos.log` ; suivez-le dans PowerShell avec `Get-Content C:\Hydranos\hydranos.log -Wait`. L'onglet **Journaux** (**Logs**) ne garde que les 2000 dernières lignes.
+- **Santé** : `curl -H "X-Api-Key: YOUR_API_KEY" http://127.0.0.1:8199/health` répond `starting`, `healthy`, `degraded` (un moteur a un problème : lisez `problems`) ou `unhealthy` (la base de données ne répond pas, ou aucun moteur ne peut recevoir de pairs). En mode de secours, il répond `ok` ([[Supervision & journaux|Monitoring-and-Logs-FR]]).
 
-Tous les bouchons (stubs) et bugs connus de la 4.4 sont listés sur [[Limites connues de la 4.4|Known-Limitations-FR]].
+Ce qui ne fonctionne pas encore est listé sur [[Limites connues|Known-Limitations-FR]].
 
 ## Installation et connexion
 
 ### Juste après un démarrage, l'interface web affiche un écran de progression et l'API répond 503
 
-*Cause :* le port 8199 s'ouvre tout de suite ; tant que les torrents ne sont pas chargés, l'interface affiche l'écran de démarrage et l'API, la connexion, le shim et `/mcp` répondent **503** (`Retry-After: 5`) `Hydranos is starting (<phase>): <restored> of <total> torrents restored`. La ligne de journal `hydra API ready` y met fin. *Solution :* patientez ; les clients réessaient. Une connexion refusée signifie que le processus ne tourne pas : lisez le journal. *Voir :* *Pendant le démarrage* sur [[Exploiter Hydranos|Operating-Hydranos-FR]].
+*Cause :* Hydranos charge encore vos torrents. Tant qu'il n'a pas fini, l'API et vos outils reçoivent **503** `Hydranos is starting (<phase>): <restored> of <total> torrents restored`. *Solution :* attendez la ligne de journal `hydra API ready` ; vos outils réessaient d'eux-mêmes. Si la connexion est refusée, Hydranos ne tourne pas : lisez le journal. *Voir :* *Pendant le démarrage* sur [[Exploiter Hydranos|Operating-Hydranos-FR]].
 
 ### Un health check Docker passe alors que Hydranos est en mauvaise santé (unhealthy)
 
-*Cause :* `grep -q healthy` correspond aussi à `"unhealthy"` (et l'image n'a pas `curl`). *Solution :* la sonde `bash` de [[Docker|Docker-Install-FR]], qui cherche `"status":"(healthy|degraded|starting)"` ; `starting` répond HTTP 200, un long `start_period` est donc inutile. Docker ne redémarre pas un conteneur marqué unhealthy.
+*Cause :* le contrôle cherche `healthy`, qui correspond aussi à `unhealthy`. *Solution :* utilisez le contrôle de santé donné sur [[Docker|Docker-Install-FR]]. Docker ne redémarre pas un conteneur marqué unhealthy.
 
 ### Le processus se termine aussitôt avec `reading <path>: …` ou `parsing <path>: …`
 
@@ -30,7 +30,7 @@ Tous les bouchons (stubs) et bugs connus de la 4.4 sont listés sur [[Limites co
 
 ### Premier démarrage : **Créer le compte** (**Create account**) échoue avec `first-run setup only answers a local caller`
 
-*Cause :* un reverse proxy a transmis un `X-Forwarded-For` public, ou l'adresse du navigateur n'est pas privée (CGNAT/Tailscale `100.64.0.0/10` compris). *Solution :* créez le compte une fois depuis la machine ou votre réseau local (`http://192.0.2.10:8199`), ou lancez `hydranos reset-password '<password>'` sur l'hôte, comme le dit le message, puis redémarrez. *Voir :* [[Sécurité & accès|Security-and-Access-FR]].
+*Cause :* Hydranos pense que vous vous connectez depuis Internet. Cela arrive à travers un reverse proxy, ou depuis certaines adresses de VPN comme celles de Tailscale (`100.64.0.0/10`). *Solution :* créez le compte depuis la machine elle-même ou votre réseau local (`http://192.0.2.10:8199`), ou lancez `hydranos reset-password` sur l'hôte et redémarrez. *Voir :* [[Sécurité & accès|Security-and-Access-FR]].
 
 ### Premier démarrage : `wrong or missing setup code`
 
@@ -42,11 +42,11 @@ Tous les bouchons (stubs) et bugs connus de la 4.4 sont listés sur [[Limites co
 
 ### Mot de passe oublié, ou `invalid credentials` sur **Hydranos login**
 
-*Solution :* sur l'hôte, `hydranos reset-password '<new password>'` (8 caractères au moins ; Docker : `docker exec hydranos hydranos reset-password '…'`), puis redémarrez Hydranos. Sous Windows, quittez d'abord Hydranos ; la commande n'y affiche rien mais écrit le fichier. Ou mettez `password_hash = ""` sous `[auth]` pendant l'arrêt : l'écran **Bienvenue dans Hydranos** (**Welcome to Hydranos**) revient. La clé API ne change pas. *Voir :* [[Sécurité & accès|Security-and-Access-FR]].
+*Solution :* lancez `hydranos reset-password` sur l'hôte (Docker : `docker exec -it hydranos hydranos reset-password`), tapez un nouveau mot de passe d'au moins 8 caractères, puis redémarrez Hydranos. Sous Windows, quittez d'abord Hydranos et utilisez la commande donnée sous *Premier démarrage* sur [[Windows|Windows-Install-FR]]. Si le bon mot de passe est refusé, attendez : cinq échecs de connexion bloquent votre adresse pendant une minute ou plus. La clé API ne change pas. *Voir :* [[Sécurité & accès|Security-and-Access-FR]].
 
 ### Chaque appel d'API répond 401 `{"error":"Invalid or missing API key"}`
 
-*Cause :* une clé erronée ou ancienne, ou une clé envoyée par `?apikey=` dans l'adresse, refusée depuis la 4.6 (envoyez-la dans l'en-tête `X-Api-Key`). Une clé vide ou la valeur d'exemple `change-me-in-production` est remplacée au démarrage ; si `default.toml` ne peut pas être écrit, le journal indique `the API stays closed` : une clé vide refuse alors tous les appels, et la valeur d'exemple continue de fonctionner pour quiconque la connaît. *Solution :* copiez `[daemon] api_key` depuis `default.toml` dans vos clients ; dans le second cas, rendez le fichier accessible en écriture et redémarrez. *Voir :* [[Sécurité & accès|Security-and-Access-FR]].
+*Cause :* la clé est fausse ou ancienne, ou votre outil l'envoie par `?apikey=` dans l'adresse, ce qui est refusé depuis la 4.6 (utilisez l'en-tête `X-Api-Key`). *Solution :* copiez `[daemon] api_key` depuis `default.toml` dans vos outils. Si la clé y est vide et que le journal indique `the API stays closed`, Hydranos ne peut pas écrire le fichier : corrigez ses permissions et redémarrez. *Voir :* [[Sécurité & accès|Security-and-Access-FR]].
 
 ### Des lignes WARN `config: … is ignored: …. Instead: ….` à chaque démarrage
 
@@ -74,7 +74,7 @@ Tous les bouchons (stubs) et bugs connus de la 4.4 sont listés sur [[Limites co
 
 ### Le **Test** du client reçoit un HTTP 403 avec le corps `Forbidden.`, ou la connexion répond `Fails.`
 
-*Cause :* le 403 `Forbidden.` répond à tout appel sans session : la connexion a échoué. `Fails.` (HTTP 200) signifie un nom d'utilisateur, un mot de passe ou une clé erronés, ou un corps JSON au lieu d'un formulaire. *Vérification :* `curl -i --data-urlencode 'username=admin' --data-urlencode 'password=YOUR_PASSWORD' http://127.0.0.1:8199/api/v2/auth/login` doit répondre `Ok.` avec `Set-Cookie: SID=…`. *Solution :* compte admin, ou n'importe quel nom d'utilisateur avec la clé API comme mot de passe ; port 8199, sans URL de base. *Voir :* [[Shim qBittorrent & automatisation|qBittorrent-Shim-and-Automation-FR]].
+*Cause :* la connexion a échoué : nom d'utilisateur, mot de passe ou clé API erronés. *Vérification :* `curl -i --data-urlencode 'username=admin' --data-urlencode 'password=YOUR_PASSWORD' http://127.0.0.1:8199/api/v2/auth/login` doit répondre `Ok.` avec `Set-Cookie: SID=…`. *Solution :* utilisez le compte admin, ou n'importe quel nom d'utilisateur avec la clé API comme mot de passe. Le port est 8199 et l'URL de base reste vide. *Voir :* [[Shim qBittorrent & automatisation|qBittorrent-Shim-and-Automation-FR]].
 
 ### Le client ne parvient pas du tout à se connecter, Hydranos étant derrière gluetun
 
@@ -82,7 +82,7 @@ Tous les bouchons (stubs) et bugs connus de la 4.4 sont listés sur [[Limites co
 
 ### Les ajouts échouent avec `no save path: category "tv" is unknown and no savepath was given` (le shim répond `Fails.`)
 
-*Cause :* la catégorie est inconnue ou n'a pas de chemin de sauvegarde (une catégorie créée par le client sans `savePath` n'en a pas et est en `hoard`), et le client n'a envoyé aucun `savepath` ni défini de dossier par défaut avec le `save_path` de `setPreferences`. *Solution :* créez-la d'abord dans l'onglet **Catégories** (**Categories**) avec un chemin de sauvegarde et le bon **Mode**. *Voir :* [[Catégories & routage|Categories-and-Routing-FR]].
+*Cause :* la catégorie n'existe pas dans Hydranos ou n'a pas de chemin de sauvegarde, et l'outil n'en a donné aucun. *Solution :* créez d'abord la catégorie dans l'onglet **Catégories** (**Categories**), avec un chemin de sauvegarde et le bon **Mode**. *Voir :* [[Catégories & routage|Categories-and-Routing-FR]].
 
 ### Sonarr ou Radarr ne peut pas importer : le chemin n'existe pas
 
@@ -90,7 +90,7 @@ Tous les bouchons (stubs) et bugs connus de la 4.4 sont listés sur [[Limites co
 
 ### Un objectif de seed du client n'arrête pas le torrent ; les priorités de file sont refusées
 
-*Cause :* depuis la 4.4, le shim renvoie les vrais `ratio`, `uploaded` et `seeding_time` (la 4.3 envoyait 0) : l'objectif de seed propre à un client se déclenche désormais, et peut retirer des torrents. Les limites qu'il envoie deviennent des limites de partage Hydranos, **retenues** tant que le **Minimum seed** déclaré du tracker n'est pas servi, indéfiniment s'il n'en a pas (journal `share limit reached, held: …`). Les positions dans la file répondent 409 (utilisez **Force Start** pour faire passer un torrent devant la file) ; la priorité de fichier 0 est refusée. *Solution :* réglez **Minimum seed** (`0` compris) dans l'onglet **Trackers**. *Voir :* [[File d'attente, limites de partage et de débit|Queue-Share-and-Speed-Limits-FR]], [[Shim qBittorrent & automatisation|qBittorrent-Shim-and-Automation-FR]].
+*Cause :* Hydranos garde le torrent tant que le **Minimum seed** du tracker n'est pas accompli, et pour de bon si vous n'en avez jamais réglé (journal `share limit reached, held: …`). *Solution :* réglez **Minimum seed** dans l'onglet **Trackers**, `0` compris. Les positions dans la file n'existent pas dans Hydranos (409) : utilisez **Force Start** pour faire passer un torrent devant la file. Les fichiers ne peuvent pas être ignorés (la priorité 0 est refusée). *Voir :* [[File d'attente, limites de partage et de débit|Queue-Share-and-Speed-Limits-FR]], [[Shim qBittorrent & automatisation|qBittorrent-Shim-and-Automation-FR]].
 
 ## Ajout de torrents
 
@@ -100,15 +100,15 @@ Tous les bouchons (stubs) et bugs connus de la 4.4 sont listés sur [[Limites co
 
 ### Un torrent a atterri dans un dossier nommé `<name> [1a2b3c4d]`
 
-*Cause :* un autre torrent nomme déjà certains de ses fichiers, avec d'autres octets, et `[dedup] path_collision = "isolate"` (par défaut) lui a donné son propre dossier, `<save path>/<first part of its name> [<first 8 hex digits of its hash>]`, présenté comme son chemin de sauvegarde. Les fichiers qui se vérifient y sont liés en dur ; le mode seed est abandonné. *Solution :* rien, ou `path_collision = "refuse"` sous `[dedup]` puis redémarrez. *Voir :* [[Fichiers qu'un autre torrent détient déjà|Adding-Torrents-and-Existing-Data-FR#fichiers-quun-autre-torrent-détient-déjà]].
+*Cause :* un autre torrent utilise déjà certains des mêmes noms de fichiers avec un contenu différent. Pour protéger ses fichiers, Hydranos a donné au nouveau torrent son propre dossier. *Solution :* rien à faire. Si vous préférez que ces torrents soient refusés, mettez `path_collision = "refuse"` sous `[dedup]` et redémarrez. *Voir :* [[Fichiers qu'un autre torrent détient déjà|Adding-Torrents-and-Existing-Data-FR#fichiers-quun-autre-torrent-détient-déjà]].
 
 ### Un torrent est arrêté en erreur : `… hardlinked elsewhere; held paused rather than overwrite them`
 
-*Cause :* des fichiers à son chemin qui ont un autre lien physique (typiquement un import Sonarr/Radarr), ou qu'un autre torrent nomme, ne se sont pas vérifiés contre ses pièces ; Hydranos ne les écrasera pas (les revérifications sont protégées de la même façon). *Vérification :* un WARN `path collision: …`, ou le type `path_collision` dans `GET /api/health/anomalies`. *Solution :* décidez quel fichier est le bon ; **Déplacer vers un dossier…** (**Set location…**) ailleurs, ou retirez le torrent. *Voir :* [[Fichiers qu'un autre torrent détient déjà|Adding-Torrents-and-Existing-Data-FR#fichiers-quun-autre-torrent-détient-déjà]].
+*Cause :* les fichiers à son chemin de sauvegarde ne correspondent pas à ce torrent, et ils servent aussi ailleurs, par exemple dans la bibliothèque de Sonarr ou Radarr ou pour un autre torrent. Hydranos ne les écrasera pas. *Vérification :* la ligne de journal `path collision: …`. *Solution :* décidez quelle version vous voulez garder, puis utilisez **Déplacer vers un dossier…** (**Set location…**) pour donner un autre dossier à ce torrent, ou retirez-le. *Voir :* [[Fichiers qu'un autre torrent détient déjà|Adding-Torrents-and-Existing-Data-FR#fichiers-quun-autre-torrent-détient-déjà]].
 
 ### Un torrent se revérifie alors que les données sont là
 
-*Cause :* un ajout par-dessus des fichiers existants déclenche une revérification, sauf si l'ajout a demandé le mode seed (**Skip the hash check, the data is already on disk** de l'onglet d'ajout, les options REST et du shim ; les dossiers surveillés, MCP et les magnets RSS jamais) ; les fichiers revendiqués par un autre chemin sont d'abord prouvés ; ou le dernier arrêt n'a pas été propre. *Solution :* laissez-la se terminer ; les données correctes ne sont pas retéléchargées. *Voir :* [[Ajouter des torrents & données existantes|Adding-Torrents-and-Existing-Data-FR]].
+*Cause :* Hydranos vérifie les fichiers existants sauf si vous lui demandez de ne pas le faire (**Skip the hash check, the data is already on disk** dans l'onglet d'ajout). Il revérifie aussi après un arrêt interrompu. *Solution :* laissez-le terminer ; les données correctes ne sont pas retéléchargées. *Voir :* [[Ajouter des torrents & données existantes|Adding-Torrents-and-Existing-Data-FR]].
 
 ### Une revérification ne trouve rien et le torrent retélécharge tout
 
@@ -150,11 +150,11 @@ Tous les bouchons (stubs) et bugs connus de la 4.4 sont listés sur [[Limites co
 
 ### Non connectable : aucun pair entrant
 
-*Vérification :* (1) `GET /api/port-forward` : `listening` et le `listen_port` que tient chaque moteur (un port absent ou déjà pris est remplacé : `listen_port missing or taken: using a free one`) ; (2) les ports sont redirigés, **en TCP et en UDP**, et publiés sous Docker avec le même numéro des deux côtés ; (3) `no automatic port forward; … forward <port> (TCP and UDP) by hand` signifie que NAT-PMP/UPnP a échoué (habituel avec le bridge de Docker). *Solution :* redirigez à la main, mettez `auto_port_forward = false`, testez depuis l'extérieur. *Voir :* *Vérifier la joignabilité* sur [[Réseau : ports & redirection|Networking-Modes-FR]], le tableau des ports sur [[Installation & premier démarrage|Installation-and-First-Run-FR]].
+*Vérification :* (1) `GET /api/port-forward` montre le `listen_port` de chaque moteur. Si le vôtre était déjà pris, Hydranos en a choisi un autre (journal `listen_port missing or taken: using a free one`). (2) Votre routeur redirige ce port en **TCP et en UDP**, et Docker le publie avec le même numéro des deux côtés. (3) La ligne de journal `no automatic port forward; … forward <port> (TCP and UDP) by hand` signifie que votre routeur n'a pas ouvert le port de lui-même, ce qui est habituel avec Docker. *Solution :* redirigez le port à la main, mettez `auto_port_forward = false`, puis testez depuis l'extérieur. *Voir :* *Vérifier la joignabilité* sur [[Réseau : ports & redirection|Networking-Modes-FR]], le tableau des ports sur [[Installation & premier démarrage|Installation-and-First-Run-FR]].
 
 ### Derrière gluetun, les pairs n'arrivent plus depuis que le VPN a attribué un nouveau port redirigé
 
-*Cause :* pas en mode **Gluetun**, **Prendre le port d'écoute depuis gluetun** (**Take the listen port from gluetun**) décoché, ou le serveur de contrôle refuse (journal `gluetun port forward: cannot read the port` ; sur 401/403, `set the gluetun API key, with GET /v1/portforward allowed`). Tant qu'aucun port n'est lu, ce moteur n'annonce rien. *Solution :* choisissez **Gluetun**, cochez la case, renseignez la **Clé d'API gluetun** (**Gluetun API key**), **Appliquer et redémarrer** (**Apply & restart**). *Voir :* *Avec gluetun* sur [[VPN & sortie réseau|VPN-and-Egress-FR]].
+*Cause :* Hydranos ne peut pas lire le port auprès de gluetun : il n'est pas en mode **Gluetun**, **Prendre le port d'écoute depuis gluetun** (**Take the listen port from gluetun**) est décoché, ou gluetun refuse (journal `gluetun port forward: cannot read the port`, ou `set the gluetun API key, with GET /v1/portforward allowed`). Tant qu'il n'a pas le port, ce moteur n'annonce rien. *Solution :* dans l'onglet Réseau, choisissez **Gluetun**, cochez la case, renseignez la **Clé d'API gluetun** (**Gluetun API key**), puis **Appliquer et redémarrer** (**Apply & restart**). *Voir :* *Avec gluetun* sur [[VPN & sortie réseau|VPN-and-Egress-FR]].
 
 ### Derrière gluetun, Hydranos a perdu son réseau et son interface web après un redémarrage ou une mise à jour de gluetun
 
@@ -162,15 +162,15 @@ Tous les bouchons (stubs) et bugs connus de la 4.4 sont listés sur [[Limites co
 
 ### Le tracker voit votre adresse personnelle alors que vous utilisez un VPN
 
-*Cause :* un moteur sans interface, proxy ni tunnel sort par la route par défaut quand le kill switch est désarmé, ce qui est le réglage par défaut en mode **Direct** (sa ligne de l'onglet **Réseau** (**Network**) indique `NOT covered`). Un moteur épinglé (Linux) a tous ses sockets sur son interface, annonces et DHT compris. *Solution :* donnez une sortie au moteur, ou mettez `[daemon] kill_switch = true` pour qu'il soit bloqué à la place ; vérifiez depuis l'extérieur. *Voir :* *Le kill switch* sur [[VPN & sortie réseau|VPN-and-Egress-FR]].
+*Cause :* ce moteur n'a pas de VPN à lui et le kill switch est désactivé, ce qui est le réglage par défaut en mode **Direct** : il utilise donc votre connexion normale. Sa ligne dans l'onglet **Réseau** (**Network**) indique `NOT covered`. *Solution :* donnez au moteur une interface, un tunnel ou un proxy, ou mettez `[daemon] kill_switch = true` pour qu'il soit bloqué à la place. Vérifiez ensuite depuis l'extérieur. *Voir :* *Le kill switch* sur [[VPN & sortie réseau|VPN-and-Egress-FR]].
 
 ### **Vérifier ce qui se passe vraiment** (**Check what actually happens**) affiche `warn` sur chaque ligne, jamais `LEAK`
 
-*Cause :* avec le kill switch armé (dans tous les modes sauf Direct, par défaut), la route par défaut n'est pas mesurée : une ligne épinglée ou passant par un proxy ne peut donc que dire qu'« une fuite ne peut pas être exclue » (bug connu en 4.4). *Solution :* vérifiez depuis l'extérieur (*Vérifier, ne pas se fier à l'interface* sur [[VPN & sortie réseau|VPN-and-Egress-FR]]).
+*Cause :* quand le kill switch est activé (dans tous les modes sauf Direct, par défaut), Hydranos ne mesure pas votre connexion normale : il n'a donc rien à comparer et peut seulement dire qu'« une fuite ne peut pas être exclue » (bug connu en 4.4). *Solution :* vérifiez depuis l'extérieur (*Vérifier, ne pas se fier à l'interface* sur [[VPN & sortie réseau|VPN-and-Egress-FR]]).
 
 ### Un moteur est `BLOCKED` et ne seede rien
 
-*Cause :* kill switch armé, et le moteur n'a ni interface, ni proxy, ni tunnel, ni `allow_direct` (WireGuard : **Sortie** (**Way out**) sur **Non affecté (bloqué par le kill switch)** (**Not assigned (blocked by the kill switch)**) ; Gluetun : épinglé à une autre interface). Journal `kill switch: BLOCKED, kept off the network …` ; `/health` indique `degraded`. *Solution :* donnez-lui une sortie, cochez **Direct assumé** (**Direct on purpose**), ou désarmez le kill switch, puis redémarrez (c'est décidé au démarrage). *Voir :* [[VPN & sortie réseau|VPN-and-Egress-FR]].
+*Cause :* le kill switch est activé et ce moteur n'a pas de sortie VPN : Hydranos le garde donc hors du réseau. En mode WireGuard, sa **Sortie** (**Way out**) est **Non affecté (bloqué par le kill switch)** (**Not assigned (blocked by the kill switch)**) ; en mode Gluetun, il est lié à une autre interface. Le journal indique `kill switch: BLOCKED, kept off the network …`. *Solution :* donnez une sortie au moteur, cochez **Direct assumé** (**Direct on purpose**) s'il peut utiliser votre connexion normale, ou désactivez le kill switch. Redémarrez ensuite. *Voir :* [[VPN & sortie réseau|VPN-and-Egress-FR]].
 
 ### Les requêtes propres au démon sont refusées (listes, vérification de mise à jour, webhooks, URL `.torrent`)
 
@@ -244,11 +244,11 @@ Tous les bouchons (stubs) et bugs connus de la 4.4 sont listés sur [[Limites co
 
 ### Erreurs de permission dans le journal, ou téléchargements qui n'écrivent rien
 
-*Cause :* avec `PUID`/`PGID`, l'entrypoint fait un `chown` de `/config` mais jamais de `/data`, et un dossier que Docker crée pour un montage bind manquant appartient à root. *Vérification :* `ls -ln` sur les dossiers hôtes derrière vos chemins de sauvegarde. *Solution :* créez-les avant le premier démarrage et donnez-les à cet uid:gid ; sur Unraid, `99:100` correspond aux partages utilisateur. Si le journal indique `hydranos: already running as uid <N>, ignoring PUID/PGID`, retirez le `--user` de Docker. *Voir :* *Utilisateur et permissions* sur [[Docker|Docker-Install-FR]].
+*Cause :* Hydranos tourne sous votre utilisateur (`PUID`/`PGID`) mais le dossier appartient à quelqu'un d'autre, souvent à root parce que Docker l'a créé. Le conteneur corrige `/config` tout seul, jamais `/data`. *Vérification :* `ls -ln` sur les dossiers derrière vos chemins de sauvegarde. *Solution :* donnez-les à votre utilisateur ; sur Unraid, c'est en général `99:100`. Si le journal indique `hydranos: already running as uid <N>, ignoring PUID/PGID`, retirez le `--user` de Docker. *Voir :* *Utilisateur et permissions* sur [[Docker|Docker-Install-FR]].
 
 ### Nouvelle clé API et écran de configuration initiale après la recréation du conteneur
 
-*Cause :* `/config` n'est pas monté : tout vivait donc dans la couche du conteneur. (Aucun « mot de passe admin temporaire » n'est jamais journalisé.) *Solution :* montez un dossier hôte en `/config`. *Voir :* [[Docker|Docker-Install-FR]].
+*Cause :* `/config` n'est pas monté : tout a donc été perdu avec l'ancien conteneur. *Solution :* montez un dossier de l'hôte en `/config`. *Voir :* [[Docker|Docker-Install-FR]].
 
 ### `HYDRANOS_LOG_STDOUT=0` désactive quand même le fichier journal
 
@@ -266,11 +266,11 @@ Tous les bouchons (stubs) et bugs connus de la 4.4 sont listés sur [[Limites co
 
 ### L'outil de mise à jour indique `hydranos is still running after 60s -- stop it yourself, nothing was replaced`
 
-*Cause :* l'arrêt propre a pris plus de 60 s (la sauvegarde d'une grosse bibliothèque), ou le Hydranos en marche est antérieur à la 4.4 et n'a pas entendu la demande. *Solution :* attendez que `hydranos.exe` disparaisse du Gestionnaire des tâches (ou zone de notification › **Quit Hydranos**), puis relancez la mise à jour. *Voir :* *Mise à jour* sur [[Windows|Windows-Install-FR]].
+*Cause :* Hydranos a eu besoin de plus de 60 s pour s'arrêter, ce qui arrive avec une grosse bibliothèque, ou il est antérieur à la 4.4 et le programme de mise à jour ne peut pas l'arrêter. *Solution :* utilisez zone de notification › **Quit Hydranos** s'il tourne encore, attendez que `hydranos.exe` disparaisse du Gestionnaire des tâches, puis relancez la mise à jour. *Voir :* *Mise à jour* sur [[Windows|Windows-Install-FR]].
 
 ### Les torrents se revérifient après un arrêt de Windows
 
-*Cause :* à l'arrêt, à la déconnexion ou quand sa fenêtre de console est fermée, Windows ne laisse à Hydranos que quelques secondes pour sauvegarder, et un programme fenêtré peut ne pas recevoir du tout l'événement d'arrêt (non testé sous Windows). *Solution :* zone de notification › **Quit Hydranos** d'abord, et attendez que `hydranos.exe` disparaisse du Gestionnaire des tâches. *Voir :* *Arrêter proprement* sur [[Windows|Windows-Install-FR]].
+*Cause :* Windows ne laisse à Hydranos que quelques secondes pour enregistrer quand le PC s'éteint, quand vous vous déconnectez ou quand vous fermez sa fenêtre de console (non testé sous Windows). *Solution :* utilisez d'abord zone de notification › **Quit Hydranos**, et attendez que `hydranos.exe` disparaisse du Gestionnaire des tâches. *Voir :* *Arrêter proprement* sur [[Windows|Windows-Install-FR]].
 
 ### Sous Windows, un moteur reste hors réseau, ou les requêtes du démon échouent avec `[daemon] bind_interface … cannot be applied on this platform`
 
@@ -280,27 +280,27 @@ Tous les bouchons (stubs) et bugs connus de la 4.4 sont listés sur [[Limites co
 
 ### `/` répond `hydra: the store could not be opened` au lieu de l'interface web
 
-*Cause :* mode de secours : `hydra.db` ne s'est pas ouvert ou a échoué à sa vérification de schéma (journal : `the store could not be opened: <why> -- starting in rescue mode`) ; seules quelques routes sont servies, sur vos `api_host` et `api_port`. *Vérification :* `curl http://127.0.0.1:8199/api/store/repair` (sans clé) affiche `needed`, `on_network` et `in_wal`. *Solution :* copiez d'abord le dossier de configuration ; déplacez le dossier de données sur un disque local. `POST /api/store/repair` (avec la clé API) ne s'applique qu'à un store en WAL sur un système de fichiers réseau. *Voir :* *Mode de secours* sur [[Exploiter Hydranos|Operating-Hydranos-FR]].
+*Cause :* mode de secours : Hydranos n'a pas pu ouvrir sa base de données, `hydra.db`. Le journal donne la raison (`the store could not be opened: <why> -- starting in rescue mode`). *Solution :* sauvegardez d'abord le dossier de configuration. Si `data_dir` est sur un lecteur réseau, déplacez-le sur un disque local. `curl http://127.0.0.1:8199/api/store/repair` vous dit si la réparation intégrée s'applique (`needed`). *Voir :* *Mode de secours* sur [[Exploiter Hydranos|Operating-Hydranos-FR]].
 
 ### Un bouton de redémarrage dans l'interface, et Hydranos n'est jamais revenu
 
-*Cause :* les redémarrages par l'interface s'arrêtent proprement, puis se terminent avec le code **75** pour que le superviseur relance : Docker sans politique de redémarrage (l'Autostart d'Unraid n'en définit aucune) ou un lancement à la main sous Linux le laissent arrêté. L'unité systemd livrée (`Restart=on-failure`) le relance ; Windows démarre lui-même son successeur. *Solution :* `restart: unless-stopped` (`--restart=unless-stopped`), ou démarrez-le à la main. *Voir :* *Redémarrer depuis l'interface* sur [[Exploiter Hydranos|Operating-Hydranos-FR]].
+*Cause :* les boutons de redémarrage arrêtent Hydranos et comptent sur Docker ou systemd pour le relancer. Sans politique de redémarrage Docker (l'Autostart d'Unraid n'en est pas une), ou si vous l'avez lancé à la main sous Linux, rien ne le fait. *Solution :* démarrez-le à la main, puis ajoutez `restart: unless-stopped` (`--restart=unless-stopped`). *Voir :* *Redémarrer depuis l'interface* sur [[Exploiter Hydranos|Operating-Hydranos-FR]].
 
 ### Revérifications ou progression perdue après chaque arrêt
 
-*Cause :* le superviseur a tué le processus pendant l'écriture de reprise, ou l'écriture a atteint `HYDRANOS_STOP_TIMEOUT` ; c'est alors la dernière sauvegarde périodique (300 s) qui est utilisée. *Vérification :* un arrêt propre se termine par `shutdown flush complete` (`took_s`) ; `shutdown flush hit HYDRANOS_STOP_TIMEOUT; leaving with what is saved` signifie que le budget (120 s par défaut ; `10s` vaut 10 s) est épuisé ; aucune ligne signifie qu'il a été tué. *Solution :* augmentez `HYDRANOS_STOP_TIMEOUT` au-dessus de `took_s`, et la limite du superviseur (`stop_grace_period`, `docker stop -t`, `TimeoutStopSec`) 10 s au-dessus. *Voir :* [[Exploiter Hydranos|Operating-Hydranos-FR]].
+*Cause :* Hydranos est tué avant d'avoir fini d'enregistrer : il repart donc de sa dernière sauvegarde régulière, vieille de cinq minutes au plus. *Vérification :* après un bon arrêt, le journal indique `shutdown flush complete` avec la durée (`took_s`). `shutdown flush hit HYDRANOS_STOP_TIMEOUT; leaving with what is saved` signifie qu'Hydranos a épuisé son propre délai (120 s par défaut) ; aucune ligne du tout signifie qu'il a été tué. *Solution :* augmentez `HYDRANOS_STOP_TIMEOUT` au-dessus de `took_s`, et la limite de Docker (`stop_grace_period`, `docker stop -t`) ou de systemd (`TimeoutStopSec`) au moins 10 s au-dessus. *Voir :* [[Exploiter Hydranos|Operating-Hydranos-FR]].
 
 ### Le disque qui contient la configuration se remplit
 
-*Cause :* `bench.db` dans le dossier de données n'a pas de rétention (environ 17 000 lignes d'échantillons par jour, plus autant par moteur supplémentaire). Le journal tourne de lui-même et occupe au plus environ 640 Mio (5 × 128 Mio). *Solution :* surveillez la taille de `bench.db` ; pour garder un journal plus petit, baissez le niveau avec `RUST_LOG`. *Voir :* [[Supervision & journaux|Monitoring-and-Logs-FR]].
+*Cause :* `bench.db`, qui stocke les statistiques, grossit sans limite. Le journal, non : il s'arrête à 640 MiB environ. *Solution :* surveillez la taille de `bench.db` ; pour un journal plus petit, baissez son niveau avec `RUST_LOG`. *Voir :* [[Supervision & journaux|Monitoring-and-Logs-FR]].
 
 ### `/health` indique `degraded`
 
-*Cause :* lisez ses `problems` : un moteur sur le réseau sans son écoute de pairs (port non attaché, ou son tunnel est tombé), un moteur bloqué par le kill switch, ou un moteur retenu par `start_paused`. Les autres moteurs continuent de seeder. *Voir :* [[Supervision & journaux|Monitoring-and-Logs-FR]].
+*Cause :* un moteur a un problème et `problems` dit lequel (envoyez votre clé API pour le voir) : son port n'est pas ouvert ou son tunnel est tombé, le kill switch le bloque, ou `start_paused` le retient. Les autres moteurs continuent de seeder. *Voir :* [[Supervision & journaux|Monitoring-and-Logs-FR]].
 
 ### Le badge de mise à jour n'apparaît jamais
 
-*Cause :* `update_check_disabled = true` ; la requête à GitHub a échoué ou a pris plus de 5 s (un échec n'est pas conservé, il est donc retenté à la requête suivante ; un succès est conservé 6 heures) ; ou la version la plus récente n'est pas parmi les 100 premiers tags renvoyés. *Solution :* surveillez les releases sur `github.com/Kheopsian/Hydranos`. *Voir :* [[Exploiter Hydranos|Operating-Hydranos-FR]].
+*Cause :* la vérification est désactivée (`update_check_disabled = true`), ou Hydranos n'a pas pu joindre GitHub. Après une vérification réussie, il attend 6 heures avant de regarder à nouveau. *Solution :* regardez les versions sur `github.com/Kheopsian/Hydranos`. *Voir :* [[Exploiter Hydranos|Operating-Hydranos-FR]].
 
 ## Mémoire et CPU
 
@@ -308,11 +308,11 @@ Références mesurées : [[Topologies de déploiement|Deployment-Topologies-FR]]
 
 ### La mémoire résidente est élevée ou ne baisse pas après le retrait de torrents
 
-*Cause :* la mémoire augmente avec les torrents et les pairs connectés (pas de clé `max_connections` = pas de limite), et l'allocateur garde la mémoire libérée. *Vérification :* la ligne `jemalloc allocated=… resident=…` journalisée toutes les 300 s sous Linux. *Solution :* réglez `max_connections` par moteur ; sous Linux, `kill -USR2 <pid>` fait rendre la mémoire inutilisée par l'allocateur. *Voir :* [[Supervision & journaux|Monitoring-and-Logs-FR]], [[Config : moteurs & drain race|Configuration-Engines-FR]].
+*Cause :* la mémoire augmente avec le nombre de torrents et de pairs connectés, et Hydranos garde une partie de la mémoire libérée pour plus tard. *Solution :* réglez `max_connections` pour chaque moteur (il n'y a pas de limite sans cela). Sous Linux, `kill -USR2 <pid>` lui fait rendre la mémoire inutilisée. *Voir :* [[Supervision & journaux|Monitoring-and-Logs-FR]], [[Config : moteurs & drain race|Configuration-Engines-FR]].
 
 ### CPU ou disque occupés après un démarrage
 
-*Cause :* revérifications après un arrêt non propre (4 à la fois par défaut, `TYPHON_RECHECK_TORRENTS`), chargement du catalogue, montée en charge des annonces. *Solution :* arrêts propres, laissez se stabiliser. *Voir :* [[Config : environnement, CLI & signaux|Configuration-Environment-and-CLI-FR]].
+*Cause :* Hydranos charge vos torrents, contacte les trackers et, après un arrêt interrompu, revérifie des fichiers. *Solution :* laissez-le se stabiliser, et arrêtez-le proprement la prochaine fois. *Voir :* [[Config : environnement, CLI & signaux|Configuration-Environment-and-CLI-FR]].
 
 ### CPU élevé en régime établi
 
@@ -328,4 +328,4 @@ Ouvrez une issue sur **`github.com/Kheopsian/Hydranos/issues`** (le lien **Signa
 4. `default.toml` sans les secrets (`api_key`, `password_hash`, `[announce_passkeys]`, clés des nœuds, URL de trackers contenant une passkey) ;
 5. pour les performances : les lignes `jemalloc …` et `store held long`, le nombre de torrents par moteur.
 
-Les URL des lignes `announce failed` (`http(s)` seulement, pas `udp://`) et `qbit add: url refused` sont remplacées par `<url>` ; les autres lignes ne le sont pas. Vérifiez avant de coller.
+Avant de coller un journal, cherchez-y vos passkeys : Hydranos ne masque les adresses des trackers que sur certaines lignes.

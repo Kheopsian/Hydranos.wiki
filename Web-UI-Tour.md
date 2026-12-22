@@ -4,7 +4,7 @@
 
 *Applies to Hydranos 4.4.*
 
-This page is for anyone opening the web UI on port 8199 for the first time. It walks through the header, the fourteen tabs, the torrent lists, the context menu and the detail panel, and says which wiki page covers each part in depth. At the end you will know where everything is, what runs in the background while a tab is open, and what still has limits in 4.4.
+This page is for anyone opening the web UI on port 8199 for the first time. It goes through the header, the tabs, the torrent lists, the right-click menu and the detail panel, and links to the page that covers each part in depth.
 
 ## Header
 
@@ -27,13 +27,13 @@ The figures to the right are for the whole instance (race + hoard engines added 
 Lifetime counters and where they come from are explained on [[Monitoring and Logs|Monitoring-and-Logs]].
 
 - **Exit IP**: refreshed every 2 minutes; click it to refresh now (tooltip *Refresh the IP now*). The figure is not drawn at all when the instance runs no engine.
-- **Incognito** (the eye icon, tooltip *Anonymize names, categories & IPs for screenshots*): replaces torrent names, categories, IPs, paths and trackers by hashes in every table, so you can take a screenshot safely. It is stored in this browser only and reloads the page when toggled. It changes the display, nothing on the server.
-- **Network polygon** (the small shape right of Incognito): one dot per engine of this instance; its tooltip reads `{n} engines — ` followed by the worst state. The dot's colour only says whether the outbound exit-IP check for that engine answered: green (`exit probe answered`) = an outside echo service returned an address; amber (`no answer yet from its interface`) = the engine is pinned to an interface (Linux only in 4.4) and no answer came back through it yet, for example while a tunnel comes up; red (`exit probe got no answer`) = no answer at all. Green does **not** mean peers can connect to you. Click the polygon to open the **Network** panel: one row per engine, named by its **engine id**, then the role, the interface it is pinned to (or `default route`), `port {port}` and its exit IPv4/IPv6. Escape closes it. The page re-reads these values every 30 seconds; the server re-measures them every 3 minutes, or at once when you click **Exit IP**. Whether peers can reach an engine is shown nowhere in the page in 4.4 (the row tooltip refers to a "health dot" the page does not draw): read it from `GET /api/port-forward` (`engines[].reachable`, `inbound_peers`). What these values mean and how to change them: [[Networking|Networking-Modes]] and [[VPN and Egress|VPN-and-Egress]].
-- **Sign out** (the door-and-arrow icon at the far right, FR *Se déconnecter*): forgets the API key this browser holds and reloads to the login dialog; a qBittorrent-shim session cookie, if this browser has one, is ended too (`POST /api/v2/auth/logout`). The key itself stays valid, so other browsers and the *arr stack keep working (see **Signing in and out** below).
+- **Incognito** (the eye icon) replaces torrent names, categories, IPs, paths and trackers with codes in every table, so you can take a screenshot safely. It only changes what this browser shows, and reloads the page.
+- **Network polygon** (the small shape right of Incognito): one dot per engine. Its colour tells you whether the engine can reach the internet: green means yes, amber means its network interface has not answered yet (for example while a VPN tunnel comes up), red means no. Green does **not** mean that peers can connect to you: the page does not show that, so read `GET /api/port-forward` (`engines[].reachable`, `inbound_peers`). Click the polygon to see each engine's role, interface, port and public address; Escape closes the panel. What to do with these values: [[Networking|Networking-Modes]] and [[VPN and Egress|VPN-and-Egress]].
+- **Sign out** (the door-and-arrow icon at the far right, FR *Se déconnecter*) signs this browser out. Your other browsers, Sonarr and Radarr keep working (see **Signing in and out** below).
 
-A banner **Startup pause: {engines} not announcing** with a **Start now** button appears above the tabs, on every tab, while `start_paused` holds engines after a start: no announce and no peer connection leaves until you click **Start now**; torrents you stopped yourself stay stopped (see [[Queue, Share and Speed Limits|Queue-Share-and-Speed-Limits]] and [[Engines: Race and Hoard|Engines-Race-and-Hoard]]).
+If you turned on `start_paused`, a banner **Startup pause: {engines} not announcing** appears after each start. These engines contact no tracker and no peer until you click **Start now**. Torrents you stopped yourself stay stopped (see [[Queue, Share and Speed Limits|Queue-Share-and-Speed-Limits]] and [[Engines: Race and Hoard|Engines-Race-and-Hoard]]).
 
-If `data_dir` sits on network storage (NFS, SMB/CIFS or FUSE on Linux; a network drive or UNC path on Windows; never detected on other systems), an orange bar *Config on network storage detected ({kind})…* asks you to keep backups of `data_dir`; **Got it** hides it in this browser.
+If the data dir is on network storage, an orange bar *Config on network storage detected ({kind})…* reminds you to keep backups of `data_dir`. **Got it** hides it in this browser.
 
 ## Tabs
 
@@ -56,9 +56,9 @@ The tab bar always comes in this order. The active tab is kept in the address ba
 | **Jobs** | Jobs | persistent background data moves (`move_data`, `graduate`, moves to another node shown as **Waiting for the node**) | [Jobs, Bulk Actions and Moving Data](Jobs-and-Moving-Data) |
 | **+ Add Torrent** | + Ajouter un torrent | add by `.torrent` upload, server-side path or magnet; pending **Magnets** | [Adding Torrents and Existing Data](Adding-Torrents-and-Existing-Data) |
 
-Two tabs carry a badge when something needs you. **Race** shows a red badge with the number of stuck torrents (race torrents the drain can neither delete nor graduate, see [[Race Drain, Graduation and Seed Obligations|Race-Drain-and-Graduation]]); clicking it opens the drain history. **Trackers** shows the number of trackers needing action or throttled/unreachable: the badge is red when at least one needs action, amber when they are only throttled or unreachable. Both badges refresh every 30 seconds.
+Two tabs show a badge when something needs you. On **Race**, a red badge counts the stuck torrents, which Hydranos can neither delete nor move to make room (see [[Race Drain, Graduation and Seed Obligations|Race-Drain-and-Graduation]]); click it to open the drain history. On **Trackers**, the badge is red when a tracker needs you to do something, and amber when trackers are only slowing you down or unreachable.
 
-The import wizard for qBittorrent and Transmission is not a tab: it opens by itself on every page load while nothing has been imported yet, until you click **Skip** in that browser (the choice is stored in this browser only), and later from **Config** › **Advanced settings (default.toml)** › **Import** › **Import…**. Its summary lists failures with their reason, and **Retry the {n} failed** reruns them without retyping the password (see [[Migrating from qBittorrent|Migrating-from-qBittorrent]]).
+The import wizard for qBittorrent and Transmission has no tab. It opens by itself until you click **Skip** or import something, and stays available under **Config** › **Advanced settings (default.toml)** › **Import** › **Import…** (see [[Migrating from qBittorrent|Migrating-from-qBittorrent]]).
 
 ## Working with torrents
 
@@ -68,7 +68,7 @@ The **Race** and **Hoard** tabs show a table of torrents. There are no per-row b
 
 - Click selects one row and opens its detail panel.
 - Ctrl-click (Cmd-click on macOS) adds or removes a row; Shift-click selects a range of the rows shown.
-- **Ctrl+A on the Hoard tab selects every torrent the current search, chips and facets match**, not only the rows drawn on screen. The count flashes as `{n} selected`. The selection is stored as the filter itself: if the filter changes, the selection is dropped; if more torrents match by the time you act, the UI asks again with the new count. Ctrl+A does nothing on the Race tab.
+- **Ctrl+A on the Hoard tab selects every torrent that matches your search and filters**, even those not shown on screen. If you change the filter, the selection is dropped. If more torrents match by the time you act, Hydranos asks again. Ctrl+A does nothing on the Race tab.
 - Escape or a click outside clears the selection and closes the panels.
 
 ### The context menu
@@ -92,9 +92,9 @@ What each item does to data, hardlinks and categories is on [[Jobs, Bulk Actions
 
 ### Every menu action is a bulk task
 
-Whether you selected one row or thousands, every context-menu item except the **Export** group runs the same way: the page sends the selection to the server, which starts a **bulk task** and returns its id. If the task takes longer than 400 ms, a progress panel opens with a bar and outcome lines such as `{n} done`, `{n} refused (cooldown)`, `{n} not on this node`, `{n} left in place (hardlinks)` or `{n} failed`.
+Every item of the menu except the **Export** group runs as a **bulk task**, whether you selected one torrent or thousands. If it takes more than a moment, a panel shows the progress and the results, for example `{n} done`, `{n} refused (cooldown)`, `{n} not on this node`, `{n} left in place (hardlinks)` or `{n} failed`.
 
-The three **Export** items are not bulk tasks: the browser downloads the file straight from `POST /api/torrents/export`, with no progress panel. **Download .torrent files (.zip)** first asks whether to **Keep trackers** or **Remove trackers**, because a private tracker's `.torrent` carries your passkey.
+The **Export** items download a file in your browser, with no progress panel. **Download .torrent files (.zip)** first asks whether to **Keep trackers** or **Remove trackers**: a private tracker's `.torrent` contains your passkey, so remove them before you share the file.
 
 ```mermaid
 flowchart LR
@@ -108,8 +108,8 @@ flowchart LR
 ```
 
 - **Minimize** docks the panel in a corner; **Cancel** stops the task between two torrents; **Close** dismisses a finished one.
-- The panel survives a page reload: the browser keeps the task ids and re-attaches. The server keeps a finished task readable for one hour.
-- A bulk task lives in the daemon's memory only. After a restart its outcome is gone, and it never appears on the **Jobs** tab.
+- You can reload the page: the panel comes back. A finished task stays readable for one hour.
+- A restart of Hydranos ends the task and loses its result. Bulk tasks never appear on the **Jobs** tab.
 - Above 500 torrents, **Stop**, **Start** and the two **Remove** items ask for confirmation first.
 
 A bulk task is not a job. **Jobs** are only the persistent data moves listed on the **Jobs** tab; **Change category + move files ›** and **Set location…** start such a job for each torrent whose data must move. See [[Jobs, Bulk Actions and Moving Data|Jobs-and-Moving-Data]].
@@ -162,18 +162,18 @@ Everything here is stored in **this browser** only (`localStorage`): another bro
 | **Display units** | **Config** › **Advanced settings (default.toml)**, top card | **Sizes**: `Binary — KiB / MiB / GiB` or `Decimal — KB / MB / GB`; **Speeds**: `Bytes/s — KiB/s, MiB/s` or `Bits/s — Mbps, Gbps` |
 | Column layout, sort, Incognito | the tables, the header | as described above |
 
-The **Reset to defaults** button on the **Personalisation** card only resets the theme and the hidden tabs. It is not the **Reset to defaults** of **Advanced settings**, which rewrites `default.toml` and restarts. The UI's restart buttons (**Restart now**, **Apply & restart**, **Save and restart**, **Reset and restart**) stop the daemon the way SIGTERM does (drain, resume state flushed), then exit with code 75, so Docker's restart policy or a `Restart=on-failure` unit brings it back; on Windows the process starts its successor itself. Started by hand on Linux with no supervisor, it stays down (see [[Operating Hydranos|Operating-Hydranos]]).
+The **Reset to defaults** button on the **Personalisation** card only resets the theme and the hidden tabs. The one in **Advanced settings** has the same name but rewrites `default.toml` and restarts Hydranos. The restart buttons stop Hydranos cleanly, then Docker's restart policy or systemd starts it again; on Windows it restarts itself. If you started it by hand on Linux, it stays stopped (see [[Operating Hydranos|Operating-Hydranos]]).
 
-Only French is substantially translated. The other five languages cover a few screens (first run, some tab names) and fall back to English everywhere else; even in French, parts of the UI stay English (the **Nodes**, **Workflows** and **RSS** tab names, the hoard state chips, the **Interface per engine** heading, the **Remove** button of a node, many buttons).
+Only French is mostly translated, and even there many buttons and a few tab names stay in English. The other five languages cover a few screens and use English everywhere else.
 
 ## Signing in and out
 
-- **Starting**: while the daemon restores its state, the page shows a startup screen with the phase (**Restoring state…**, **Connecting to the network…**, **Opening the database…**, **Starting…**) and a `{restored} / {total} torrents` counter; it gives way to the UI by itself.
-- **First run**: the **Welcome to Hydranos** screen asks for a language, a username (prefilled `admin`) a password of at least 8 characters and the setup code from the log, then **Create account**. Details and the local-network restriction: [[Installation and First Run|Installation-and-First-Run]] and [[Security and Access|Security-and-Access]].
-- **Later**: the **Hydranos login** dialog (**Sign in**). It trades your username and password for the instance's **API key**, which the browser keeps in `localStorage` (`hydra_api_key`) and sends with every request. The same key opens the REST API, the qBittorrent shim and the MCP server.
-- If any request answers 401 (for example after the key was changed), the login dialog comes back with *Session invalid, please sign in again.*
-- **Open** on the **Nodes** tab logs you into another node by passing its key in the address fragment (`#key=…`); the page stores it and removes it from the address bar.
-- **Sign out** (the icon at the far right of the header) forgets the key in this browser and ends its qBittorrent-shim session cookie, if any (`POST /api/v2/auth/logout`). The key stays valid for every other browser and client. To cut them all off, change `[daemon] api_key`: once the new key is in effect, every browser still holding the old one gets the login dialog again. See [[Security and Access|Security-and-Access]].
+- **Starting**: while Hydranos loads your torrents, the page shows a startup screen with a counter (`{restored} / {total} torrents`). It goes away by itself.
+- **First run**: the **Welcome to Hydranos** screen asks for a language, a username (`admin` unless you change it), a password of at least 8 characters and the setup code from the log. Then click **Create account**. Details: [[Installation and First Run|Installation-and-First-Run]] and [[Security and Access|Security-and-Access]].
+- **Later**: the **Hydranos login** dialog (**Sign in**) asks for that username and password. Your browser then stays signed in by keeping the API key.
+- If the API key changes, the login dialog comes back with *Session invalid, please sign in again.*
+- **Open** on the **Nodes** tab opens another node's web UI, already signed in.
+- **Sign out** (the icon at the far right of the header) only signs out this browser. To sign out every browser and tool at once, change the API key (`[daemon] api_key`). See [[Security and Access|Security-and-Access]].
 - The API key is displayed in one place only: **Config** › **Advanced settings (default.toml)** › **General**, row `api_key` (with generate and copy buttons).
 
 ## Mobile layout
@@ -188,9 +188,9 @@ Everything else (tabs, context menu, detail panel) is the same as on a desktop.
 
 ## UI limits in 4.4
 
-The controls that were stubs in 4.3 (the Add tab's **Mode**, **Change password**, the Network sub-tab's VPN and proxy modes, **Speedtest** **▶ Run now**, the Logs filters and **Live**, **Cancel** on the **Jobs** tab) all act in 4.4, and the dead **Choking** card, **Remove Torrent** dialog and **SEEDBOX** badge are gone from the page. What is still partial:
+What is still missing or partial in the web UI:
 
-> **Known bug in 4.4:** the page never shows whether peers can reach an engine. The Network panel's colour is the outbound exit probe only, and its row tooltip refers to a health dot that is not drawn. Read `GET /api/port-forward` (`engines[].reachable`, `inbound_peers`) instead.
+> **Known bug in 4.4:** the page never shows whether peers can reach an engine. The dot in the Network panel only says whether the engine can reach the internet, and its tooltip mentions a health dot that does not exist. Read `GET /api/port-forward` (`engines[].reachable`, `inbound_peers`) instead.
 
 - **Sequential download** / **First/last piece first** ticks are not read for more than 50 selected torrents or after Ctrl+A over a filter: they show unticked and a click turns the setting on.
 - A file **Priority** cannot be *do not download*: every file of a torrent is always downloaded (by design).
@@ -214,7 +214,7 @@ The page polls the server every **1 second** and refreshes only the **active tab
 
 Whatever the tab, the header figures update about once a second, the network polygon every 30 seconds, the **Race**/**Trackers** badges every 30 seconds and the **Exit IP** every 2 minutes. The live stream skips updates while the browser tab is hidden.
 
-With a very large race engine, keep the **Race** tab closed when you do not need it: it downloads the full list every second. The Hoard tab pages its list server-side instead. Leaving a tab is enough to stop its polling. Sizing figures for large libraries are on [[Deployment Topologies|Deployment-Topologies]].
+With a very large race engine, leave the **Race** tab when you do not need it: it downloads its full list every second. The Hoard tab only loads what it shows. Figures for large libraries are on [[Deployment Topologies|Deployment-Topologies]].
 
 ## Related pages
 
